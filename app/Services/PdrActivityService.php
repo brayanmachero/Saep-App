@@ -43,6 +43,17 @@ class PdrActivityService
             return $year ? sprintf('%s-%02d-01', $year, $months[$m[1]]) : null;
         }
 
+        // The Kizeo month field is free text: accept a single unambiguous named month.
+        preg_match_all('/\b('.implode('|', array_keys($months)).')\b/', $text, $names);
+        preg_match_all('/\b20\d{2}\b/', $text, $years);
+        $namedMonths = array_unique(array_map(fn ($name) => $months[$name], $names[1]));
+        $namedYears = array_unique($years[0]);
+        if (count($namedMonths) === 1 && count($namedYears) <= 1) {
+            $year = $namedYears ? reset($namedYears) : ($date ? substr($date, 0, 4) : null);
+
+            return $year ? sprintf('%s-%02d-01', $year, reset($namedMonths)) : null;
+        }
+
         return null;
     }
 

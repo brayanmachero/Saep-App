@@ -61,6 +61,10 @@ class PdrActivityDashboardTest extends TestCase
         $this->assertSame('2026-10-01', PdrActivityService::meetingPeriod('', '2026-10-20'));
         $this->assertNull(PdrActivityService::meetingPeriod('mes desconocido', '2026-11-20'));
         $this->assertNull(PdrActivityService::dateValue('2026-02-31'));
+        $this->assertSame('2026-06-01', PdrActivityService::meetingPeriod('Junio.', '2026-06-24'));
+        $this->assertSame('2026-09-01', PdrActivityService::meetingPeriod('Reunión mes de septiembre (se retrasó en una semana por ausencia de PDR CD).', '2026-10-08'));
+        $this->assertNull(PdrActivityService::meetingPeriod('Octubre y noviembre', '2026-11-20'));
+        $this->assertNull(PdrActivityService::meetingPeriod('Octubre 2025 o 2026', '2026-11-20'));
     }
 
     public function test_late_meeting_fulfills_original_month_and_duplicates_do_not_increase_goal(): void
