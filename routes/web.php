@@ -469,6 +469,10 @@ Route::middleware('auth')->group(function () {
 
     // --- KIZEO FORMS ANALYTICS ---
     Route::middleware('modulo:kizeo_analytics')->group(function () {
+        Route::get('indicadores-pdr/actividad/{view}', [\App\Http\Controllers\PdrActivityController::class, 'index'])->whereIn('view',['integrales','compromisos','cphs'])->name('pdr-activities.index');
+        Route::post('indicadores-pdr/actividad/{view}/sync', [\App\Http\Controllers\PdrActivityController::class, 'sync'])->whereIn('view',['integrales','compromisos','cphs'])->middleware('modulo:kizeo_analytics,puede_editar')->name('pdr-activities.sync');
+        Route::post('indicadores-pdr/cphs/obligaciones', [\App\Http\Controllers\PdrActivityController::class, 'saveRequirement'])->middleware('modulo:kizeo_analytics,puede_editar')->name('pdr-cphs.requirements');
+
         Route::get('preliminares-pdr', [\App\Http\Controllers\PreliminaresPdrController::class, 'index'])->name('preliminares-pdr.index');
         Route::post('preliminares-pdr/sync', [\App\Http\Controllers\PreliminaresPdrController::class, 'sync'])->middleware('modulo:kizeo_analytics,puede_editar')->name('preliminares-pdr.sync');
         Route::get('reglas-oro', [\App\Http\Controllers\ReglasOroController::class, 'index'])->name('reglas-oro.index');

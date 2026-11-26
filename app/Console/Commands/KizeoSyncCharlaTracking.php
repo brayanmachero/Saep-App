@@ -159,6 +159,7 @@ class KizeoSyncCharlaTracking extends Command
                     'direction'        => $direction,
                     'semana'           => $semana,
                     'anio'             => $anio,
+                    'relator_nombre' => mb_substr(trim((string)(($record['nombre_sop_relator']??'') ?: ($record['nombre_relator_']??''))),0,250) ?: null,
                     'metadata'         => [
                         'history'   => $history,
                         'pull_time' => $pullTime,

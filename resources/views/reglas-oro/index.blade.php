@@ -13,8 +13,8 @@
     $labels = ['SI' => 'Sí', 'NO' => 'No', 'NA' => 'No aplica', 'SIN_DATO' => 'Sin dato'];
 @endphp
 
-<div class="page-container oro">
-    <div class="page-header oro-head"><div><h2 class="page-heading"><i class="bi bi-shield-check oro-accent" aria-hidden="true"></i> Reglas de Oro</h2><p class="page-subheading">Observaciones realizadas · SOP y PDR</p></div>
+<div class="page-container oro pdr-dashboard">
+    <div class="page-header oro-head pdr-hero"><div><span class="pdr-eyebrow">PREVENCIÓN · SEGURIDAD Y SALUD</span><h2 class="page-heading"><i class="bi bi-shield-check oro-accent" aria-hidden="true"></i> Reglas de Oro</h2><p class="page-subheading">Observaciones realizadas · SOP y PDR</p></div>
     @if(auth()->user()->tieneAcceso('kizeo_analytics', 'puede_editar'))
     <form method="POST" action="{{ route('reglas-oro.sync') }}" onsubmit="const button = this.querySelector('button'); button.disabled = true; button.textContent = 'Solicitando sincronización…';">@csrf<button class="btn-premium" type="submit" @disabled($syncBusy) aria-describedby="oro-sync-status"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> {{ $syncBusy ? 'Sincronización en curso' : 'Sincronizar datos' }}</button></form>
     @endif</div>
@@ -44,7 +44,7 @@
     @if($analytics['total'] === 0)<div class="oro-empty-state" role="status"><i class="bi bi-inbox" aria-hidden="true"></i><strong>{{ !$lastSync ? 'Datos aún no sincronizados' : 'No hay observaciones para esta selección' }}</strong><p>{{ !$lastSync ? 'La carga se actualiza cada hora. Un usuario con permiso de edición también puede iniciarla manualmente.' : 'Las métricas comienzan el 01/01/2027. Los registros anteriores quedan fuera; puedes ajustar el período u origen desde esa fecha.' }}</p></div>@endif
     <div class="oro-kpis">
         @foreach(['Realizadas' => $analytics['total'], 'SOP' => ($analytics['sources']['1183405'] ?? 0), 'PDR' => ($analytics['sources']['1218848'] ?? 0), 'CD con registros' => $analytics['centros']->except('Sin dato')->count()] as $label => $value)
-        <div class="glass-card oro-card oro-kpi"><span class="oro-muted">{{ $label }}</span><strong>{{ number_format($value, 0, ',', '.') }}</strong></div>
+        <x-pdr-stat :label="$label" :value="number_format($value,0,',','.')" :color="['#2563eb','#16a34a','#ea580c','#8b5cf6'][$loop->index]" :icon="['bi-files','bi-check-circle','bi-people','bi-buildings'][$loop->index]" />
         @endforeach
     </div>
     @if($analytics['undated'])<div class="oro-note">Hay {{ $analytics['undated'] }} registros sin fecha válida en la base completa. Quedan excluidos de las métricas porque no se puede verificar que correspondan a enero de 2027 en adelante.</div>@endif

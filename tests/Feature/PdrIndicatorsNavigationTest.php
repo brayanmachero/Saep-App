@@ -40,7 +40,7 @@ class PdrIndicatorsNavigationTest extends TestCase
         $this->signIn(['kizeo_analytics', 'pdr_ccu_dashboard']);
         $response = $this->get('/indicadores-pdr');
         $response->assertOk()->assertSee('Charlas SOP')->assertSee('Reglas de Oro SOP / PDR')->assertSee('Observaciones CCU')->assertSee('Reportes preliminares PDR');
-        $this->assertCount(4, PdrDashboardNavigation::available(auth()->user()));
+        $this->assertCount(7, PdrDashboardNavigation::available(auth()->user()));
         $this->assertContains('modulo:pdr_ccu_dashboard', app('router')->getRoutes()->getByName('pdr-ccu-dashboard.index')->gatherMiddleware());
         $this->assertContains('modulo:kizeo_analytics', app('router')->getRoutes()->getByName('reglas-oro.index')->gatherMiddleware());
         if (is_dir(base_path('.codex'))) {

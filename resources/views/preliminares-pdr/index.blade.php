@@ -9,13 +9,13 @@
     $names=['desde'=>'Desde','hasta'=>'Hasta','centro'=>'CD','reportante'=>'Reportante','tipo'=>'Tipo de incidente'];
     $active=collect($filters)->filter(fn($v)=>filled($v));
 @endphp
-<div class="page-container oro">
-    <div class="page-header oro-head"><div><h2 class="page-heading"><i class="bi bi-clipboard2-pulse oro-accent" aria-hidden="true"></i> Reportes preliminares PDR</h2><p class="page-subheading">Incidentes y accidentes · Formulario Kizeo 973785</p></div>
+<div class="page-container oro pdr-dashboard">
+    <div class="page-header oro-head pdr-hero"><div><span class="pdr-eyebrow">PREVENCIÓN · SEGURIDAD Y SALUD</span><h2 class="page-heading"><i class="bi bi-clipboard2-pulse oro-accent" aria-hidden="true"></i> Reportes preliminares PDR</h2><p class="page-subheading">Incidentes y accidentes · Formulario Kizeo 973785</p></div>
     @if(auth()->user()->tieneAcceso('kizeo_analytics','puede_editar'))<form method="POST" action="{{ route('preliminares-pdr.sync') }}" onsubmit="this.querySelector('button').disabled=true;">@csrf<button class="btn-premium" @disabled($syncRunning)><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> {{ $syncRunning ? 'Sincronización en curso' : 'Sincronizar datos' }}</button></form>@endif</div>
     @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="alert alert-error" role="alert">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="alert alert-error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-    <div class="oro-muted" role="status">@if($lastSync)Actualizado {{ \Carbon\Carbon::parse($lastSync['at'])->timezone('America/Santiago')->format('d/m/Y H:i') }} (Chile) · {{ $lastSync['total'] }} reportes terminados · {{ $lastSync['excluded'] }} registros no terminados excluidos.@else Aún no hay una sincronización completa.@endif
+    <div class="oro-muted pdr-sync" role="status">@if($lastSync)Actualizado {{ \Carbon\Carbon::parse($lastSync['at'])->timezone('America/Santiago')->format('d/m/Y H:i') }} (Chile) · {{ $lastSync['total'] }} reportes terminados · {{ $lastSync['excluded'] }} registros no terminados excluidos.@else Aún no hay una sincronización completa.@endif
     @if($syncRunning)<strong>Actualización en cola o en curso.</strong> <a class="oro-refresh" href="{{ route('preliminares-pdr.index',$filters) }}">Actualizar estado</a>@elseif(($syncStatus['state']??'')==='failed')<strong>La última actualización falló. Se conservan los datos anteriores.</strong>@endif</div>
     <section class="glass-card oro-card"><div class="oro-filter-heading"><h3><i class="bi bi-funnel oro-accent" aria-hidden="true"></i> Filtros</h3><span class="oro-muted">{{ $active->count() }} {{ $active->count()===1?'activo':'activos' }}</span></div>
         <div class="oro-filter-summary">@forelse($active as $key=>$value)<span class="oro-filter-chip">{{ $names[$key] }}: {{ in_array($key,['desde','hasta'])?\Carbon\Carbon::parse($value)->format('d/m/Y'):$value }}</span>@empty<span class="oro-muted">Histórico completo · Fecha del evento</span>@endforelse</div>
@@ -25,7 +25,7 @@
             <div class="oro-filter-actions"><button class="btn-secondary"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Aplicar filtros</button><a class="btn-ghost" href="{{ route('preliminares-pdr.index') }}"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar filtros</a></div>
         </form>
     </section>
-    <div class="oro-kpis prelim-kpis">@foreach(['Reportes terminados'=>$analytics['total'],'CD identificados'=>$analytics['centros'],'Reportantes identificados'=>$analytics['reportantes']] as $label=>$count)<div class="glass-card oro-card oro-kpi"><span class="oro-muted">{{ $label }}</span><strong>{{ $count }}</strong></div>@endforeach</div>
+    <div class="oro-kpis prelim-kpis">@foreach(['Reportes terminados'=>$analytics['total'],'CD identificados'=>$analytics['centros'],'Reportantes identificados'=>$analytics['reportantes']] as $label=>$count)<x-pdr-stat :label="$label" :value="$count" :color="['#2563eb','#16a34a','#8b5cf6'][$loop->index]" :icon="['bi-files','bi-buildings','bi-people'][$loop->index]" />@endforeach</div>
     <p class="oro-muted">Cada registro Kizeo cuenta como un reporte. Los gráficos muestran lo declarado en el formulario, no una calificación final de la investigación.</p>
     @if($analytics['undated'])<div class="oro-note">{{ $analytics['undated'] }} reportes de la base completa no tienen fecha válida del evento. Se excluyen al aplicar un período.</div>@endif
     @if(!$analytics['total'])<div class="oro-empty-state"><i class="bi bi-inbox" aria-hidden="true"></i><strong>{{ $lastSync?'Sin reportes para esta selección':'Datos pendientes de sincronización' }}</strong><p>{{ $lastSync?'Prueba otro período o limpia los filtros.':'Los datos se actualizan cada hora; un usuario con permiso de edición también puede iniciar la carga.' }}</p></div>@else

@@ -188,10 +188,16 @@ class CharlaTrackingController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        // Oscar: targets are assigned loads in the creation period, independent of the status filter.
+        $cargas = $this->trackingQuery(array_merge($filters,['tipo_fecha'=>'creacion','estado'=>'todos']))->get();
+        $cumplimientoCargas = \App\Support\CharlaAssignmentAnalytics::summarize($cargas);
+        $porRelator = (clone $baseQuery)->completados()->get()->groupBy(fn($r)=>json_encode([$r->relator_nombre ?: 'Sin relator informado',$r->lugar ?: 'Sin CD']))->map(fn($rows)=>['relator'=>$rows->first()->relator_nombre ?: 'Sin relator informado','centro'=>$rows->first()->lugar ?: 'Sin CD','total'=>$rows->count()])->sortByDesc('total')->values();
+
         $ultimaSync = Configuracion::get('charla_tracking_last_sync') ?: Cache::get('charla_tracking_last_sync');
         $sincronizacionAtrasada = !$ultimaSync || Carbon::parse($ultimaSync)->lt(now()->subHours(12));
 
         return view('charla-tracking.index', compact(
+            'cumplimientoCargas', 'porRelator',
             'desde', 'hasta', 'estado', 'buscar', 'tipoFecha', 'esHistorico', 'filters',
             'total', 'completadas', 'pendientes', 'transferidos', 'tasa', 'promDias',
             'registradasPeriodo', 'creadasPeriodo', 'sincronizacionAtrasada',
