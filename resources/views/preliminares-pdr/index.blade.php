@@ -35,7 +35,10 @@
         @php($series=$key==='mes'?$chart['counts']:$chart['counts']->take(10))
         <section class="glass-card oro-card prelim-panel {{ $key==='mes'?'oro-months':'' }}"><h3>{{ $chart['label'] }}</h3><p class="oro-muted">{{ $key==='mes'?'Orden cronológico':'Hasta 10 categorías con mayor cantidad' }} · filtros aplicados</p>
         @if($key==='antiguedad_tramo')<p class="prelim-note">Solo se agrupan valores con unidades explícitas (años, meses o días); para días se usa un mes promedio de 30,4375 días.</p>@endif
+        @if($key==='tipo')<x-pdr-donut :counts="$chart['counts']" :label="$chart['label']" />@endif
+        @if($key==='mes')<x-pdr-trend :counts="$chart['counts']" :label="$chart['label']" />@else
         @foreach($series as $label=>$count)<div class="oro-rank"><span class="oro-rank-label">{{ $label }}</span><div class="oro-track"><span style="width:{{ 100*$count/max(1,$series->max()) }}%"></span></div><strong>{{ $count }}</strong></div>@endforeach
+        @endif
         @if($key!=='mes' && $chart['counts']->count()>10)<details class="prelim-more"><summary>Ver todas las categorías ({{ $chart['counts']->count() }})</summary><div class="oro-scroll" tabindex="0" role="region" aria-label="Todas las categorías: {{ $chart['label'] }}"><table class="oro-table"><thead><tr><th scope="col">Categoría</th><th scope="col">Reportes</th></tr></thead><tbody>@foreach($chart['counts'] as $label=>$count)<tr><td>{{ $label }}</td><td>{{ $count }}</td></tr>@endforeach</tbody></table></div></details>@endif
         </section>
     @endforeach

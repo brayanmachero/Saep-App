@@ -153,6 +153,7 @@ Route::prefix('reservas-vehiculos')->middleware('throttle:90,1')->group(function
 
 // App (requiere autenticación)
 Route::middleware('auth')->group(function () {
+    Route::get('indicadores-pdr', [\App\Http\Controllers\PdrIndicatorsController::class, 'index'])->name('indicadores-pdr.index');
 
     // --- DESCARGA DE ARCHIVOS ADJUNTOS (privados) ---
     Route::get('/archivos/{archivo}/descargar', function (\App\Models\ArchivoAdjunto $archivo) {

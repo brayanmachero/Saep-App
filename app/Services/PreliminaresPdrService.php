@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PreliminarPdr;
+use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -156,6 +157,17 @@ class PreliminaresPdrService
         $charts = [];
         foreach (self::CHARTS as $key => $label) {
             $counts = $key === 'mes' ? $rows->countBy(fn ($r) => $r->fecha?->format('Y-m') ?? 'Sin fecha')->sortKeys() : $rows->countBy($key)->sortDesc();
+            if ($key === 'mes') {
+                $dated = $counts->except('Sin fecha');
+                if ($dated->isNotEmpty()) {
+                    foreach (CarbonPeriod::create($dated->keys()->first().'-01', '1 month', $dated->keys()->last().'-01') as $month) {
+                        if (! $counts->has($month->format('Y-m'))) {
+                            $counts->put($month->format('Y-m'), 0);
+                        }
+                    }
+                    $counts = $counts->sortKeys();
+                }
+            }
             $charts[$key] = ['label' => $label, 'counts' => $counts];
         }
 
