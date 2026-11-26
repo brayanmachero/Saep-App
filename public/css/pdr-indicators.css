@@ -48,3 +48,5 @@ body.dark-mode .pdr-view-options a[aria-current]{color:#93c5fd;background:#3b82f
 .pdr-chart svg[viewBox="0 0 660 220"] text{font-size:18px}.pdr-chart svg[viewBox="0 0 660 220"] .pdr-point-value{font-size:19px}
 @media(min-width:801px) and (max-width:1350px){.pdr-kpis .pdr-stat{gap:.6rem;padding:1rem .65rem}.pdr-kpis .pdr-stat-icon{width:30px;height:30px;font-size:.95rem}.pdr-kpis .pdr-stat-value{font-size:1.65rem}}
 @media(max-width:600px){.pdr-chart svg[viewBox="0 0 660 220"] text{font-size:22px}}
+
+.pdr-dashboard .ccu-bar-label{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
