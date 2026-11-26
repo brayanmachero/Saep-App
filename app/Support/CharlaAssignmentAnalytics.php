@@ -8,7 +8,8 @@ class CharlaAssignmentAnalytics
 {
     public static function summarize(Collection $records): Collection
     {
-        $owner = fn ($r) => $r->asignado_a ?: ($r->metadata['destinatario_historico'] ?? null) ?: $r->asignado_por ?: 'Sin responsable';
+        $records = $records->filter(fn ($r) => $r->asignado_a || $r->asignado_a_id || $r->fecha_asignacion || ! empty($r->metadata['destinatario_historico']) || str_contains($r->metadata['history'] ?? '', 'Transferido por'));
+        $owner = fn ($r) => $r->asignado_a ?: ($r->metadata['destinatario_historico'] ?? null) ?: 'Sin responsable identificado';
 
         return $records->groupBy(fn ($r) => json_encode([$owner($r), $r->lugar ?: 'Sin CD']))->map(function ($rows) use ($owner) {
             $r = $rows->first();
