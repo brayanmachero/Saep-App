@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PreliminarPdr;
+use App\Support\PdrHistoricalLabels;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -55,13 +56,15 @@ class PreliminaresPdrService
     public function normalize(array $record): array
     {
         $fields = $record['fields'];
-        $value = function (array $keys, bool $allowHistorical = false) use ($fields): string {
+        $historicalLabels = new PdrHistoricalLabels($this->api);
+        $value = function (array $keys, bool $allowHistorical = false) use ($fields, $historicalLabels): string {
             foreach ($keys as $key) {
                 $field = $fields[$key] ?? [];
                 if (! $allowHistorical && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true)) {
                     continue;
                 }
                 $text = trim($this->labels->fieldDisplayValue(self::FORM, $fields, $key));
+                $text = $historicalLabels->resolve($key, $text);
                 if ($text !== '' && $text !== '-') {
                     return Str::limit(preg_replace('/\s+/u', ' ', $text), 490, '');
                 }
@@ -156,7 +159,7 @@ class PreliminaresPdrService
         $rows = $this->query($filters)->get();
         $charts = [];
         foreach (self::CHARTS as $key => $label) {
-            $counts = $key === 'mes' ? $rows->countBy(fn ($r) => $r->fecha?->format('Y-m') ?? 'Sin fecha')->sortKeys() : $rows->countBy($key)->sortDesc();
+            $counts = $key === 'mes' ? $rows->countBy(fn ($r) => $r->fecha?->format('Y-m') ?? 'Sin fecha')->sortKeys() : $rows->countBy(fn ($r) => PdrHistoricalLabels::display((string) $r->$key))->sortDesc();
             if ($key === 'mes') {
                 $dated = $counts->except('Sin fecha');
                 if ($dated->isNotEmpty()) {

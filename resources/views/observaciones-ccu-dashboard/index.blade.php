@@ -228,9 +228,9 @@
                     <div class="ccu-trend">
                         @foreach($analytics['by_month'] as $month)
                             <div class="ccu-trend-item" title="{{ $month['label'] }}: {{ $month['negativas'] }} hallazgos y {{ $month['por_revisar'] }} por revisar">
-                                <div class="ccu-trend-bars">
-                                    <span class="ccu-trend-bar ccu-bar-negative" style="height:{{ max(3, ($month['negativas'] / $maxMonth) * 100) }}%"></span>
-                                    <span class="ccu-trend-bar ccu-bar-review" style="height:{{ max(3, ($month['por_revisar'] / $maxMonth) * 100) }}%"></span>
+                                <div class="ccu-trend-total">{{ $month['negativas'] + $month['por_revisar'] }}</div><div class="ccu-trend-bars">
+                                    <span class="ccu-trend-bar ccu-bar-negative" style="height:{{ max(0, ($month['negativas'] / $maxMonth) * 100) }}%"></span>
+                                    <span class="ccu-trend-bar ccu-bar-review" style="height:{{ max(0, ($month['por_revisar'] / $maxMonth) * 100) }}%"></span>
                                 </div>
                                 <div class="ccu-trend-label">{{ \Carbon\Carbon::createFromFormat('Y-m', $month['label'])->translatedFormat('M y') }}</div>
                             </div>
