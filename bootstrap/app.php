@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+        $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('preliminares-pdr', 'kizeo:sync-preliminares-pdr'))
+            ->name('preliminares-pdr-hourly')->hourlyAt(15)->withoutOverlapping()
+            ->skip(fn () => ! config('services.kizeo.token'));
         $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('reglas-oro', 'kizeo:sync-reglas-oro'))
             ->name('reglas-oro-hourly')->hourly()->withoutOverlapping()
             ->skip(fn () => ! config('services.kizeo.token'));

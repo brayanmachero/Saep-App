@@ -144,6 +144,7 @@
                         <i class="bi bi-activity"></i>
                         <span>Kizeo Analytics</span>
                     </a>
+                    <a href="{{ route('preliminares-pdr.index') }}" class="nav-item {{ request()->routeIs('preliminares-pdr.*') ? 'active' : '' }}"><i class="bi bi-clipboard2-pulse"></i><span>Reportes preliminares PDR</span></a>
                     <a href="{{ route('reglas-oro.index') }}" class="nav-item {{ request()->routeIs('reglas-oro.*') ? 'active' : '' }}"><i class="bi bi-shield-check"></i><span>Reglas de Oro SOP / PDR</span></a>
                     <a href="{{ route('charla-tracking.index') }}" class="nav-item {{ request()->routeIs('charla-tracking.*') ? 'active' : '' }}">
                         <i class="bi bi-clipboard-data"></i>
