@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+        $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('reglas-oro', 'kizeo:sync-reglas-oro'))
+            ->name('reglas-oro-hourly')->hourly()->withoutOverlapping()
+            ->skip(fn () => ! config('services.kizeo.token'));
+    })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role'       => CheckRole::class,

@@ -468,6 +468,8 @@ Route::middleware('auth')->group(function () {
 
     // --- KIZEO FORMS ANALYTICS ---
     Route::middleware('modulo:kizeo_analytics')->group(function () {
+        Route::get('reglas-oro', [\App\Http\Controllers\ReglasOroController::class, 'index'])->name('reglas-oro.index');
+        Route::post('reglas-oro/sync', [\App\Http\Controllers\ReglasOroController::class, 'sync'])->middleware('modulo:kizeo_analytics,puede_editar')->name('reglas-oro.sync');
         Route::get('kizeo', [KizeoDashboardController::class, 'index'])->name('kizeo.dashboard');
         Route::get('kizeo/api/dashboard', [KizeoDashboardController::class, 'dashboardData'])->name('kizeo.api.dashboard');
         Route::get('kizeo/api/forms', [KizeoDashboardController::class, 'forms'])->name('kizeo.api.forms');
