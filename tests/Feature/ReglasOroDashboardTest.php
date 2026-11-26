@@ -46,13 +46,13 @@ class ReglasOroDashboardTest extends TestCase
             'centro_de_distribucion' => ['value' => 'uuid', 'label' => 'CCU RENCA'],
             'nombre_observador' => ['value' => 'Observador actual'],
             'nombre_del_observador' => ['value' => 'Nombre anterior'],
-            'fecha' => ['value' => '2026-11-15'],
-            ReglasOroService::LEGACY => ['value' => 'Si', 'hidden' => 'false'],
+            'fecha' => ['value' => '2027-11-15'],
+            'p_practica_los_procedimientos' => ['value' => 'Si', 'hidden' => 'false'],
             's_siempre_utiliza_tus_epp_uti' => ['value' => 'Si', 'hidden' => 'true'],
         ]]);
         $this->assertSame('CCU RENCA', $row['centro']);
         $this->assertSame('Observador actual', $row['observador']);
-        $this->assertSame('SI', $row['respuestas'][ReglasOroService::LEGACY]);
+        $this->assertArrayNotHasKey('p_practica_los_procedimientos', $row['respuestas']);
         $this->assertSame('SIN_DATO', $row['respuestas']['p_para_y_verifica_antes_de_ac']);
         $this->assertSame('SIN_DATO', $row['respuestas']['s_siempre_utiliza_tus_epp_uti']);
     }
@@ -61,15 +61,29 @@ class ReglasOroDashboardTest extends TestCase
     {
         $key = array_key_first(ReglasOroService::DIMENSIONS);
         foreach (['SI', 'NO', 'NA', 'SIN_DATO'] as $i => $answer) {
-            ReglaOroObservacion::create(['form_id' => $i < 2 ? '1183405' : '1218848', 'record_id' => (string) $i, 'fecha' => '2026-11-15', 'centro' => 'CCU RENCA', 'observador' => 'Ana', 'trabajador' => 'Persona', 'respuestas' => [$key => $answer]]);
+            ReglaOroObservacion::create(['form_id' => $i < 2 ? '1183405' : '1218848', 'record_id' => (string) $i, 'fecha' => '2027-11-15', 'centro' => 'CCU RENCA', 'observador' => 'Ana', 'trabajador' => 'Persona', 'respuestas' => [$key => $answer]]);
         }
         $service = new ReglasOroService(Mockery::mock(KizeoService::class), Mockery::mock(KizeoAutomationService::class));
         $all = $service->analytics([]);
         $this->assertSame(4, $all['total']);
         $this->assertEquals(50, $all['matrix'][$key]['percentage']);
-        $this->assertSame(2, $service->analytics(['form_id' => '1218848', 'centro' => 'CCU RENCA', 'observador' => 'Ana', 'desde' => '2026-11-01', 'hasta' => '2026-11-30'])['total']);
-        $this->assertSame(0, $service->analytics(['hasta' => '2026-10-31'])['total']);
+        $this->assertSame(2, $service->analytics(['form_id' => '1218848', 'centro' => 'CCU RENCA', 'observador' => 'Ana', 'desde' => '2027-11-01', 'hasta' => '2027-11-30'])['total']);
+        $this->assertSame(0, $service->analytics(['hasta' => '2027-10-31'])['total']);
         $this->assertNull($service->analytics(['form_id' => '1218848'])['matrix'][$key]['percentage']);
+    }
+
+    public function test_metrics_always_exclude_pre_2027_and_legacy_answers(): void
+    {
+        foreach (['2026-12-31', '2027-01-01', null] as $i => $date) {
+            ReglaOroObservacion::create(['form_id' => '1183405', 'record_id' => (string) $i, 'fecha' => $date, 'centro' => 'CD', 'observador' => 'A', 'trabajador' => 'B', 'respuestas' => ['p_practica_los_procedimientos' => 'SI']]);
+        }
+        $service = new ReglasOroService(Mockery::mock(KizeoService::class), Mockery::mock(KizeoAutomationService::class));
+        $this->assertSame(1, $service->analytics([])['total']);
+        $this->assertSame(1, $service->analytics(['desde' => '2020-01-01'])['total']);
+        $this->assertSame(0, $service->analytics(['hasta' => '2026-12-31'])['total']);
+        $this->assertCount(4, $service->analytics([])['matrix']);
+        $this->assertArrayNotHasKey('p_practica_los_procedimientos', $service->analytics([])['matrix']);
+        $this->assertSame('1', $service->query([])->sole()->record_id);
     }
 
     public function test_api_failure_preserves_existing_snapshot(): void
@@ -95,7 +109,7 @@ class ReglasOroDashboardTest extends TestCase
         $api = Mockery::mock(KizeoService::class);
         foreach (['1183405', '1218848'] as $form) {
             $api->shouldReceive('getFormData')->with($form, true)->andReturn([
-                ['id' => 'same', 'answer_time' => '2026-11-15'], ['id' => 'pending', 'answer_time' => null],
+                ['id' => 'same', 'answer_time' => '2027-11-15'], ['id' => 'pending', 'answer_time' => null],
             ]);
             $api->shouldReceive('rawGet')->with("forms/{$form}/data/same")->andReturn(['data' => ['fields' => []]]);
         }
@@ -115,9 +129,9 @@ class ReglasOroDashboardTest extends TestCase
         $this->actingAs($user)->withoutMiddleware();
         view()->share('errors', new ViewErrorBag);
         $this->get('/reglas-oro')->assertOk()->assertSee('Las cuatro dimensiones')->assertDontSee('Sincronizar datos');
-        ReglaOroObservacion::create(['form_id' => '1183405', 'record_id' => '1', 'fecha' => '2026-11-15', 'centro' => 'CD Prueba', 'observador' => 'Observador prueba', 'trabajador' => 'Trabajador prueba', 'respuestas' => []]);
-        $response = $this->get('/reglas-oro?hasta=2026-11-30');
-        $response->assertOk()->assertSee('CD Prueba')->assertSee('Sin dato');
+        ReglaOroObservacion::create(['form_id' => '1183405', 'record_id' => '1', 'fecha' => '2027-11-15', 'centro' => 'CD Prueba', 'observador' => 'Observador prueba', 'trabajador' => 'Trabajador prueba', 'respuestas' => []]);
+        $response = $this->get('/reglas-oro?hasta=2027-11-30');
+        $response->assertOk()->assertSee('CD Prueba')->assertSee('Sin dato')->assertDontSee('Practica los procedimientos')->assertSee('01/01/2027');
         if (is_dir(base_path('.codex'))) {
             file_put_contents(base_path('.codex/preview.html'), $response->getContent());
         }

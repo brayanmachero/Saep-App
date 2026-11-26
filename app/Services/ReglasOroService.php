@@ -19,7 +19,7 @@ class ReglasOroService
         'p_para_y_verifica_antes_de_ac' => 'P · Para y verifica antes de actuar',
     ];
 
-    public const LEGACY = 'p_practica_los_procedimientos';
+    public const METRICS_START = '2027-01-01';
 
     public function __construct(private KizeoService $kizeo, private KizeoAutomationService $labels) {}
 
@@ -46,7 +46,7 @@ class ReglasOroService
             return 'Sin dato';
         };
         $answers = [];
-        foreach ([...array_keys(self::DIMENSIONS), self::LEGACY] as $key) {
+        foreach (array_keys(self::DIMENSIONS) as $key) {
             $field = $fields[$key] ?? [];
             $hidden = in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true);
             $answers[$key] = $hidden ? 'SIN_DATO' : self::answer($field['value'] ?? '');
@@ -112,7 +112,7 @@ class ReglasOroService
 
     public function query(array $filters)
     {
-        $query = ReglaOroObservacion::query();
+        $query = ReglaOroObservacion::query()->whereDate('fecha', '>=', self::METRICS_START);
         foreach (['centro', 'observador', 'form_id'] as $key) {
             if (! empty($filters[$key])) {
                 $query->where($key, $filters[$key]);
@@ -132,7 +132,7 @@ class ReglasOroService
     {
         $rows = $this->query($filters)->get();
         $matrix = [];
-        foreach ([...self::DIMENSIONS, self::LEGACY => 'Histórico · Practica los procedimientos'] as $key => $label) {
+        foreach (self::DIMENSIONS as $key => $label) {
             $counts = ['SI' => 0, 'NO' => 0, 'NA' => 0, 'SIN_DATO' => 0];
             foreach ($rows as $row) {
                 $counts[$row->respuestas[$key] ?? 'SIN_DATO']++;

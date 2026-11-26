@@ -7,7 +7,6 @@
 @php
     $forms = \App\Services\ReglasOroService::FORMS;
     $dimensions = \App\Services\ReglasOroService::DIMENSIONS;
-    $legacy = \App\Services\ReglasOroService::LEGACY;
     $activeFilters = collect($filters)->filter(fn($value) => filled($value));
     $filterNames = ['desde' => 'Desde', 'hasta' => 'Hasta', 'form_id' => 'Origen', 'centro' => 'CD', 'observador' => 'Observador'];
     $syncBusy = $syncRunning;
@@ -25,31 +24,30 @@
     <div class="oro-muted oro-sync-status" id="oro-sync-status" role="status">
         @if($lastSync)
         Última sincronización completa: {{ \Carbon\Carbon::parse($lastSync['at'])->timezone('America/Santiago')->format('d/m/Y H:i') }} (Chile).
-        Fuentes: SOP {{ $lastSync['counts']['SOP'] ?? 0 }} · PDR {{ $lastSync['counts']['PDR'] ?? 0 }} observaciones.
         @else Aún no hay una sincronización completa. @endif
         @if(!$syncBusy && ($syncStatus['state'] ?? '') === 'failed')<strong>La última actualización falló; se conserva la sincronización anterior.</strong>@endif
         @if($syncBusy)<strong>Actualización en cola o en curso. Los datos anteriores siguen disponibles.</strong> <a href="{{ route('reglas-oro.index', $filters) }}" class="oro-refresh">Actualizar estado</a>@endif
     </div>
+    <div class="oro-note">Métricas desde el 01/01/2027, según fecha de la observación. Solo se consideran los cuatro criterios actuales. Los registros anteriores quedan fuera de indicadores y detalle.</div>
     <section class="glass-card oro-card oro-filter-panel" aria-labelledby="oro-filters-title">
         <div class="oro-filter-heading"><h3 id="oro-filters-title"><i class="bi bi-funnel oro-accent" aria-hidden="true"></i> Filtros</h3><span class="oro-muted">{{ $activeFilters->count() }} {{ $activeFilters->count() === 1 ? 'activo' : 'activos' }}</span></div>
-        <div class="oro-filter-summary">@forelse($activeFilters as $key => $value)<span class="oro-filter-chip">{{ $filterNames[$key] ?? $key }}: {{ $key === 'form_id' ? ($forms[$value] ?? $value) : (in_array($key, ['desde', 'hasta']) ? \Carbon\Carbon::parse($value)->format('d/m/Y') : $value) }}</span>@empty<span class="oro-muted">Histórico completo · Todos los CD y observadores</span>@endforelse</div>
+        <div class="oro-filter-summary">@forelse($activeFilters as $key => $value)<span class="oro-filter-chip">{{ $filterNames[$key] ?? $key }}: {{ $key === 'form_id' ? ($forms[$value] ?? $value) : (in_array($key, ['desde', 'hasta']) ? \Carbon\Carbon::parse($value)->format('d/m/Y') : $value) }}</span>@empty<span class="oro-muted">Desde enero de 2027 · Todos los CD y observadores</span>@endforelse</div>
         <form method="GET" action="{{ route('reglas-oro.index') }}" class="oro-filters">
-        <label>Desde<input class="form-input" type="date" name="desde" value="{{ $filters['desde'] ?? '' }}"></label>
-        <label>Hasta<input class="form-input" type="date" name="hasta" value="{{ $filters['hasta'] ?? '' }}"></label>
+        <label>Desde<input class="form-input" type="date" min="2027-01-01" name="desde" value="{{ $filters['desde'] ?? '' }}"></label>
+        <label>Hasta<input class="form-input" type="date" min="2027-01-01" name="hasta" value="{{ $filters['hasta'] ?? '' }}"></label>
         <label>Origen<select class="form-input" name="form_id"><option value="">SOP y PDR</option>@foreach($forms as $id => $name)<option value="{{ $id }}" @selected(($filters['form_id'] ?? '') == $id)>{{ $name }}</option>@endforeach</select></label>
         <label>Centro de distribución<select class="form-input" name="centro"><option value="">Todos los CD</option>@foreach($centros as $value)<option @selected(($filters['centro'] ?? '') === $value)>{{ $value }}</option>@endforeach</select></label>
         <label>Observador<select class="form-input" name="observador"><option value="">Todos los observadores</option>@foreach($observadores as $value)<option @selected(($filters['observador'] ?? '') === $value)>{{ $value }}</option>@endforeach</select></label>
         <div class="oro-filter-actions"><button class="btn-secondary" type="submit"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Aplicar filtros</button><a class="btn-ghost" href="{{ route('reglas-oro.index') }}"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar filtros</a></div>
         </form>
     </section>
-    @if($lastSync && !$syncBusy && ($lastSync['counts']['PDR'] ?? 0) === 0 && empty($filters['form_id']))<p class="oro-muted"><i class="bi bi-info-circle" aria-hidden="true"></i> PDR aún no tiene observaciones terminadas en la última sincronización.</p>@endif
-    @if($analytics['total'] === 0)<div class="oro-empty-state" role="status"><i class="bi bi-inbox" aria-hidden="true"></i><strong>{{ !$lastSync ? 'Datos aún no sincronizados' : 'No hay observaciones para esta selección' }}</strong><p>{{ !$lastSync ? 'La carga se actualiza cada hora. Un usuario con permiso de edición también puede iniciarla manualmente.' : 'Prueba otro período u origen, o limpia los filtros para consultar el histórico completo.' }}</p></div>@endif
+    @if($analytics['total'] === 0)<div class="oro-empty-state" role="status"><i class="bi bi-inbox" aria-hidden="true"></i><strong>{{ !$lastSync ? 'Datos aún no sincronizados' : 'No hay observaciones para esta selección' }}</strong><p>{{ !$lastSync ? 'La carga se actualiza cada hora. Un usuario con permiso de edición también puede iniciarla manualmente.' : 'Las métricas comienzan el 01/01/2027. Los registros anteriores quedan fuera; puedes ajustar el período u origen desde esa fecha.' }}</p></div>@endif
     <div class="oro-kpis">
         @foreach(['Realizadas' => $analytics['total'], 'SOP' => ($analytics['sources']['1183405'] ?? 0), 'PDR' => ($analytics['sources']['1218848'] ?? 0), 'CD con registros' => $analytics['centros']->except('Sin dato')->count()] as $label => $value)
         <div class="glass-card oro-card oro-kpi"><span class="oro-muted">{{ $label }}</span><strong>{{ number_format($value, 0, ',', '.') }}</strong></div>
         @endforeach
     </div>
-    @if($analytics['undated'])<div class="oro-note">Hay {{ $analytics['undated'] }} registros sin fecha válida en la base completa. Se incluyen al consultar todo el período y se excluyen al filtrar por fecha.</div>@endif
+    @if($analytics['undated'])<div class="oro-note">Hay {{ $analytics['undated'] }} registros sin fecha válida en la base completa. Quedan excluidos de las métricas porque no se puede verificar que correspondan a enero de 2027 en adelante.</div>@endif
     <section class="glass-card oro-card"><h3>Las cuatro dimensiones</h3><p class="oro-muted">Porcentaje de Sí = Sí / (Sí + No). No aplica y Sin dato se muestran por separado y se excluyen del porcentaje.</p>
         <p class="oro-mobile-hint oro-matrix-hint">Desliza para consultar todas las respuestas y porcentajes.</p><div class="oro-scroll" tabindex="0" role="region" aria-label="Resultados por dimensión"><table class="oro-table oro-matrix"><thead><tr><th scope="col">Dimensión</th><th scope="col">Distribución</th>@foreach($labels as $label)<th scope="col">{{ $label }}</th>@endforeach<th scope="col">% Sí</th></tr></thead><tbody>
         @foreach($dimensions as $key => $label)
@@ -58,10 +56,6 @@
         @foreach($labels as $answer => $text)<td><span class="oro-badge oro-{{ $answer }}">{{ $row['counts'][$answer] }}</span></td>@endforeach<td>{{ $row['percentage'] !== null ? $row['percentage'].'%' : 'Sin base' }}</td></tr>
         @endforeach</tbody></table></div>
     </section>
-    @php($old = $analytics['matrix'][$legacy])
-    @if($old['counts']['SI'] + $old['counts']['NO'] + $old['counts']['NA'] > 0)
-    <details class="glass-card oro-card oro-history" open><summary>Histórico SOP: «Practica los procedimientos»</summary><p class="oro-muted">Criterio anterior, separado de «Para y verifica». No se mezcla con las cuatro dimensiones actuales.</p>@foreach($labels as $answer => $label)<span class="oro-badge oro-{{ $answer }}">{{ $label }}: {{ $old['counts'][$answer] }}</span> @endforeach</details>
-    @endif
     <div class="oro-grid">
     @foreach(['centros' => 'Observaciones por CD', 'observadores' => 'Observaciones por observador', 'months' => 'Evolución mensual'] as $key => $title)
     <section class="glass-card oro-card {{ $key === 'months' ? 'oro-months' : '' }}"><h3>{{ $title }}</h3><p class="oro-muted">{{ $key === 'months' ? 'Según fecha de la observación' : 'Hasta 10 con mayor cantidad · filtros aplicados' }}</p>
