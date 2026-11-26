@@ -96,7 +96,7 @@ class PreliminaresPdrService
             throw new RuntimeException('Ya existe una sincronización en curso.');
         }
         try {
-            $items = $this->api->getFormData(self::FORM, true);
+            $items = retry(3, fn () => $this->api->getFormData(self::FORM, true), 500);
             if (! array_is_list($items)) {
                 throw new RuntimeException('Respuesta de Kizeo no válida.');
             }
@@ -111,7 +111,7 @@ class PreliminaresPdrService
 
                     continue;
                 }
-                $record = $this->api->rawGet('forms/'.self::FORM.'/data/'.$item['id'])['data'] ?? null;
+                $record = retry(3, fn () => $this->api->rawGet('forms/'.self::FORM.'/data/'.$item['id']), 500)['data'] ?? null;
                 if (! is_array($record) || ! isset($record['fields'])) {
                     throw new RuntimeException('No se pudo recuperar un reporte completo.');
                 }
