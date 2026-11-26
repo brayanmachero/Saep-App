@@ -36,11 +36,11 @@ class PdrCcuSourcesTest extends TestCase
         $api = Mockery::mock(KizeoService::class);
         $api->shouldReceive('getListItems')->andReturn([['id' => 'cd', 'label' => 'CCU Prueba']]);
         $labels = Mockery::mock(KizeoAutomationService::class);
-        $labels->shouldReceive('fieldDisplayValue')->andReturn('CCU Prueba');
+        $labels->shouldReceive('fieldDisplayValue')->andReturnUsing(fn ($form, $fields, $key) => !empty($fields[$key]['value']) ? 'CCU Prueba' : '');
         $this->app->instance(KizeoAutomationService::class, $labels);
         foreach (['1156826', '1219247'] as $form) {
             $api->shouldReceive('getFormData')->with($form, false)->once()->andReturn([['id' => 'same', 'direction' => 'Terminado'], ['id' => 'pending', 'direction' => 'Recuperado', 'answer_time' => '2026-11-01']]);
-            $api->shouldReceive('getRecord')->with($form, 'same')->once()->andReturn(['fields' => ['centro_de_distribucion' => ['value' => 'cd'], 'fecha' => ['value' => '2026-11-15'], 'nombre_observador' => ['value' => 'Observador real'], 'nombre_trabajador_observado' => ['value' => 'Trabajador prueba'], 'negativa_1' => ['value' => 'No cumple PTS']]]);
+            $api->shouldReceive('getRecord')->with($form, 'same')->once()->andReturn(['fields' => ['centro_de_distribucion' => ['value' => $form === '1219247' ? '' : 'cd', 'hidden' => $form === '1219247' ? 'true' : 'false'], 'centro_de_distribucion1' => ['value' => $form === '1219247' ? 'cd' : '', 'hidden' => 'false'], 'fecha' => ['value' => '2026-11-15'], 'nombre_observador' => ['value' => 'Observador real'], 'nombre_trabajador_observado' => ['value' => 'Trabajador prueba'], 'negativa_1' => ['value' => 'No cumple PTS']]]);
         }
         $r = (new ObservacionConductaCcuSyncService($api))->sync();
         $this->assertSame(2, $r['created']);
@@ -50,6 +50,7 @@ class PdrCcuSourcesTest extends TestCase
         $this->assertSame(2, $a->getFilteredAnalytics([])['negativas']);
         $this->assertSame(1, $a->getFilteredAnalytics(['kizeo_form_id' => '1219247'])['total']);
         $this->assertSame('Observador real', ObservacionConductaCcu::first()->observador_nombre);
+        $this->assertSame('CCU Prueba', ObservacionConductaCcu::where('kizeo_form_id', '1219247')->value('centro'));
     }
 
     public function test_ccu_page_renders_source_filter_full_pagination_and_shared_hero(): void

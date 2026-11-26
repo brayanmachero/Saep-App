@@ -123,8 +123,10 @@ class ObservacionConductaCcuSyncService
         $fields = $record['fields'] ?? [];
         $typeValues = $this->fieldValues($fields, 'negativa_1');
         $type = $typeValues ? implode(', ', $typeValues) : $this->fieldValue($fields, 'negativa_1');
-        $centerRaw = $this->fieldValue($fields, 'centro_de_distribucion');
-        $centerLabel = app(KizeoAutomationService::class)->fieldDisplayValue($formId,$fields,'centro_de_distribucion');
+        $centerKey = !empty($fields['centro_de_distribucion1']['value']) && !in_array($fields['centro_de_distribucion1']['hidden'] ?? false, [true, 'true', 1, '1'], true)
+            ? 'centro_de_distribucion1' : 'centro_de_distribucion';
+        $centerRaw = $this->fieldValue($fields, $centerKey);
+        $centerLabel = app(KizeoAutomationService::class)->fieldDisplayValue($formId, $fields, $centerKey);
 
         return [
             'kizeo_record_number' => $this->integerValue($record['record_number'] ?? $metadata['record_number'] ?? null),
@@ -132,7 +134,7 @@ class ObservacionConductaCcuSyncService
             'kizeo_updated_at' => $this->dateTimeValue($record['update_time'] ?? $metadata['update_time'] ?? null),
             'fecha_observacion' => $this->dateValue($this->fieldValue($fields, 'fecha'))
                 ?? $this->dateValue($record['answer_time'] ?? $metadata['answer_time'] ?? null),
-            'centro' => $this->limit($centers[$centerRaw] ?? $centerLabel ?: $centerRaw, 160),
+            'centro' => $this->limit(($centerKey === 'centro_de_distribucion' ? ($centers[$centerRaw] ?? null) : null) ?? $centerLabel ?: $centerRaw, 160),
             'turno' => $this->limit($this->fieldValue($fields, 'turno'), 50),
             'observador_nombre' => $this->limit($this->fieldValue($fields, 'nombre_observador') ?: $this->fieldValue($fields, 'nombre_del_observador'), 200),
             'observador_cargo' => $this->limit($this->fieldValue($fields, 'cargo'), 180),
