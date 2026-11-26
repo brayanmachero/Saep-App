@@ -26,6 +26,7 @@ class ReglasOroController extends Controller
             'centros' => ReglaOroObservacion::distinct()->orderBy('centro')->pluck('centro'),
             'observadores' => ReglaOroObservacion::distinct()->orderBy('observador')->pluck('observador'),
             'lastSync' => Cache::get('reglas-oro-last-sync'),
+            'syncRunning' => (bool) Cache::get(DashboardSyncJob::runningKey('reglas-oro')),
             'syncStatus' => Cache::get('dashboard_sync:reglas-oro:status'),
         ]);
     }
