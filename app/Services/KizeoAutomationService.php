@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\KizeoAutomationRule;
 use App\Models\KizeoAutomationRun;
 use App\Models\WebhookLog;
+use App\Support\PdrArchiveCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -146,6 +147,16 @@ class KizeoAutomationService
         $folderPath = $this->cleanSharePointPath(trim($baseFolder . '/' . $folder, '/'));
         $remotePath = trim($folderPath . '/' . $filename, '/');
 
+        // Dos personas pueden completar documentos con idéntico nombre el mismo día.
+        // Mantener el formato solicitado; agregar ID solo ante una colisión real.
+        if (($context['pdr_archive_version'] ?? '') === PdrArchiveCatalog::VERSION
+            && KizeoAutomationRun::where('sharepoint_path', $remotePath)
+                ->where('status', 'success')->where('data_id', '!=', $dataId)->exists()) {
+            $stem = $this->cleanPathSegment(pathinfo($filename, PATHINFO_FILENAME), 140);
+            $filename = $stem.' - Registro '.$this->cleanPathSegment($dataId, 24).'.pdf';
+            $remotePath = trim($folderPath.'/'.$filename, '/');
+        }
+
         $uploaded = $rule->sharepoint_site
             ? $this->oneDrive->uploadFileToSite($rule->sharepoint_site, $pdfContent, $remotePath, 'application/pdf')
             : $this->oneDrive->uploadFile($pdfContent, $remotePath, 'application/pdf', true);
@@ -197,7 +208,15 @@ class KizeoAutomationService
             'context' => $runContext,
         ]);
 
+        $archiveLock = null;
         try {
+            if (($context['pdr_archive_version'] ?? '') === PdrArchiveCatalog::VERSION) {
+                $archiveLock = Cache::lock('pdr-archive-upload-'.$formId, 180);
+                if (!$archiveLock->get()) {
+                    $archiveLock = null;
+                    throw new \RuntimeException('Otro PDF del formulario se está archivando. Reintentar el webhook.');
+                }
+            }
             $upload = $this->executeRule($rule, $formId, $dataId, $context);
 
             $run->update([
@@ -263,6 +282,8 @@ class KizeoAutomationService
             ]);
 
             return ['success' => false, 'run' => $run->fresh(), 'error' => $e->getMessage()];
+        } finally {
+            $archiveLock?->release();
         }
     }
 
@@ -270,8 +291,9 @@ class KizeoAutomationService
     {
         $payloadRecord = $payload['data'] ?? [];
 
-        if ($formId === '1213824') {
+        if (PdrArchiveCatalog::supports($formId)) {
             // El aviso de guardado puede omitir las referencias calculadas de la actividad.
+            Cache::forget("kizeo_record_{$formId}_{$dataId}");
             $record = $this->kizeo->getRecord($formId, $dataId);
             if (empty($record['fields'])) {
                 throw new \RuntimeException('No se pudo obtener la actividad completa en Kizeo.');
@@ -338,7 +360,14 @@ class KizeoAutomationService
         $timestamp = strtotime((string) $dateValue) ?: time();
         $month = date('m', $timestamp);
 
-        return array_merge($context, [
+        $archive = PdrArchiveCatalog::context($formId, $record, function (string $key) use ($fields, $formFields): string {
+            $field = $fields[$key] ?? [];
+            if (is_array($field) && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true)) return '';
+            if (in_array($formFields[$key]['visible_formula_json'] ?? '', [false, 'false'], true)) return '';
+            return $this->extractValue($field, $formFields[$key] ?? []);
+        });
+
+        return array_merge($context, $archive, [
             'fecha' => date('Y-m-d', $timestamp),
             'fecha_hora' => date('Y-m-d H-i', $timestamp),
             'anio' => date('Y', $timestamp),
