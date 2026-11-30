@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 class SyncObservacionesConductaCcu extends Command
 {
     protected $signature = 'kizeo:sync-observaciones-ccu
-                            {--limit=250 : Máximo de respuestas a consultar por ejecución}
+                            {--limit=500 : Máximo de respuestas a consultar por ejecución}
                             {--force : Vuelve a consultar también respuestas ya sincronizadas}';
 
     protected $description = 'Sincroniza el formulario Kizeo Observaciones de conducta CCU para su dashboard local.';

@@ -8,6 +8,7 @@ use App\Models\InventarioCentroCosto;
 use App\Models\InventarioCoordinador;
 use App\Models\RecruitmentCatalogJobRoleCenter;
 use App\Models\TalanaTrabajador;
+use App\Services\RecruitmentTalanaCenters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -39,33 +40,26 @@ class RecruitmentCatalogController extends Controller
         $companies = [];
         $costCenters = [];
         $jobRoles = [];
+        $snapshot = app(RecruitmentTalanaCenters::class)->snapshot();
+        $mastersByCode = $operationalCenters->keyBy('codigo_origen');
+        foreach ($snapshot['centers'] as $center) {
+            $companyId = $this->companyId($center['company']);
+            $companies[$companyId] = ['id' => $companyId, 'name' => $center['company']];
+            $masterCenter = $mastersByCode->get($center['master_code'])
+                ?? $operationalCenters->get($this->normalizar($center['name']));
+            $costCenters[$center['id']] = [
+                'id' => $center['id'],
+                'name' => $center['name'],
+                'company_ids' => [$companyId => true],
+                'coordinator_id' => $masterCenter?->coordinador_id
+                    ? 'operaciones-'.$masterCenter->coordinador_id : null,
+                'operational_lead' => $masterCenter?->jefe_operaciones,
+            ];
+        }
 
         foreach ($workerRows as $worker) {
-            $company = trim((string) $worker->razon_social);
-            if ($company !== '') {
-                $companyId = $this->companyId($company);
-                $companies[$companyId] = ['id' => $companyId, 'name' => $company];
-            }
-
             $centerName = trim((string) $worker->centro_costo_nombre);
             $centerId = $this->costCenterId($worker->centro_costo_id, $centerName);
-
-            if (! isset($costCenters[$centerId])) {
-                $masterCenter = $operationalCenters->get($this->normalizar($centerName));
-                $costCenters[$centerId] = [
-                    'id' => $centerId,
-                    'name' => $centerName,
-                    'company_ids' => [],
-                    'coordinator_id' => $masterCenter?->coordinador_id
-                        ? 'operaciones-'.$masterCenter->coordinador_id
-                        : null,
-                    'operational_lead' => $masterCenter?->jefe_operaciones,
-                ];
-            }
-
-            if ($company !== '') {
-                $costCenters[$centerId]['company_ids'][$this->companyId($company)] = true;
-            }
 
             $jobRoleName = trim((string) $worker->cargo_nombre);
             $jobRoleKey = $this->normalizar($jobRoleName);
@@ -146,6 +140,7 @@ class RecruitmentCatalogController extends Controller
 
         return response()->json([
             'generated_at' => now()->toIso8601String(),
+            'centers_synced_at' => $snapshot['updated_at'],
             'source' => 'SAEP Platform · maestros sincronizados desde Talana',
             'companies' => collect($companies)->sortBy('name')->values(),
             'cost_centers' => collect($costCenters)
@@ -242,18 +237,7 @@ class RecruitmentCatalogController extends Controller
 
     private function catalogCostCenterIds(): array
     {
-        return TalanaTrabajador::query()
-            ->where('activo', true)
-            ->whereNotNull('centro_costo_nombre')
-            ->where('centro_costo_nombre', '<>', '')
-            ->get(['centro_costo_id', 'centro_costo_nombre'])
-            ->map(fn (TalanaTrabajador $worker): string => $this->costCenterId(
-                $worker->centro_costo_id,
-                trim((string) $worker->centro_costo_nombre)
-            ))
-            ->unique()
-            ->values()
-            ->all();
+        return array_column(app(RecruitmentTalanaCenters::class)->snapshot()['centers'], 'id');
     }
 
     private function costCenterId(mixed $centerId, string $centerName): string

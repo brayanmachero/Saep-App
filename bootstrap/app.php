@@ -20,6 +20,18 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+        foreach (['1213824'=>25,'1179842'=>30,'1179881'=>35,'1121217'=>40] as $form=>$minute) {
+            $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('pdr-activity-'.$form,'kizeo:sync-actividades-pdr',['form'=>(string)$form]))
+                ->name('pdr-activity-'.$form)->hourlyAt($minute)->withoutOverlapping()->skip(fn () => !config('services.kizeo.token'));
+        }
+        $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('preliminares-pdr', 'kizeo:sync-preliminares-pdr'))
+            ->name('preliminares-pdr-hourly')->hourlyAt(15)->withoutOverlapping()
+            ->skip(fn () => ! config('services.kizeo.token'));
+        $schedule->call(fn () => \App\Jobs\DashboardSyncJob::dispatchOnce('reglas-oro', 'kizeo:sync-reglas-oro'))
+            ->name('reglas-oro-hourly')->hourly()->withoutOverlapping()
+            ->skip(fn () => ! config('services.kizeo.token'));
+    })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role'       => CheckRole::class,

@@ -114,11 +114,11 @@ class ObservacionConductaCcuExcelExport
         $sheet = $book->createSheet();
         $sheet->setTitle('Registros');
 
-        $headers = ['Kizeo', 'Fecha', 'Centro', 'Turno', 'Resultado', 'RUT trabajador', 'Trabajador', 'Cargo', 'Antigüedad', 'Conducta', 'Medida de control', 'Retroalimentación', 'Observador', 'Cargo observador'];
+        $headers = ['Kizeo', 'Fecha', 'Centro', 'Turno', 'Resultado', 'RUT trabajador', 'Trabajador', 'Cargo', 'Antigüedad', 'Conducta', 'Medida de control', 'Retroalimentación', 'Observador', 'Cargo observador', 'Origen'];
         $sheet->fromArray($headers, null, 'A1');
-        $this->styleTableHeader($sheet, 'A1:N1');
+        $this->styleTableHeader($sheet, 'A1:O1');
         $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:N1');
+        $sheet->setAutoFilter('A1:O1');
 
         $row = 2;
         foreach ($records as $record) {
@@ -139,14 +139,15 @@ class ObservacionConductaCcuExcelExport
                 $record->retroalimentacion,
                 $record->observador_nombre,
                 $record->observador_cargo,
+                $record->kizeo_form_id==='1219247'?'PDR':'SOP',
             ], null, "A{$row}");
             if ($row % 2 === 0) {
-                $sheet->getStyle("A{$row}:N{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF' . self::GRAY);
+                $sheet->getStyle("A{$row}:O{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF' . self::GRAY);
             }
             $row++;
         }
 
-        foreach (range('A', 'N') as $column) {
+        foreach (range('A', 'O') as $column) {
             $sheet->getColumnDimension($column)->setWidth(in_array($column, ['J', 'L'], true) ? 55 : 20);
         }
         $sheet->getStyle("A2:N" . max(2, $row - 1))->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);

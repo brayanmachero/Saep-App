@@ -13,6 +13,7 @@
     <!-- Scripts & Styles via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @if(\App\Support\PdrDashboardNavigation::isCurrent())<link rel="stylesheet" href="{{ asset('css/pdr-indicators.css') }}?v={{ filemtime(public_path('css/pdr-indicators.css')) }}">@endif
 </head>
 <body class="antialiased">
     <!-- Animated Background -->
@@ -139,14 +140,13 @@
                     <i class="bi bi-chevron-down"></i>
                 </button>
                 <div class="nav-section-items">
+                    @if(auth()->user()->tieneAcceso('kizeo_analytics') || auth()->user()->tieneAcceso('pdr_ccu_dashboard'))
+                    <a href="{{ route('indicadores-pdr.index') }}" class="nav-item {{ \App\Support\PdrDashboardNavigation::isCurrent() ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i><span>Indicadores PDR / SOP</span></a>
+                    @endif
                     @if(auth()->user()->tieneAcceso('kizeo_analytics'))
                     <a href="{{ route('kizeo.dashboard') }}" class="nav-item {{ request()->routeIs('kizeo.*') && !request()->routeIs('charla-tracking.*') ? 'active' : '' }}">
                         <i class="bi bi-activity"></i>
                         <span>Kizeo Analytics</span>
-                    </a>
-                    <a href="{{ route('charla-tracking.index') }}" class="nav-item {{ request()->routeIs('charla-tracking.*') ? 'active' : '' }}">
-                        <i class="bi bi-clipboard-data"></i>
-                        <span>Seguimiento Charlas</span>
                     </a>
                     @endif
                     @if(auth()->user()->tieneAcceso('stop_dashboard'))
@@ -155,12 +155,7 @@
                         <span>Tarjeta STOP CCU</span>
                     </a>
                     @endif
-                    @if(auth()->user()->tieneAcceso('pdr_ccu_dashboard') && \Illuminate\Support\Facades\Route::has('pdr-ccu-dashboard.index'))
-                    <a href="{{ route('pdr-ccu-dashboard.index') }}" class="nav-item {{ request()->routeIs('pdr-ccu-dashboard.*') ? 'active' : '' }}">
-                        <i class="bi bi-clipboard2-pulse-fill"></i>
-                        <span>Observaciones CCU</span>
-                    </a>
-                    @endif
+
                     @if(auth()->user()->tieneAcceso('pdr_inspecciones_dashboard') && \Illuminate\Support\Facades\Route::has('pdr-inspecciones-dashboard.index'))
                     <a href="{{ route('pdr-inspecciones-dashboard.index') }}" class="nav-item {{ request()->routeIs('pdr-inspecciones-dashboard.*') ? 'active' : '' }}">
                         <i class="bi bi-clipboard2-check-fill"></i>
@@ -482,6 +477,9 @@
         </header>
 
         <!-- Page Content -->
+        @if(\App\Support\PdrDashboardNavigation::isCurrent())
+            @include('indicadores-pdr.navigation')
+        @endif
         @yield('content')
     </main>
 

@@ -388,6 +388,33 @@ class OneDriveService
     /**
      * Sanitizar ruta para SharePoint (remover caracteres inválidos).
      */
+    /** Read a verified PDF by immutable Graph item ID; never persists its contents. */
+    public function readArchiveFicha(string $site, string $itemId): ?array
+    {
+        if (!$this->isConfigured() || !$token = $this->getAccessToken()) return null;
+        if (!$siteId = $this->getSiteIdForSite($site)) return null;
+        $response = Http::withToken($token)->timeout(25)->get(
+            "https://graph.microsoft.com/v1.0/sites/{$siteId}/drive/items/".rawurlencode($itemId)
+        );
+        if (!$response->successful()) return null;
+        $item = $response->json();
+        $url = $item['webUrl'] ?? '';
+        $download = $item['@microsoft.graph.downloadUrl'] ?? '';
+        $validUrl = fn ($value) => parse_url($value, PHP_URL_SCHEME) === 'https'
+            && strtolower((string) parse_url($value, PHP_URL_HOST)) === strtolower($this->sharepointHost);
+        if (!$validUrl($url) || !$validUrl($download) || empty($item['file'])
+            || ($item['id'] ?? null) !== $itemId || (int) ($item['size'] ?? 0) < 5
+            || (int) $item['size'] > 50 * 1024 * 1024) return null;
+        // Signed download URL: no bearer credential sent to the download host.
+        $file = Http::timeout(90)->get($download);
+        if (!$file->successful()) return null;
+        $bytes = $file->body();
+        if (!str_starts_with($bytes, '%PDF-') || strlen($bytes) !== (int) $item['size']) return null;
+        return ['item_id' => $itemId, 'url' => $url, 'size' => strlen($bytes),
+            'modified_at' => $item['lastModifiedDateTime'] ?? '',
+            'sha256' => hash('sha256', $bytes), 'content' => $bytes];
+    }
+
     private function sanitizePath(string $path): string
     {
         $path = str_replace('\\', '/', $path);

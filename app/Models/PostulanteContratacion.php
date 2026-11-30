@@ -29,6 +29,9 @@ class PostulanteContratacion extends Model
     ];
 
     protected $casts = [
+        'archivo_sharepoint' => 'array',
+        'documentos_purga_pendiente' => 'array',
+        'documentos_archivados_at' => 'datetime',
         'consentimiento_datos' => 'boolean',
         'consentimiento_at' => 'datetime',
         'consentimiento_aceptado_at' => 'datetime',
@@ -88,6 +91,7 @@ class PostulanteContratacion extends Model
     // ── Documentos: lista de los que ya se subieron ───────────────
     public function documentosSubidos(): array
     {
+        if ($this->documentos_archivados_at) return [];
         $docs = [];
         $campos = [
             'carnet_frontal'             => 'Carnet (Frontal)',
@@ -107,7 +111,7 @@ class PostulanteContratacion extends Model
 
     public function documentosFaltantes(): array
     {
-        return array_filter(self::DOCUMENTOS_OBLIGATORIOS, fn($c) => empty($this->$c));
+        return array_filter(self::DOCUMENTOS_OBLIGATORIOS, fn($c) => empty($this->$c) && !in_array($c, $this->archivo_sharepoint['fields'] ?? [], true));
     }
 
     public function documentosCompletos(): bool
@@ -117,7 +121,7 @@ class PostulanteContratacion extends Model
 
     public function documentosObligatoriosSubidos(): int
     {
-        return count(array_filter(self::DOCUMENTOS_OBLIGATORIOS, fn($c) => !empty($this->$c)));
+        return count(array_filter(self::DOCUMENTOS_OBLIGATORIOS, fn($c) => !empty($this->$c) || in_array($c, $this->archivo_sharepoint['fields'] ?? [], true)));
     }
 
     // ── Relaciones ────────────────────────────────────────────────

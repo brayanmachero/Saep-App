@@ -80,6 +80,12 @@ class ObservacionConductaCcuAnalyticsService
             ->get();
     }
 
+    public function getPaginatedRecords(array $filters = [])
+    {
+        $q=ObservacionConductaCcu::query();$this->applyFilters($q,$filters);
+        return $q->orderByDesc('fecha_observacion')->orderByDesc('id')->paginate(30)->withQueryString();
+    }
+
     public function getFilterOptions(): array
     {
         return [
@@ -108,7 +114,7 @@ class ObservacionConductaCcuAnalyticsService
 
     private function applyFilters(Builder $query, array $filters): void
     {
-        foreach (['centro', 'turno', 'clasificacion', 'observador_nombre', 'trabajador_nombre', 'tipo_observacion'] as $field) {
+        foreach (['kizeo_form_id', 'centro', 'turno', 'clasificacion', 'observador_nombre', 'trabajador_nombre', 'tipo_observacion'] as $field) {
             if (!empty($filters[$field])) {
                 $query->where($field, $filters[$field]);
             }

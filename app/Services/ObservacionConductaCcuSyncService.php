@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 
 class ObservacionConductaCcuSyncService
 {
-    private const FORM_ID = '1156826';
+    public const FORMS = ['1156826'=>'SOP','1219247'=>'PDR'];
     private const CENTER_LIST_ID = '483239';
 
     public function __construct(private readonly KizeoService $kizeo)
@@ -20,18 +20,27 @@ class ObservacionConductaCcuSyncService
      * Sincroniza solo respuestas nuevas por defecto. --force vuelve a leer todas
      * las respuestas para incorporar modificaciones hechas en Kizeo.
      */
-    public function sync(int $limit = 250, bool $force = false): array
+    public function sync(int $limit = 500, bool $force = false): array
     {
-        $formId = (string) config('services.kizeo.observacion_ccu_form_id', self::FORM_ID);
+        $summary = ['total_source'=>0,'pending'=>0,'created'=>0,'updated'=>0,'failed'=>0,'remaining'=>0];
+        foreach (self::FORMS as $form=>$source) {
+            $part = $this->syncForm((string)$form,$limit,$force);
+            foreach ($summary as $key=>$value) $summary[$key]+=$part[$key];
+        }
+        return $summary;
+    }
+
+    private function syncForm(string $formId,int $limit,bool $force): array
+    {
         $metadata = $this->kizeo->getFormData($formId, $force);
-        $metadata = array_values(array_filter($metadata, fn ($record) => !empty($record['id'])));
+        $metadata = array_values(array_filter($metadata, fn ($record) => !empty($record['id']) && ($record['direction']??'')==='Terminado'));
 
         usort($metadata, fn ($a, $b) => strcmp(
             (string) ($b['update_time'] ?? $b['create_time'] ?? ''),
             (string) ($a['update_time'] ?? $a['create_time'] ?? '')
         ));
 
-        $knownIds = ObservacionConductaCcu::query()
+        $knownIds = ObservacionConductaCcu::query()->where('kizeo_form_id',$formId)
             ->whereIn('kizeo_data_id', array_map(fn ($record) => (string) $record['id'], $metadata))
             ->pluck('kizeo_data_id')
             ->flip()
@@ -61,11 +70,11 @@ class ObservacionConductaCcuSyncService
                     continue;
                 }
 
-                $attributes = $this->normalizeRecord($record, $metadataRecord, $centers);
+                $attributes = $this->normalizeRecord($record, $metadataRecord, $centers, $formId);
                 $exists = isset($knownIds[$dataId]);
 
                 ObservacionConductaCcu::updateOrCreate(
-                    ['kizeo_data_id' => $dataId],
+                    ['kizeo_form_id'=>$formId,'kizeo_data_id' => $dataId],
                     $attributes
                 );
 
@@ -109,12 +118,15 @@ class ObservacionConductaCcuSyncService
         }
     }
 
-    private function normalizeRecord(array $record, array $metadata, array $centers): array
+    private function normalizeRecord(array $record, array $metadata, array $centers, string $formId): array
     {
         $fields = $record['fields'] ?? [];
         $typeValues = $this->fieldValues($fields, 'negativa_1');
         $type = $typeValues ? implode(', ', $typeValues) : $this->fieldValue($fields, 'negativa_1');
-        $centerRaw = $this->fieldValue($fields, 'centro_de_distribucion');
+        $centerKey = !empty($fields['centro_de_distribucion1']['value']) && !in_array($fields['centro_de_distribucion1']['hidden'] ?? false, [true, 'true', 1, '1'], true)
+            ? 'centro_de_distribucion1' : 'centro_de_distribucion';
+        $centerRaw = $this->fieldValue($fields, $centerKey);
+        $centerLabel = app(KizeoAutomationService::class)->fieldDisplayValue($formId, $fields, $centerKey);
 
         return [
             'kizeo_record_number' => $this->integerValue($record['record_number'] ?? $metadata['record_number'] ?? null),
@@ -122,14 +134,14 @@ class ObservacionConductaCcuSyncService
             'kizeo_updated_at' => $this->dateTimeValue($record['update_time'] ?? $metadata['update_time'] ?? null),
             'fecha_observacion' => $this->dateValue($this->fieldValue($fields, 'fecha'))
                 ?? $this->dateValue($record['answer_time'] ?? $metadata['answer_time'] ?? null),
-            'centro' => $this->limit($centers[$centerRaw] ?? $centerRaw, 160),
+            'centro' => $this->limit(($centerKey === 'centro_de_distribucion' ? ($centers[$centerRaw] ?? null) : null) ?? $centerLabel ?: $centerRaw, 160),
             'turno' => $this->limit($this->fieldValue($fields, 'turno'), 50),
-            'observador_nombre' => $this->limit($this->fieldValue($fields, 'nombre_del_observador'), 200),
+            'observador_nombre' => $this->limit($this->fieldValue($fields, 'nombre_observador') ?: $this->fieldValue($fields, 'nombre_del_observador'), 200),
             'observador_cargo' => $this->limit($this->fieldValue($fields, 'cargo'), 180),
             'trabajador_rut' => $this->limit($this->fieldValue($fields, 'nombre_del_trabajador'), 30),
             'trabajador_nombre' => $this->limit($this->fieldValue($fields, 'nombre_trabajador_observado'), 200),
             'trabajador_cargo' => $this->limit($this->fieldValue($fields, 'cargo1'), 180),
-            'antiguedad_cargo' => $this->limit($this->fieldValue($fields, 'antiguedad_en_el_cargo'), 80),
+            'antiguedad_cargo' => $this->limit($this->fieldValue($fields, 'antiguedad_en_el_cargo1') ?: $this->fieldValue($fields, 'antiguedad_en_el_cargo'), 80),
             'tipo_observacion' => $this->limit($type, 600),
             'clasificacion' => $this->classificationFor($typeValues ?: array_filter([$type])),
             'conducta_observada' => $this->fieldValue($fields, 'conducta_observada'),
