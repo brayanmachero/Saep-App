@@ -37,12 +37,16 @@ class ObservacionConductaCcuDashboardTest extends TestCase
             ->once()
             ->with('1156826', false)
             ->andReturn([
-                ['id' => 'ccu-siempre', 'record_number' => '1', 'create_time' => '2026-07-20 08:00:00'],
-                ['id' => 'ccu-nunca', 'record_number' => '2', 'create_time' => '2026-07-20 09:00:00'],
-                ['id' => 'ccu-mixto', 'record_number' => '3', 'create_time' => '2026-07-20 10:00:00'],
+                ['direction' => 'Terminado', 'id' => 'ccu-siempre', 'record_number' => '1', 'create_time' => '2026-07-20 08:00:00'],
+                ['direction' => 'Terminado', 'id' => 'ccu-nunca', 'record_number' => '2', 'create_time' => '2026-07-20 09:00:00'],
+                ['direction' => 'Terminado', 'id' => 'ccu-mixto', 'record_number' => '3', 'create_time' => '2026-07-20 10:00:00'],
             ]);
+        $kizeo->shouldReceive('getFormData')->once()->with('1219247', false)->andReturn([]);
+        $labels = Mockery::mock(\App\Services\KizeoAutomationService::class);
+        $labels->shouldReceive('fieldDisplayValue')->andReturn('CCU CENTRAL');
+        $this->app->instance(\App\Services\KizeoAutomationService::class, $labels);
         $kizeo->shouldReceive('getListItems')
-            ->once()
+            ->twice()
             ->with('483239')
             ->andReturn([
                 ['id' => 'center-id', 'label' => 'CCU CENTRAL'],

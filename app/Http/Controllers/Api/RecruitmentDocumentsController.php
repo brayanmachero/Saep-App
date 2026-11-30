@@ -34,6 +34,9 @@ class RecruitmentDocumentsController extends Controller
                 'estado' => $expediente->estado_label,
                 'vigente' => $expediente->es_vigente,
                 'fecha' => $expediente->created_at?->toIso8601String(),
+                'documentos_archivados_campos' => $expediente->archivo_sharepoint['fields'] ?? [],
+                'archivado' => (bool) $expediente->documentos_archivados_at,
+                'sharepoint_url' => $expediente->archivo_sharepoint['url'] ?? null,
                 'documentos' => collect($expediente->documentosSubidos())
                     ->map(fn (array $doc) => ['campo' => $doc['campo'], 'nombre' => $doc['label']])
                     ->values(),
@@ -56,6 +59,7 @@ class RecruitmentDocumentsController extends Controller
                 ->header('X-Content-Type-Options', 'nosniff');
         }
         abort_unless(in_array($campo, self::FIELDS, true), 404);
+        abort_if((bool) $postulante->documentos_archivados_at, 410, 'Original retirado tras 30 días; consulte ficha_pdf.');
         $path = $postulante->$campo;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 

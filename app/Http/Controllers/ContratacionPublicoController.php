@@ -47,6 +47,10 @@ class ContratacionPublicoController extends Controller
     // ─── Paso 1: Landing ────────────────────────────────────────
     public function inicio()
     {
+        if ($url = config('recruitment_cutover.unified_form_url')) {
+            return redirect()->away($url, 303);
+        }
+
         return redirect()->route('contratacion-publico.formulario');
     }
 
@@ -89,6 +93,10 @@ class ContratacionPublicoController extends Controller
 
     public function formulario()
     {
+        if ($url = config('recruitment_cutover.unified_form_url')) {
+            return redirect()->away($url, 303);
+        }
+
         $googleUser = Session::get('contratacion_google_user');
 
         // Si ya tiene postulación, llevar a edición
@@ -101,6 +109,8 @@ class ContratacionPublicoController extends Controller
 
     public function preuploadDocumento(Request $request)
     {
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         $owner = $this->uploadOwner();
 
         $this->purgeExpiredTempUploads();
@@ -216,6 +226,10 @@ class ContratacionPublicoController extends Controller
     // ─── Paso 5: Guardar / actualizar postulación ────────────────
     public function store(Request $request)
     {
+        if ($url = config('recruitment_cutover.unified_form_url')) {
+            return redirect()->away($url, 303);
+        }
+
         $googleUser = Session::get('contratacion_google_user');
 
         // Buscar postulación existente ANTES de validar para aplicar reglas condicionales
@@ -424,6 +438,10 @@ class ContratacionPublicoController extends Controller
     // ─── Subida a SharePoint ─────────────────────────────────────
     private function subirASharePoint(PostulanteContratacion $postulante, ?string $destino = null): bool
     {
+        if (config('recruitment_cutover.unified_form_url')) {
+            return false;
+        }
+
         $graphConfig = config('services.microsoft_graph');
         $site        = $graphConfig['contratacion_site']   ?? 'RRH';
         $folder      = $graphConfig['contratacion_folder'] ?? 'Postulantes Documents';
@@ -783,6 +801,10 @@ class ContratacionPublicoController extends Controller
      */
     private function retirarFichaPrincipalAnterior(PostulanteContratacion $postulante): void
     {
+        if (config('recruitment_cutover.unified_form_url')) {
+            return;
+        }
+
         $graphConfig = config('services.microsoft_graph');
         $site = $graphConfig['contratacion_site'] ?? 'RRH';
         $folder = $graphConfig['contratacion_folder'] ?? 'Postulantes Documents';

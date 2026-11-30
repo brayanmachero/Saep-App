@@ -152,3 +152,9 @@ Schedule::command('vehiculos:procesar-reservas')->everyFifteenMinutes()->timezon
 Schedule::command('inventario:cierre-diario')->dailyAt('17:00')->timezone('America/Santiago')->withoutOverlapping();
 
 Schedule::command('epp:enviar-correos')->everyMinute()->withoutOverlapping(15);
+
+// Refresh independently from worker imports and keep public form reads fast.
+Schedule::command('recruitment:sync-centers')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->appendOutputTo(storage_path('logs/recruitment-centers-sync.log'));

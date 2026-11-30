@@ -16,6 +16,7 @@ class KizeoCharlaTracking extends Model
         'asignado_a',
         'asignado_a_id',
         'titulo_actividad',
+        'relator_nombre',
         'lugar',
         'estado',
         'estatus_kizeo',

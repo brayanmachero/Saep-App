@@ -18,6 +18,11 @@ class ContratacionSyncReintentar extends Command
 
     public function handle(): int
     {
+        if (config('recruitment_cutover.unified_form_url')) {
+            $this->info('Documentos administrados en Recruit; sincronizacion anterior desactivada.');
+            return self::SUCCESS;
+        }
+
         $controller = App::make(ContratacionController::class);
 
         if ($id = $this->option('postulante')) {

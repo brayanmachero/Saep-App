@@ -21,6 +21,7 @@ class ObservacionConductaCcuDashboardController extends Controller
 
         return view('observaciones-ccu-dashboard.index', [
             'analytics' => $this->analytics->getFilteredAnalytics($filters),
+            'records' => $this->analytics->getPaginatedRecords($filters),
             'filters' => $filters,
             'syncInfo' => $this->analytics->getSyncInfo(),
             'hasData' => $this->analytics->hasSyncedData(),
@@ -122,11 +123,13 @@ class ObservacionConductaCcuDashboardController extends Controller
     private function filtersFromRequest(Request $request, bool $defaultCurrentMonth): array
     {
         $isClean = !$request->hasAny([
-            'centro', 'turno', 'clasificacion', 'observador_nombre', 'trabajador_nombre', 'tipo_observacion',
+            'kizeo_form_id', 'centro', 'turno', 'clasificacion', 'observador_nombre', 'trabajador_nombre', 'tipo_observacion',
             'fecha_desde', 'fecha_hasta', 'todo',
         ]);
 
+        $request->validate(['kizeo_form_id'=>['nullable',\Illuminate\Validation\Rule::in(['1156826','1219247'])]]);
         $filters = array_filter([
+            'kizeo_form_id'=>$request->input('kizeo_form_id'),
             'centro' => $request->input('centro'),
             'turno' => $request->input('turno'),
             'clasificacion' => $request->input('clasificacion'),

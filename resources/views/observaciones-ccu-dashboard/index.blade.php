@@ -93,12 +93,12 @@
     @media (max-width: 720px) { .ccu-header { flex-direction:column; } .ccu-actions { width:100%; } .ccu-filter-grid, .ccu-kpis { grid-template-columns:1fr 1fr; } .ccu-kpi { min-height:92px; } .ccu-bar-row { grid-template-columns:minmax(90px, 1.2fr) minmax(80px, 1fr) 28px; } }
 </style>
 
-<div class="page-container ccu-dashboard">
-    <div class="ccu-header">
+<div class="page-container ccu-dashboard pdr-dashboard">
+    <div class="ccu-header pdr-hero">
         <div>
-            <h2><i class="bi bi-clipboard2-pulse-fill" style="color:var(--accent-color)"></i> Observaciones de Conducta CCU</h2>
+            <span class="pdr-eyebrow">PREVENCIÓN · SEGURIDAD Y SALUD</span><h2><i class="bi bi-clipboard2-pulse-fill" style="color:var(--accent-color)"></i> Observaciones de Conducta CCU</h2>
             <p>
-                Indicadores del formulario Kizeo, con centros oficiales CCU.
+                SOP 1156826 · PDR 1219247. Cada registro se cuenta una vez, separado por origen.
                 @if($syncInfo)
                     <span title="Última sincronización local"><i class="bi bi-database-check" style="color:#16a34a"></i> {{ number_format($syncInfo['total']) }} registros · actualizado {{ \Carbon\Carbon::parse($syncInfo['last_sync'])->diffForHumans() }}</span>
                 @else
@@ -164,7 +164,7 @@
                 </select>
             </div>
             <div>
-                <label for="ccu-clasificacion">Resultado</label>
+                <label for="ccu-origen">Origen</label><select id="ccu-origen" name="kizeo_form_id"><option value="">SOP y PDR</option><option value="1156826" @selected(($filters['kizeo_form_id']??'')==='1156826')>SOP</option><option value="1219247" @selected(($filters['kizeo_form_id']??'')==='1219247')>PDR</option></select></div><div class="ccu-filter-group"><label for="ccu-clasificacion">Resultado</label>
                 <select id="ccu-clasificacion" name="clasificacion">
                     <option value="">Todos los resultados</option>
                     <option value="Negativa" @selected(($filters['clasificacion'] ?? '') === 'Negativa')>Negativas</option>
@@ -212,12 +212,12 @@
         </section>
     @else
         <section class="ccu-kpis" aria-label="Indicadores principales">
-            <article class="glass-card ccu-kpi"><div class="label">Observaciones</div><div class="value">{{ number_format($analytics['total']) }}</div><div class="hint">En el periodo filtrado</div></article>
-            <article class="glass-card ccu-kpi negative"><div class="label">Hallazgos</div><div class="value">{{ number_format($analytics['negativas']) }}</div><div class="hint">Todas son observaciones negativas</div></article>
-            <article class="glass-card ccu-kpi review"><div class="label">Por revisar</div><div class="value">{{ number_format($analytics['por_revisar']) }}</div><div class="hint">Sin tipo de observación</div></article>
-            <article class="glass-card ccu-kpi"><div class="label">Observadores</div><div class="value">{{ number_format($analytics['observadores_activos']) }}</div><div class="hint">Con registros</div></article>
-            <article class="glass-card ccu-kpi"><div class="label">Centros activos</div><div class="value">{{ number_format($analytics['centros_activos']) }}</div><div class="hint">Con registros</div></article>
-            <article class="glass-card ccu-kpi warning"><div class="label">Trabajadores</div><div class="value">{{ number_format($analytics['trabajadores_activos'] ?? 0) }}</div><div class="hint">Observados en el periodo</div></article>
+            <x-pdr-stat label="Observaciones" :value="$analytics['total']" icon="bi-files"/>
+            <x-pdr-stat label="Observaciones negativas" :value="$analytics['negativas']" color="#ea580c" icon="bi-exclamation-triangle"/>
+            <x-pdr-stat label="Por revisar" :value="$analytics['por_revisar']" color="#64748b" icon="bi-search"/>
+            <x-pdr-stat label="Observadores" :value="$analytics['observadores_activos']" color="#16a34a" icon="bi-person-check"/>
+            <x-pdr-stat label="CD con registros" :value="$analytics['centros_activos']" color="#2563eb" icon="bi-buildings"/>
+            <x-pdr-stat label="Trabajadores observados" :value="$analytics['trabajadores_activos']" color="#8b5cf6" icon="bi-people"/>
         </section>
 
         <section class="ccu-grid">
@@ -228,9 +228,9 @@
                     <div class="ccu-trend">
                         @foreach($analytics['by_month'] as $month)
                             <div class="ccu-trend-item" title="{{ $month['label'] }}: {{ $month['negativas'] }} hallazgos y {{ $month['por_revisar'] }} por revisar">
-                                <div class="ccu-trend-bars">
-                                    <span class="ccu-trend-bar ccu-bar-negative" style="height:{{ max(3, ($month['negativas'] / $maxMonth) * 100) }}%"></span>
-                                    <span class="ccu-trend-bar ccu-bar-review" style="height:{{ max(3, ($month['por_revisar'] / $maxMonth) * 100) }}%"></span>
+                                <div class="ccu-trend-total">{{ $month['negativas'] + $month['por_revisar'] }}</div><div class="ccu-trend-bars">
+                                    <span class="ccu-trend-bar ccu-bar-negative" style="height:{{ max(0, ($month['negativas'] / $maxMonth) * 100) }}%"></span>
+                                    <span class="ccu-trend-bar ccu-bar-review" style="height:{{ max(0, ($month['por_revisar'] / $maxMonth) * 100) }}%"></span>
                                 </div>
                                 <div class="ccu-trend-label">{{ \Carbon\Carbon::createFromFormat('Y-m', $month['label'])->translatedFormat('M y') }}</div>
                             </div>
@@ -385,14 +385,14 @@
         </section>
 
         <section class="glass-card ccu-panel" style="margin-bottom:1rem">
-            <h3><i class="bi bi-clock-history"></i> Registros recientes</h3>
+            <h3><i class="bi bi-clock-history"></i> Detalle de observaciones</h3>
             <div class="ccu-table-wrap">
                 <table class="ccu-table">
-                    <thead><tr><th>Fecha</th><th>Centro</th><th>Turno</th><th>Trabajador observado</th><th>Conducta</th><th>Resultado</th><th>Medida</th><th>Observador</th></tr></thead>
+                    <thead><tr><th>Origen</th><th>Fecha</th><th>Centro</th><th>Turno</th><th>Trabajador observado</th><th>Conducta</th><th>Resultado</th><th>Medida</th><th>Observador</th></tr></thead>
                     <tbody>
-                        @forelse($recent as $record)
+                        @forelse($records as $record)
                             <tr>
-                                <td>{{ $record->fecha_observacion?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                <td>{{ $record->kizeo_form_id==='1219247'?'PDR':'SOP' }}</td><td>{{ $record->fecha_observacion?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                 <td>{{ $record->centro ?: 'Sin centro' }}</td>
                                 <td>{{ $record->turno ?: 'Sin turno' }}</td>
                                 <td><strong>{{ $record->trabajador_nombre ?: 'Sin identificar' }}</strong><br><span class="ccu-muted">{{ $record->trabajador_cargo }}</span></td>
@@ -402,11 +402,11 @@
                                 <td>{{ $record->observador_nombre ?: 'Sin identificar' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="ccu-empty">No hay registros para los filtros seleccionados.</td></tr>
+                            <tr><td colspan="9" class="ccu-empty">No hay registros para los filtros seleccionados.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
-            </div>
+            </div><div class="oro-pagination">{{ $records->links() }}<span class="ccu-muted">{{ $records->total() }} registros · indicadores sobre todas las páginas.</span></div>
         </section>
     @endif
 </div>
