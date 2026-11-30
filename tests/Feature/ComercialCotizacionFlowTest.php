@@ -17,7 +17,7 @@ use App\Modules\Comercial\Services\CalculadoraCotizacionService;
 use App\Modules\Comercial\Services\GeneradorPDFService;
 use App\Modules\Comercial\Services\ImportadorHistoricoCotizacionesService;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -43,7 +43,7 @@ class ComercialCotizacionFlowTest extends TestCase
         $this->withoutMiddleware([
             VerificarConsentimientoDatos::class,
             ForcePasswordChange::class,
-            VerifyCsrfToken::class,
+            PreventRequestForgery::class,
         ]);
 
         $this->mock(GeneradorPDFService::class, function (MockInterface $mock) {
