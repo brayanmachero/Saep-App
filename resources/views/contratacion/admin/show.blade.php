@@ -25,7 +25,10 @@
             <a href="{{ route('contratacion.index') }}" class="btn-ghost">
                 <i class="bi bi-arrow-left"></i> Volver
             </a>
-            @if($puedeEditar && !empty($postulante->documentosSubidos()))
+            @if($postulante->documentos_archivados_at)
+            <a href="{{ $postulante->archivo_sharepoint['url'] }}" class="btn-ghost" target="_blank" rel="noopener noreferrer">Abrir ficha en SharePoint</a>
+            @endif
+            @if($puedeEditar && !$postulante->documentos_archivados_at && !empty($postulante->documentosSubidos()))
             <a href="{{ route('contratacion.zip', $postulante) }}" class="btn-ghost">
                 <i class="bi bi-file-zip-fill" style="color:#f59e0b;"></i> Descargar ZIP
             </a>
@@ -33,7 +36,7 @@
                 <i class="bi bi-file-earmark-pdf-fill" style="color:#ef4444;"></i> Ficha PDF
             </a>
             @endif
-            @if($puedeEditar)
+            @if($puedeEditar && !$postulante->documentos_archivados_at)
             <form method="POST" action="{{ route('contratacion.resincronizar', $postulante) }}" style="display:inline;">
                 @csrf
                 <button type="submit" class="btn-ghost"
@@ -132,6 +135,10 @@
                     @endif
                 </h5>
 
+                @if($postulante->documentos_archivados_at)
+                <p>Los originales locales se retiraron después de 30 días. La ficha se conserva en SharePoint.</p>
+                <a href="{{ $postulante->archivo_sharepoint['url'] }}" target="_blank" rel="noopener noreferrer">Consultar ficha de contratación</a>
+                @else
                 @php
                 $docsCampos = [
                     'carnet_frontal'            => ['label' => 'Carnet de Identidad (Frontal)',  'req' => true],
@@ -162,7 +169,7 @@
                             <div style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:#166534;">
                                 <i class="bi bi-check-circle-fill"></i> Subido
                             </div>
-                            @if($puedeEditar)
+                            @if($puedeEditar && !$postulante->documentos_archivados_at)
                                 <a href="{{ route('contratacion.documento', [$postulante, $campo]) }}"
                                    class="btn-icon" title="Descargar" style="font-size:.9rem;">
                                     <i class="bi bi-download"></i>
@@ -179,7 +186,8 @@
                     @endforeach
                 </div>
 
-                @if($puedeEditar)
+                @if($puedeEditar && !$postulante->documentos_archivados_at)
+                @endif
                 <!-- Formulario de carga/reemplazo de documentos -->
                 <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);">
                     <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:.4rem;">
@@ -299,7 +307,7 @@
                     ">{{ $postulante->estado_label }}</span>
                 </div>
 
-                @if($puedeEditar)
+                @if($puedeEditar && !$postulante->documentos_archivados_at)
                 <!-- Form actualizar -->
                 <form method="POST" action="{{ route('contratacion.update', $postulante) }}">
                     @csrf

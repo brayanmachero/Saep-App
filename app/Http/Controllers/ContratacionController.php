@@ -92,6 +92,8 @@ class ContratacionController extends Controller
     // ─── Ingreso manual (guardar) ─────────────────────────────────
     public function storeManual(Request $request)
     {
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         $documentRules = array_fill_keys(self::DOCUMENT_FIELDS, $this->documentRule(false));
 
         $request->validate(array_merge([
@@ -183,6 +185,11 @@ class ContratacionController extends Controller
     // ─── Helper: subir ficha PDF a SharePoint ─────────────────────
     private function subirFichaSharePoint(PostulanteContratacion $postulante, ?string $destino = null): bool
     {
+        if ($postulante->documentos_archivados_at) return false;
+        if (config('recruitment_cutover.unified_form_url')) {
+            return false;
+        }
+
         $oneDrive = app(OneDriveService::class);
 
         $graphConfig = config('services.microsoft_graph');
@@ -248,6 +255,8 @@ class ContratacionController extends Controller
     // ─── Actualizar estado ────────────────────────────────────────
     public function update(Request $request, PostulanteContratacion $postulante)
     {
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         $request->validate([
             'estado'        => 'required|in:pendiente,en_revision,aprobado,rechazado',
             'observaciones' => 'nullable|string|max:2000',
@@ -297,6 +306,9 @@ class ContratacionController extends Controller
     // ─── Actualizar documentos desde admin ───────────────────────
     public function updateDocumentos(Request $request, PostulanteContratacion $postulante)
     {
+        abort_if((bool) $postulante->documentos_archivados_at, 409, 'Documentación archivada. Consulte la ficha en SharePoint.');
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         $request->validate(array_fill_keys(self::DOCUMENT_FIELDS, $this->documentRule(false)), [
             '*.mimes' => 'Solo se permiten archivos JPG, PNG o PDF.',
             '*.max'   => 'El archivo no puede superar los ' . self::DOCUMENT_MAX_MB . ' MB.',
@@ -380,6 +392,9 @@ class ContratacionController extends Controller
     // ─── Descargar un documento ───────────────────────────────────
     public function descargarDocumento(PostulanteContratacion $postulante, string $campo)
     {
+        if ($postulante->documentos_archivados_at) {
+            return redirect()->away($postulante->archivo_sharepoint['url']);
+        }
         $camposPermitidos = ['carnet_frontal', 'carnet_reverso', 'certificado_afp', 'certificado_fonasa', 'licencia_conducir_frontal', 'licencia_conducir_reverso'];
         if (!in_array($campo, $camposPermitidos)) {
             abort(404);
@@ -401,6 +416,9 @@ class ContratacionController extends Controller
     // ─── Descargar ZIP con todos los documentos ───────────────────
     public function descargarZip(PostulanteContratacion $postulante)
     {
+        if ($postulante->documentos_archivados_at) {
+            return redirect()->away($postulante->archivo_sharepoint['url']);
+        }
         $docs = $postulante->documentosSubidos();
         if (empty($docs)) {
             return back()->with('error', 'Este postulante no tiene documentos subidos.');
@@ -474,6 +492,8 @@ class ContratacionController extends Controller
     // ─── Eliminar postulante (permanente) ────────────────────────
     public function destroy(PostulanteContratacion $postulante)
     {
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         if (!auth()->user()->tieneAcceso('contratacion', 'puede_eliminar')) {
             abort(403, 'No tienes permiso para eliminar registros.');
         }
@@ -589,6 +609,16 @@ class ContratacionController extends Controller
     // ─── Ficha PDF del postulante ─────────────────────────────────
     public function fichaPdf(PostulanteContratacion $postulante)
     {
+        if ($postulante->documentos_archivados_at) {
+            $archive = $postulante->archivo_sharepoint;
+            $remote = app(OneDriveService::class)->readArchiveFicha($archive['site'], $archive['item_id']);
+            abort_unless($remote && hash_equals($archive['sha256'], $remote['sha256']), 503, 'La ficha de SharePoint no está disponible o fue modificada.');
+            return response($remote['content'], 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="ficha.pdf"',
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
         $fichaBytes = $this->generarFichaBytes($postulante);
         $filename   = $this->fichaFilename($postulante);
 
@@ -601,6 +631,9 @@ class ContratacionController extends Controller
     // ─── Re-sincronizar ficha en SharePoint ───────────────────────
     public function resincronizarSharePoint(PostulanteContratacion $postulante)
     {
+        abort_if((bool) $postulante->documentos_archivados_at, 409, 'Documentación archivada. Consulte la ficha en SharePoint.');
+        abort_if((bool) config('recruitment_cutover.unified_form_url'), 409, 'La documentacion se administra en Recruit: https://reclutamiento.saep.bmachero.com/#applicants');
+
         $oneDrive = app(OneDriveService::class);
 
         $graphConfig = config('services.microsoft_graph');
@@ -675,6 +708,7 @@ class ContratacionController extends Controller
     // ─── Generar bytes de la ficha PDF (DomPDF + FPDI merge) ─────
     private function generarFichaBytes(PostulanteContratacion $postulante): string
     {
+        abort_if((bool) $postulante->documentos_archivados_at, 409, 'La ficha archivada se consulta en SharePoint.');
         $camposLabels = [
             'carnet_frontal'            => 'Carnet de Identidad (Frontal)',
             'carnet_reverso'            => 'Carnet de Identidad (Reverso)',
