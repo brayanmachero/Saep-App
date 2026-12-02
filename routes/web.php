@@ -54,7 +54,10 @@ use Illuminate\Support\Facades\Route;
 // --- WEBHOOK KIZEO (público, sin auth ni CSRF) ---
 Route::post('/api/kizeo/webhook/{secret?}', [KizeoWebhookController::class, 'handle'])
     ->name('kizeo.webhook')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+    ->withoutMiddleware([
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
+    ]);
 
 // Catálogo de sólo lectura para el formulario externo de Reclutamiento.
 // La autenticación es de servicio a servicio; nunca expone el token Talana.

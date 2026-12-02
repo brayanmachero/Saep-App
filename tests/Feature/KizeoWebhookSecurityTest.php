@@ -72,8 +72,19 @@ class KizeoWebhookSecurityTest extends TestCase
             ]);
     }
 
+    public function test_regular_web_forms_still_require_request_forgery_protection(): void
+    {
+        $this->app->instance('env', 'production');
+        \Illuminate\Support\Facades\Route::middleware('web')
+            ->post('/csrf-regression-check', fn () => response()->json(['ok' => true]));
+
+        $this->postJson('/csrf-regression-check')->assertStatus(419);
+    }
+
     public function test_kizeo_webhook_rejects_missing_or_invalid_secret(): void
     {
+        // Exercise request-forgery middleware instead of Laravel's unit-test bypass.
+        $this->app->instance('env', 'production');
         Config::set('services.kizeo.webhook_require_secret', true);
         Config::set('services.kizeo.webhook_secret', 'expected-secret');
 
@@ -92,6 +103,7 @@ class KizeoWebhookSecurityTest extends TestCase
 
     public function test_kizeo_webhook_accepts_valid_secret_and_ignores_incomplete_payload(): void
     {
+        $this->app->instance('env', 'production');
         Config::set('services.kizeo.webhook_require_secret', true);
         Config::set('services.kizeo.webhook_secret', 'expected-secret');
 
