@@ -191,12 +191,9 @@ class VehiculoActaService
 
     public function validarOperacion(ReservaVehiculo $reserva, string $tipo): void
     {
-        $entregaPendienteVencida = $reserva->estado === 'VENCIDA'
-            && $reserva->actasSaep()->where('tipo', 'entrega')
-                ->whereIn('estado', ['BORRADOR', 'PENDIENTE_FIRMA'])->exists();
-        if ($tipo === 'entrega' && ((!$entregaPendienteVencida && $reserva->estado !== 'CONFIRMADA')
+        if ($tipo === 'entrega' && (!in_array($reserva->estado, ['CONFIRMADA', 'VENCIDA'], true)
             || $reserva->entregada_at || $reserva->devuelta_at)) {
-            $this->error('La entrega requiere una reserva confirmada sin entrega previa.');
+            $this->error('La entrega requiere una reserva confirmada o vencida sin entrega ni devolución previa.');
         }
         if ($tipo === 'devolucion' && (!in_array($reserva->estado, ['EN_USO', 'VENCIDA'], true)
             || !$reserva->actasSaep()->where('tipo', 'entrega')->where('estado', 'FIRMADA')->exists())) {

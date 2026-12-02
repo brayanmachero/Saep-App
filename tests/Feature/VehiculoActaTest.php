@@ -54,11 +54,12 @@ class VehiculoActaTest extends TestCase
         $this->get(route('vehiculos-actas.editar',[$this->reserva,'devolucion']))->assertOk();
     }
 
-    public function test_expiry_does_not_allow_new_delivery_without_existing_acta_or_after_return(): void
+    public function test_expiry_allows_new_acta_but_not_cancelled_or_returned_reservations(): void
     {
         $this->reserva->update(['estado'=>'VENCIDA']);
-        $this->get(route('vehiculos-actas.editar',[$this->reserva,'entrega']))->assertSessionHasErrors('acta');
-        $this->reserva->update(['estado'=>'CONFIRMADA']);
+        $this->get(route('vehiculos-actas.editar',[$this->reserva,'entrega']))->assertOk();
+        $this->get(route('gestion-vehiculos.index'))->assertOk()->assertSee('Inspección y firma de entrega')->assertDontSee('Entrega anterior · devolución por flujo existente');
+        $this->assertNull($this->reserva->fresh()->entregada_at);
         $acta=$this->prepare();
         app(VehiculoActaService::class)->reabrir($acta,$this->operator);
         foreach(['CANCELADA','DEVUELTA'] as $state) {
