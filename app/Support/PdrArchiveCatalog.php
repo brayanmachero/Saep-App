@@ -12,7 +12,7 @@ class PdrArchiveCatalog
     {
         // Carpeta, fecha, CD, partes del nombre (después de la fecha), export preferido.
         return [
-            '973785' => ['PDR Preliminares Accidentes SST', 'fecha_del_accidente', ['centro_de_trabajo', 'cd'], [['nombre_del_lesionado', 'nombre_trabajador']], '1438366'],
+            '973785' => ['PDR Preliminares Accidentes SST', 'fecha_del_accidente', ['centro_de_trabajo', 'cd'], [['nombre_del_lesionado', 'nombre_trabajador']], null],
             '1179842' => ['SOP Carta de Compromiso', 'fecha', ['centro_de_distribucion', 'cd'], [['nombre_trabajador_observado']], '1772192'],
             '973784' => ['SOP Charlas SST', 'fecha_de_actividad_', ['lugar_de_la_capacitacion'], [['nombre_sop_relator', 'nombre_relator_'], ['titulo_actividad']], '1438365'],
             '997877' => ['PDR Declaraciones SST', 'fecha_y_hora1', ['centro_de_distribucion'], [['nombre_trabajador2']], null],

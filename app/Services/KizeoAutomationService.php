@@ -171,6 +171,11 @@ class KizeoAutomationService
 
     private function downloadPreferredPdf(string $formId, string $dataId, ?string $exportId): ?string
     {
+        // Excepción solicitada por PDR: Informe Preliminar usa siempre el PDF genérico.
+        if ($formId === '973785') {
+            return $this->kizeo->downloadPdf($formId, $dataId);
+        }
+
         if (!$exportId) {
             // Un error consultando las plantillas debe quedar registrado, no
             // confundirse con la ausencia de un documento personalizado.

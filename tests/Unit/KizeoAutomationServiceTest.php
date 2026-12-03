@@ -12,6 +12,17 @@ use Tests\TestCase;
 
 class KizeoAutomationServiceTest extends TestCase
 {
+    public function test_preliminary_accident_always_uses_generic_pdf_even_with_old_export_setting(): void
+    {
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('downloadPdf')->once()->with('973785', 'record')->andReturn('%PDF-generic');
+        $kizeo->shouldNotReceive('getExports');
+        $kizeo->shouldNotReceive('downloadExportPdf');
+        $service = new KizeoAutomationService($kizeo, Mockery::mock(OneDriveService::class));
+        $method = new ReflectionMethod($service, 'downloadPreferredPdf');
+        $this->assertSame('%PDF-generic', $method->invoke($service, '973785', 'record', '1438366'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
