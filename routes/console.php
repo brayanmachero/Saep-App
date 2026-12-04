@@ -70,6 +70,11 @@ Schedule::command('stop:sync-sheets --force')->hourly()->withoutOverlapping();
 // Reporte semanal de Tarjeta STOP CCU (lunes 08:30 AM — mes en curso, filtrado por empresa)
 Schedule::command('stop:weekly-report --frecuencia=semanal')->weeklyOn(1, '08:30')->withoutOverlapping();
 
+// Eventos CCU: últimos siete días, viernes 16:05 hora de Chile.
+Schedule::command('eventos-ccu:weekly-report --send')->weeklyOn(5, '16:05')
+    ->timezone('America/Santiago')->withoutOverlapping(30)->runInBackground()
+    ->appendOutputTo(storage_path('logs/eventos-ccu-weekly.log'));
+
 // Reporte mensual de Tarjeta STOP CCU (día 1 de cada mes a las 09:00 AM — mes anterior, filtrado por empresa)
 Schedule::command('stop:weekly-report --frecuencia=mensual')->monthlyOn(1, '09:00')->withoutOverlapping();
 
