@@ -63,6 +63,8 @@ class EventosCcuReportTest extends TestCase
             $this->assertCount(3,$files);
             $this->assertStringStartsWith('%PDF-',file_get_contents($files[0]));
             $book=IOFactory::load($files[1]);
+            $this->assertSame(0,$book->getSheetByName('Indicadores')->getCell('B9')->getValue());
+            $this->assertSame(0,$book->getSheetByName('Indicadores')->getCell('B13')->getValue());
             $this->assertSame('s',$book->getSheetByName('Eventos')->getCell('D2')->getDataType());
             $this->assertSame('=1+1',$book->getSheetByName('Eventos')->getCell('D2')->getValue());
             $book->disconnectWorksheets();

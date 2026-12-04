@@ -30,9 +30,9 @@ class EventosCcuReportFiles
             ['Diferencia', $report['delta']], ['CD con eventos', count($report['centers'])],
             ['Eventos de fechas anteriores', $report['older']], ['Evidencias', $report['evidenceCount']],
             [], ['Tipo de evento', 'Cantidad'],
-        ]);
+        ], null, 'A1', true);
         $n=13;
-        foreach ($report['types'] as $type=>$count) $summary->fromArray([$type,$count],null,'A'.$n++);
+        foreach ($report['types'] as $type=>$count) $summary->fromArray([$type,$count],null,'A'.$n++,true);
         $n++;
         foreach ($report['centers'] as $center=>$count) {
             $summary->setCellValueExplicit('A'.$n,$center,DataType::TYPE_STRING);
