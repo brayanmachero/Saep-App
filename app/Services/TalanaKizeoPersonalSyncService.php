@@ -262,10 +262,13 @@ class TalanaKizeoPersonalSyncService
             })
             ->orderByDesc('desde')
             ->orderByDesc('id')
+            ->toBase()
             ->get();
 
         $rows = [];
         foreach ($contratos as $contrato) {
+            $contrato->fecha_contratacion = $contrato->fecha_contratacion ? Carbon::parse($contrato->fecha_contratacion) : null;
+            $contrato->persona_fecha_nacimiento = $contrato->persona_fecha_nacimiento ? Carbon::parse($contrato->persona_fecha_nacimiento) : null;
             $persona = $personasPorId->get($contrato->persona_talana_id);
             $rut = $persona?->rut ?: $contrato->persona_rut;
             $rutKey = $this->rutKey($rut);
