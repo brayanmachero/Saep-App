@@ -59,6 +59,7 @@ class PersonnelReviewService
             $snapshot?->fetched_at, $snapshot?->last_error,
             TalanaContrato::max('updated_at'), TalanaPersona::max('updated_at'),
             TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->max('updated_at'),
+            \Illuminate\Support\Facades\Schema::hasTable('talana_kizeo_personal_continuities') ? DB::table('talana_kizeo_personal_continuities')->max('updated_at') : null,
         ];
         $sourceHash=hash('sha256',json_encode($fingerprint));
         $key = 'personnel-review-v3-'.config('services.kizeo.personal_cdd_list_id');
@@ -103,7 +104,9 @@ class PersonnelReviewService
             $from = $this->dateString($c?->desde);
             $until = $this->dateString($c?->hasta);
             $vigente = $source !== null;
+            $renewalPending=$vigente && $until && $until < $today;
             $reason = $vigente ? 'Contrato vigente: incluido en la publicación a Kizeo.' : 'Sin contrato registrado en SAEP.';
+            if($renewalPending)$reason='Continuidad operativa confirmada por RRHH; renovación pendiente. La fecha contractual venció el '.$this->displayDate($until).' y no determina por sí sola la exclusión de Kizeo.';
             if (! $vigente && $c) {
                 $reason = $c->finiquitado ? 'Contrato marcado como finiquitado en Talana.'
                     : ($from > $today ? 'Contrato con inicio futuro: '.$this->displayDate($from).'.'
@@ -125,7 +128,7 @@ class PersonnelReviewService
                 'key' => $key, 'rut' => substr($key, 0, -1).'-'.substr($key, -1),
                 'name' => $source['persona']['nombre_completo'] ?? ($personName ?: $c?->persona_nombre ?: 'Sin nombre local'),
                 'center' => $c?->centro_costo_nombre ?: 'Sin centro', 'company' => $c?->empresa_nombre ?: 'Sin empresa',
-                'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,
+                'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,'renewal_pending'=>(bool)$renewalPending,
                 'desde' => $from, 'hasta' => $until, 'status' => $status,
                 'remote_count' => $items->count(),
                 'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),

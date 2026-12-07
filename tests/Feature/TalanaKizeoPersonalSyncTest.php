@@ -150,6 +150,24 @@ class TalanaKizeoPersonalSyncTest extends TestCase
         Http::assertNotSent(fn (HttpRequest $request) => $request->method() === 'POST');
     }
 
+    public function test_confirmed_renewal_pending_is_published_in_rut_scope_without_removing_others(): void
+    {
+        (require database_path('migrations/2026_12_07_163000_create_personnel_continuities.php'))->up();
+        $this->seedVigenteWorker();
+        TalanaContrato::query()->update(['hasta'=>now('America/Santiago')->subDay()->toDateString()]);
+        \Illuminate\Support\Facades\DB::table('talana_kizeo_personal_continuities')->insert([
+            'rut'=>'161495123','contract_talana_id'=>100,'confirmed_by'=>4,'confirmed_at'=>now(),
+            'reason'=>'Continuidad confirmada','created_at'=>now(),'updated_at'=>now(),
+        ]);
+        TalanaKizeoPersonalItem::create(['rut'=>'191111111','kizeo_list_id'=>'501626','kizeo_item_id'=>'other-person']);
+        $this->fakeKizeoList(existing:[['id'=>'other-person','label'=>'19111111-1','properties'=>[]]]);
+        $summary=app(TalanaKizeoPersonalSyncService::class)->synchronize(false,1,false,'16.149.512-3');
+        $this->assertSame(1,$summary['created']);$this->assertSame(0,$summary['removed']);
+        $this->assertSame([],$summary['errors']);
+        Http::assertNotSent(fn(HttpRequest $r)=>$r->method()==='DELETE');
+        $this->assertDatabaseHas('talana_kizeo_personal_items',['kizeo_item_id'=>'other-person']);
+    }
+
     public function test_current_contract_is_published_even_when_the_person_table_has_no_matching_talana_id(): void
     {
         TalanaContrato::create([

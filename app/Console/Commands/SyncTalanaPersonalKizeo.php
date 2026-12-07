@@ -14,6 +14,7 @@ class SyncTalanaPersonalKizeo extends Command
     protected $signature = 'kizeo:sync-personal-talana
                             {--dry-run : Muestra los cambios sin escribir en Kizeo}
                             {--reconcile : Elimina duplicados y RUT obsoletos después de una vista previa validada}
+                            {--rut= : Publica sólo este RUT habilitado, sin eliminar ni modificar otros trabajadores}
                             {--limit=250 : Máximo de altas, cambios o bajas por ejecución}';
 
     protected $description = 'Publica el personal vigente de Talana en la lista avanzada Kizeo de trabajadores por CDD y quita a quienes ya no están vigentes.';
@@ -32,6 +33,7 @@ class SyncTalanaPersonalKizeo extends Command
                 (bool) $this->option('dry-run'),
                 max(1, (int) $this->option('limit')),
                 (bool) $this->option('reconcile'),
+                $this->option('rut') ?: null,
             );
             if ($runId) {
                 DB::table('talana_kizeo_sync_runs')->where('id', $runId)->update([

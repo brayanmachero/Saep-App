@@ -51,14 +51,14 @@
         </div>
         <div class="pr-filter-actions"><button type="submit"><i class="bi bi-funnel-fill"></i> Aplicar filtros</button><a href="{{ route('personnel-review.index') }}">Limpiar filtros</a></div>
     </form>
-    <div class="pr-card pr-info"><p class="pr-note" style="margin:0">La vigencia sigue la misma regla de la sincronización: contrato no finiquitado, ya iniciado y sin vencimiento anterior a hoy. Un contrato vencido puede no estar finiquitado. «Coincide» compara los datos que SAEP publica con la última lectura de Kizeo. Las fechas individuales indican cuándo SAEP publicó o comprobó esos datos; no son la fecha original de modificación en Talana. Los indicadores superiores muestran el padrón completo; la tabla y el CSV respetan los filtros.</p></div>
+    <div class="pr-card pr-info"><p class="pr-note" style="margin:0">La vigencia sigue la misma regla de la sincronización: último contrato iniciado no finiquitado. La continuidad confirmada por RRHH mantiene al trabajador incluido aunque venza la fecha; se señala como renovación pendiente. Los vencidos sin confirmación siguen pendientes de revisión de continuidad. «Coincide» compara los datos que SAEP publica con la última lectura de Kizeo. Las fechas individuales indican cuándo SAEP publicó o comprobó esos datos; no son la fecha original de modificación en Talana. Los indicadores superiores muestran el padrón completo; la tabla y el CSV respetan los filtros.</p></div>
     <div class="pr-card">
         <div class="pr-list-heading"><h3>Base de revisión de personal</h3><span class="pr-label">{{ number_format($rows->total(),0,',','.') }} resultados · {{ $rows->firstItem()??0 }}–{{ $rows->lastItem()??0 }}</span></div>
         <div class="pr-table-wrap"><table class="pr-table"><thead><tr><th>Trabajador</th><th>Empresa / centro</th><th>Vigencia</th><th>Comparación Kizeo</th><th>Última lectura Talana</th><th>Última confirmación Kizeo</th></tr></thead><tbody>
         @forelse($rows as $row)
             <tr><td><strong>{{ $row['name'] }}</strong><small>{{ $row['rut'] }}</small><small>{{ $row['job'] }}</small></td>
             <td>{{ $row['company'] }}<small>{{ $row['center'] }}</small></td>
-            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Vigente':'No vigente' }}</span><small>Desde: {{ $shortDate($row['desde'])??'Sin dato' }}<br>Hasta: {{ $shortDate($row['hasta'])??'Sin fecha informada' }}</small></td>
+            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Vigente':'No vigente' }}</span>@if($row['renewal_pending']??false)<small><span class="pr-badge pr-changed">Renovación pendiente</span></small>@endif<small>Desde: {{ $shortDate($row['desde'])??'Sin dato' }}<br>Hasta: {{ $shortDate($row['hasta'])??'Sin fecha informada' }}</small></td>
             <td><span class="pr-badge pr-{{ $row['status'] }}">{{ $statuses[$row['status']] }}</span>
                 <details class="pr-detail"><summary>Ver motivo y antecedentes</summary><p>{{ $row['reason'] }}</p><p>Ítems encontrados en Kizeo: {{ $snapshot?->fetched_at ? $row['remote_count'] : 'No comprobado' }}.</p>
                     @if($row['error'])<p>Último error registrado: {{ \Illuminate\Support\Str::limit($row['error'],300) }}</p>@endif

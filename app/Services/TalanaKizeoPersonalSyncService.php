@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -55,7 +56,7 @@ class TalanaKizeoPersonalSyncService
      *
      * @return array<string, mixed>
      */
-    public function synchronize(bool $dryRun = false, int $limit = 250, bool $reconcile = false): array
+    public function synchronize(bool $dryRun = false, int $limit = 250, bool $reconcile = false, ?string $onlyRut = null): array
     {
         $listId = trim((string) config('services.kizeo.personal_cdd_list_id'));
         if ($listId === '') {
@@ -67,14 +68,21 @@ class TalanaKizeoPersonalSyncService
         $this->requireProperties($mappedProperties, $propertyIds);
 
         $people = $this->vigentePeople();
+        if($onlyRut!==null){
+            $onlyRut=$this->rutKey($onlyRut);
+            if(!$this->isRutKey($onlyRut))throw new \InvalidArgumentException('RUT inválido');
+            $people=$people->where('rut_key',$onlyRut)->values();
+            if($people->isEmpty())throw new \RuntimeException('El RUT no está habilitado para sincronizar');
+        }
         $remoteItems = collect($this->kizeo->getListItems($listId, true))->values();
+        if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>$this->itemRutKey($r['label']??'')===$onlyRut)->values();
         $remoteByRut = $this->remoteByRut($remoteItems);
         $mappings = TalanaKizeoPersonalItem::query()
             ->where('kizeo_list_id', $listId)
             ->get()
             ->keyBy('rut');
         $jefesPorCentro = $this->jefesPorCentro();
-        $removalSafety = $this->removalSafety($people);
+        $removalSafety = $onlyRut===null ? $this->removalSafety($people) : null;
 
         $summary = [
             'listId' => $listId,
@@ -172,6 +180,7 @@ class TalanaKizeoPersonalSyncService
         if (! $dryRun && $pendingCreates !== []) {
             $acceptedCreates = $this->createMissingPeople($listId, $pendingCreates, $writes, $summary);
             $remoteItems = collect($this->kizeo->getListItems($listId, true))->values();
+            if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>$this->itemRutKey($r['label']??'')===$onlyRut)->values();
             $remoteByRut = $this->remoteByRut($remoteItems);
 
             foreach ($pendingCreates as $pending) {
@@ -201,7 +210,7 @@ class TalanaKizeoPersonalSyncService
             }
         }
 
-        if ($removalSafety === null) {
+        if ($onlyRut===null && $removalSafety === null) {
             $this->removeInactivePublishedItems($listId, $vigenteKeys, $summary, $dryRun, $maxWrites, $writes);
             if (! $dryRun && $summary['removed'] > 0) {
                 $remoteItems = collect($this->kizeo->getListItems($listId, true))->values();
@@ -209,7 +218,7 @@ class TalanaKizeoPersonalSyncService
             }
         }
 
-        if ($reconcile && $removalSafety === null && $summary['errors'] === [] && $summary['deferred'] === 0) {
+        if ($onlyRut===null && $reconcile && $removalSafety === null && $summary['errors'] === [] && $summary['deferred'] === 0) {
             $this->reconcileRemoteItems(
                 $listId,
                 $remoteByRut,
@@ -252,11 +261,9 @@ class TalanaKizeoPersonalSyncService
             ->groupBy(fn (object $persona) => $this->rutKey($persona->rut))
             ->map(fn (Collection $group) => $group->sortByDesc('activo')->first());
 
+        $continuities=Schema::hasTable('talana_kizeo_personal_continuities')
+            ? DB::table('talana_kizeo_personal_continuities')->whereNull('revoked_at')->get()->keyBy('rut') : collect();
         $contratos = TalanaContrato::query()
-            ->where('finiquitado', false)
-            ->where(function ($query) use ($today) {
-                $query->whereNull('hasta')->orWhereDate('hasta', '>=', $today);
-            })
             ->where(function ($query) use ($today) {
                 $query->whereNull('desde')->orWhereDate('desde', '<=', $today);
             })
@@ -266,15 +273,24 @@ class TalanaKizeoPersonalSyncService
             ->get();
 
         $rows = [];
+        $latestStarted=[];
         foreach ($contratos as $contrato) {
-            $contrato->fecha_contratacion = $contrato->fecha_contratacion ? Carbon::parse($contrato->fecha_contratacion) : null;
-            $contrato->persona_fecha_nacimiento = $contrato->persona_fecha_nacimiento ? Carbon::parse($contrato->persona_fecha_nacimiento) : null;
             $persona = $personasPorId->get($contrato->persona_talana_id);
             $rut = $persona?->rut ?: $contrato->persona_rut;
             $rutKey = $this->rutKey($rut);
             if (! $this->isRutKey($rutKey) || isset($rows[$rutKey])) {
                 continue;
             }
+            // La confirmación sólo cubre el contrato señalado y deja de servir
+            // si aparece otro contrato posterior, incluido un finiquito.
+            $latestStarted[$rutKey]??=(string)$contrato->talana_id;
+            if($contrato->finiquitado)continue;
+            $continuity=$continuities->get($rutKey);
+            $confirmed=$continuity && (string)$continuity->contract_talana_id===(string)$contrato->talana_id
+                && $latestStarted[$rutKey]===(string)$contrato->talana_id;
+            if($contrato->hasta && substr($contrato->hasta,0,10)<$today && !$confirmed)continue;
+            $contrato->fecha_contratacion = $contrato->fecha_contratacion ? Carbon::parse($contrato->fecha_contratacion) : null;
+            $contrato->persona_fecha_nacimiento = $contrato->persona_fecha_nacimiento ? Carbon::parse($contrato->persona_fecha_nacimiento) : null;
 
             $persona ??= $personasPorRut->get($rutKey);
             $fallback = $this->nameParts($contrato->persona_nombre);
@@ -294,6 +310,7 @@ class TalanaKizeoPersonalSyncService
                 'contrato' => $contrato,
                 'rut' => $this->formatRut($rut),
                 'rut_key' => $rutKey,
+                'continuity_confirmed'=>(bool)$confirmed,
             ];
         }
 

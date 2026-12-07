@@ -31,6 +31,7 @@ class PersonnelReviewTest extends TestCase
             '2026_08_21_200000_create_talana_kizeo_personal_items_table.php',
             '2026_08_24_120000_add_retry_window_to_talana_kizeo_personal_items_table.php',
             '2026_12_07_160000_create_personnel_review_tables.php',
+            '2026_12_07_163000_create_personnel_continuities.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -176,6 +177,21 @@ class PersonnelReviewTest extends TestCase
         $projection = app(TalanaKizeoPersonalSyncService::class)->reviewProjection($this->definition());
         $this->snapshot([['id' => 'now-present'] + $projection['200597095']['payload']]);
         $this->assertSame('ok', $review->rows()->first()['status']);
+    }
+
+    public function test_confirmed_continuity_preserves_worker_with_expired_date_but_never_overrides_later_finiquito(): void
+    {
+        $contract=$this->worker('20059709-5',['hasta'=>'2026-12-05']);
+        $review=app(PersonnelReviewService::class);
+        $this->assertFalse($review->rows()->first()['vigente']);
+        $this->travel(1)->seconds();
+        DB::table('talana_kizeo_personal_continuities')->insert(['rut'=>'200597095','contract_talana_id'=>$contract->talana_id,'confirmed_by'=>4,'confirmed_at'=>now(),'reason'=>'RRHH confirma continuidad','created_at'=>now(),'updated_at'=>now()]);
+        $row=$review->rows()->first();
+        $this->assertTrue($row['vigente']);$this->assertTrue($row['renewal_pending']);
+        $this->assertStringContainsString('confirmada por RRHH',$row['reason']);
+        $this->travel(1)->seconds();
+        $this->worker('20059709-5',['desde'=>'2026-12-01','hasta'=>'2026-12-05','finiquitado'=>true]);
+        $this->assertFalse($review->rows()->first()['vigente']);
     }
 
     public function test_sync_cycle_success_records_time_and_requests_observation(): void
