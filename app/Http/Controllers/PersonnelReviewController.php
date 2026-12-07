@@ -27,12 +27,14 @@ class PersonnelReviewController extends Controller
         $filters = $request->validate([
             'q' => 'nullable|string|max:120', 'vigencia' => 'nullable|in:vigente,no_vigente,renovacion',
             'estado' => 'nullable|in:'.implode(',', array_keys(PersonnelReviewService::STATUSES)),
+            'talana'=>'nullable|in:active,inactive,unknown',
             'centro' => 'nullable|string|max:160', 'empresa' => 'nullable|string|max:160',
             'page' => 'nullable|integer|min:1', 'export' => 'nullable|in:csv',
         ]);
         $all = $service->rows();
         $rows = $all->filter(function ($r) use ($filters) {
             $q = trim($filters['q'] ?? '');
+            if(($filters['talana']??'')!=='' && $r['talana_active']!==['active'=>true,'inactive'=>false,'unknown'=>null][$filters['talana']])return false;
             $rutQuery = preg_match('/^[0-9.kK\s-]+$/', $q) && preg_match('/\d/', $q) ? strtoupper(preg_replace('/[^0-9kK]/', '', $q)) : null;
             if ($q !== '' && ! str_contains(Str::lower(Str::ascii($r['name'])), Str::lower(Str::ascii($q)))
                 && ! ($rutQuery && str_contains($r['key'], $rutQuery))) {
@@ -55,9 +57,9 @@ class PersonnelReviewController extends Controller
                 $file = fopen('php://output', 'w');
                 fwrite($file, "\xEF\xBB\xBF");
                 $format = fn ($v) => $v ? Carbon::parse($v)->timezone('America/Santiago')->format('d/m/Y H:i') : '';
-                fputcsv($file, ['RUT', 'Nombre', 'Empresa', 'CD', 'Cargo', 'Vigencia', 'Estado Kizeo', 'Motivo', 'Última lectura Talana', 'Última sincronización comprobada', 'Error'], ';');
+                fputcsv($file, ['RUT', 'Nombre', 'Empresa', 'CD', 'Cargo', 'Inclusión por regla','Activo Talana','Finiquitado registrado','Lectura estado activo','Estado Kizeo', 'Motivo', 'Última lectura Talana', 'Última sincronización comprobada', 'Error'], ';');
                 foreach ($rows as $r) {
-                    $values = [$r['rut'], $r['name'], $r['company'], $r['center'], $r['job'], $r['vigente'] ? 'Vigente' : 'No vigente', PersonnelReviewService::STATUSES[$r['status']], $r['reason'], $format($r['last_source_read']), $format($r['last_sync']), $r['error']];
+                    $values = [$r['rut'], $r['name'], $r['company'], $r['center'], $r['job'], $r['vigente'] ? 'Incluido' : 'No incluido',$r['talana_active']===null?'Sin verificar':($r['talana_active']?'Sí':'No'),$r['talana_terminated']===null?'Sin dato':($r['talana_terminated']?'Sí':'No'),$format($r['talana_status_read']),PersonnelReviewService::STATUSES[$r['status']], $r['reason'], $format($r['last_source_read']), $format($r['last_sync']), $r['error']];
                     fputcsv($file, array_map(fn ($v) => preg_match('/^[=+@\-]/', (string) $v) ? "'".$v : $v, $values), ';');
                 }fclose($file);
             }, 'revision-personal-'.now('America/Santiago')->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
@@ -82,7 +84,7 @@ class PersonnelReviewController extends Controller
         abort_unless($request->user()?->puedeRevisarPersonalKizeo(), 403);
         RefreshPersonnelReview::dispatch();
 
-        return redirect()->route('personnel-review.index', $request->only(['q', 'vigencia', 'estado', 'centro', 'empresa']))
+        return redirect()->route('personnel-review.index', $request->only(['q', 'vigencia', 'estado', 'centro', 'empresa', 'talana']))
             ->with('success', 'Consulta de Kizeo solicitada. Actualiza esta página en unos momentos para ver la nueva fecha de comprobación.');
     }
 }

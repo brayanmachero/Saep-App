@@ -22,7 +22,7 @@
         </div>
         <div class="pr-actions">
             <a href="{{ route('personnel-review.index',array_merge(request()->except('page'),['export'=>'csv'])) }}"><i class="bi bi-download"></i> Descargar CSV</a>
-            <form action="{{ route('personnel-review.refresh',request()->only(['q','vigencia','estado','centro','empresa'])) }}" method="POST">@csrf<button type="submit"><i class="bi bi-arrow-repeat"></i> Consultar Kizeo ahora</button></form>
+            <form action="{{ route('personnel-review.refresh',request()->only(['q','vigencia','estado','centro','empresa','talana'])) }}" method="POST">@csrf<button type="submit"><i class="bi bi-arrow-repeat"></i> Consultar Kizeo ahora</button></form>
         </div>
     </div>
     @include('partials._alerts')
@@ -39,7 +39,7 @@
         <div class="pr-card pr-warning"><strong>{{ !$snapshot?->fetched_at ? 'Falta la primera consulta de Kizeo' : 'Revisar actualización de Kizeo' }}</strong><p class="pr-note">{{ $snapshot?->last_error ? 'La última consulta falló. Se conserva la lectura anterior; solicita una nueva consulta.' : (!$snapshot?->fetched_at ? 'Solicita una consulta para comprobar presencias y diferencias. La ausencia de una lectura no significa que el trabajador esté ausente.' : 'La lectura de Kizeo tiene más de dos horas. Consulta nuevamente antes de sacar conclusiones.') }}</p></div>
     @endif
     <div class="pr-stats">
-        @foreach([['total','Personas registradas',''],['vigentes','No finiquitados para sincronizar','green'],['no_vigentes','No vigentes','gray'],['ok','Coinciden con Kizeo','purple'],['revisar','Diferencias por revisar','orange']] as [$key,$label,$color])
+        @foreach([['total','Personas registradas',''],['vigentes','No finiquitados para sincronizar','green'],['no_vigentes','Fuera de la regla / sin contrato','gray'],['ok','Coinciden con Kizeo','purple'],['revisar','Diferencias por revisar','orange']] as [$key,$label,$color])
         <div class="pr-card pr-stat {{ $color }}"><strong>{{ number_format($stats[$key],0,',','.') }}</strong><span class="pr-label">{{ $label }}</span></div>
         @endforeach
     </div>
@@ -49,26 +49,26 @@
             <label>Vigencia<select name="vigencia"><option value="">Todas</option value="vigente" @selected(($filters['vigencia']??'')==='vigente')>Vigente</option><option value="renovacion" @selected(($filters['vigencia']??'')==='renovacion')>Renovación pendiente</option><option value="no_vigente" @selected(($filters['vigencia']??'')==='no_vigente')>No vigente</option></select></label>
             <label>Comparación con Kizeo<select name="estado"><option value="">Todos los estados</option>@foreach($statuses as $key=>$label)<option value="{{ $key }}" @selected(($filters['estado']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
             <label>Centro de distribución<select name="centro"><option value="">Todos los centros</option>@foreach($centers as $center)<option value="{{ $center }}" @selected(($filters['centro']??'')===$center)>{{ $center }}</option>@endforeach</select></label>
-            <label>Empresa<select name="empresa"><option value="">Todas las empresas</option>@foreach($companies as $company)<option value="{{ $company }}" @selected(($filters['empresa']??'')===$company)>{{ $company }}</option>@endforeach</select></label>
+            <label>Activo en Talana<select name="talana"><option value="">Todos los estados</option><option value="active" @selected(($filters['talana']??'')==='active')>Activo: sí</option><option value="inactive" @selected(($filters['talana']??'')==='inactive')>Activo: no</option><option value="unknown" @selected(($filters['talana']??'')==='unknown')>Sin verificar</option></select></label><label>Empresa<select name="empresa"><option value="">Todas las empresas</option>@foreach($companies as $company)<option value="{{ $company }}" @selected(($filters['empresa']??'')===$company)>{{ $company }}</option>@endforeach</select></label>
         </div>
         <div class="pr-filter-actions"><button type="submit"><i class="bi bi-funnel-fill"></i> Aplicar filtros</button><a href="{{ route('personnel-review.index') }}">Limpiar filtros</a></div>
     </form>
-    <div class="pr-card pr-info"><p class="pr-note" style="margin:0">La vigencia sigue la misma regla de la sincronización: último contrato iniciado no finiquitado. La fecha de vencimiento no excluye al trabajador: se mantiene incluido mientras no esté finiquitado y se señala como renovación pendiente. Esto también aplica a las renovaciones semanales de EST. «Coincide» compara los datos que SAEP publica con la última lectura de Kizeo. Las fechas individuales indican cuándo SAEP publicó o comprobó esos datos; no son la fecha original de modificación en Talana. Renovaciones pendientes en el padrón: {{ number_format($stats['renovaciones'],0,',','.') }}. Los indicadores superiores muestran el padrón completo; la tabla y el CSV respetan los filtros.</p></div>
+    <div class="pr-card pr-info"><p class="pr-note" style="margin:0">La inclusión en Kizeo sigue la regla solicitada; no equivale al estado «activo» de Talana: último contrato iniciado no finiquitado. La fecha de vencimiento no excluye al trabajador: se mantiene incluido mientras no esté finiquitado y se señala como renovación pendiente. Esto también aplica a las renovaciones semanales de EST. «Coincide» compara los datos que SAEP publica con la última lectura de Kizeo. «Activo» y «finiquitado» son campos distintos. «Sin verificar» significa que todavía no se ha leído el campo activo desde Talana. Las fechas individuales indican cuándo SAEP publicó o comprobó esos datos; no son la fecha original de modificación en Talana. Renovaciones pendientes en el padrón: {{ number_format($stats['renovaciones'],0,',','.') }}. Los indicadores superiores muestran el padrón completo; la tabla y el CSV respetan los filtros.</p></div>
     <div class="pr-card">
         <div class="pr-list-heading"><h3>Base de revisión de personal</h3><span class="pr-label">{{ number_format($rows->total(),0,',','.') }} resultados · {{ $rows->firstItem()??0 }}–{{ $rows->lastItem()??0 }}</span></div>
-        <div class="pr-table-wrap"><table class="pr-table"><thead><tr><th>Trabajador</th><th>Empresa / centro</th><th>Vigencia</th><th>Comparación Kizeo</th><th>Última lectura Talana</th><th>Última confirmación Kizeo</th></tr></thead><tbody>
+        <div class="pr-table-wrap"><table class="pr-table"><thead><tr><th>Trabajador</th><th>Empresa / centro</th><th>Inclusión en Kizeo</th><th>Estado del contrato en Talana</th><th>Comparación Kizeo</th><th>Última lectura Talana</th><th>Última confirmación Kizeo</th></tr></thead><tbody>
         @forelse($rows as $row)
             <tr><td><strong>{{ $row['name'] }}</strong><small>{{ $row['rut'] }}</small><small>{{ $row['job'] }}</small></td>
             <td>{{ $row['company'] }}<small>{{ $row['center'] }}</small></td>
-            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Vigente':'No vigente' }}</span>@if($row['renewal_pending']??false)<small><span class="pr-badge pr-changed">Renovación pendiente</span></small>@endif<small>Desde: {{ $shortDate($row['desde'])??'Sin dato' }}<br>Hasta: {{ $shortDate($row['hasta'])??'Sin fecha informada' }}</small></td>
-            <td><span class="pr-badge pr-{{ $row['status'] }}">{{ $statuses[$row['status']] }}</span>
+            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Incluido por regla':'No incluido por regla' }}</span>@if($row['renewal_pending']??false)<small><span class="pr-badge pr-changed">Renovación pendiente</span></small>@endif<small>Desde: {{ $shortDate($row['desde'])??'Sin dato' }}<br>Hasta: {{ $shortDate($row['hasta'])??'Sin fecha informada' }}</small></td>
+            <td><strong>Activo: {{ $row['talana_active']===null?'Sin verificar':($row['talana_active']?'Sí':'No') }}</strong><small>Finiquitado registrado: {{ $row['talana_terminated']===null?'Sin dato':($row['talana_terminated']?'Sí':'No') }}</small><small>Estado activo leído: {{ $dateLabel($row['talana_status_read']) }}</small></td><td><span class="pr-badge pr-{{ $row['status'] }}">{{ $statuses[$row['status']] }}</span>
                 <details class="pr-detail"><summary>Ver motivo y antecedentes</summary><p>{{ $row['reason'] }}</p><p>Ítems encontrados en Kizeo: {{ $snapshot?->fetched_at ? $row['remote_count'] : 'No comprobado' }}.</p>
                     @if($row['error'])<p>Último error registrado: {{ \Illuminate\Support\Str::limit($row['error'],300) }}</p>@endif
                     @if($row['retry'])<p>Próximo intento desde: {{ $dateLabel($row['retry']) }}</p>@endif
                     @if($row['history'])<strong>Últimos contratos registrados</strong><ul>@foreach($row['history'] as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
                 </details>
             </td><td>{{ $dateLabel($row['last_source_read']) }}</td><td>{{ $dateLabel($row['last_sync']) }}</td></tr>
-        @empty<tr><td colspan="6"><div class="pr-empty"><i class="bi bi-search"></i><p>No hay personal que coincida con estos filtros.</p></div></td></tr>@endforelse
+        @empty<tr><td colspan="7"><div class="pr-empty"><i class="bi bi-search"></i><p>No hay personal que coincida con estos filtros.</p></div></td></tr>@endforelse
         </tbody></table></div>
         @if($rows->hasPages())<div class="pr-pagination"><div>@if($rows->previousPageUrl())<a href="{{ $rows->previousPageUrl() }}">← Anterior</a>@endif</div><span>Página {{ $rows->currentPage() }} de {{ $rows->lastPage() }}</span><div>@if($rows->nextPageUrl())<a href="{{ $rows->nextPageUrl() }}">Siguiente →</a>@endif</div></div>@endif
     </div>

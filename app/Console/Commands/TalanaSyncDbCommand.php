@@ -203,6 +203,8 @@ class TalanaSyncDbCommand extends Command
                         'desde' => $this->date($c['desde'] ?? null),
                         'hasta' => $this->date($c['hasta'] ?? null),
                         'finiquitado' => (bool) ($c['finiquitado'] ?? false),
+                        'activo_talana'=>array_key_exists('activo',$c) ? (bool)$c['activo'] : null,
+                        'estado_talana_leido_en'=>array_key_exists('activo',$c) ? $now : null,
                         'sucursal_nombre' => $this->str($c['sucursal']['nombre'] ?? null),
                         'centro_costo_nombre' => $this->str($c['centroCosto']['nombre'] ?? null),
                         'cargo_nombre' => $this->str(is_string($c['cargo'] ?? null) ? ($c['cargo'] ?? null) : ($c['cargo']['nombre'] ?? $c['cargoDetails']['nombre'] ?? null)),
@@ -225,7 +227,7 @@ class TalanaSyncDbCommand extends Command
                         'empresa_id', 'empresa_nombre',
                         'persona_talana_id', 'persona_nombre', 'persona_rut', 'persona_email', 'persona_fecha_nacimiento',
                         'tipo_contrato', 'tipo_contrato_nombre', 'fecha_contratacion', 'desde', 'hasta',
-                        'finiquitado', 'sucursal_nombre', 'centro_costo_nombre',
+                        'finiquitado', 'activo_talana','estado_talana_leido_en','sucursal_nombre', 'centro_costo_nombre',
                         'cargo_nombre', 'horas_jornada', 'jefe_nombre', 'synced_at', 'updated_at',
                     ]);
                 }

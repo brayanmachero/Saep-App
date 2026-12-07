@@ -62,7 +62,7 @@ class PersonnelReviewService
             \Illuminate\Support\Facades\Schema::hasTable('talana_kizeo_personal_continuities') ? DB::table('talana_kizeo_personal_continuities')->max('updated_at') : null,
         ];
         $sourceHash=hash('sha256',json_encode($fingerprint));
-        $key = 'personnel-review-v4-'.config('services.kizeo.personal_cdd_list_id');
+        $key = 'personnel-review-v5-'.config('services.kizeo.personal_cdd_list_id');
         $cache = Cache::store(app()->environment('testing') ? 'array' : 'file');
         $cached = $cache->get($key);
         if (is_array($cached) && ($cached['fingerprint']??null)===$sourceHash) {
@@ -84,7 +84,7 @@ class PersonnelReviewService
         $eligible = $this->sync->reviewProjection($definition);
         $people = DB::table('talana_personas')->get(['talana_id', 'rut', 'nombre', 'apellido_paterno', 'apellido_materno', 'activo', 'synced_at'])->keyBy('talana_id');
         $contracts = DB::table('talana_contratos')->orderByDesc('desde')->orderByDesc('id')
-            ->get(['persona_talana_id', 'persona_rut', 'persona_nombre', 'desde', 'hasta', 'finiquitado', 'centro_costo_nombre', 'empresa_nombre', 'cargo_nombre', 'synced_at'])->groupBy(
+            ->get(['persona_talana_id', 'persona_rut', 'persona_nombre', 'desde', 'hasta', 'finiquitado','activo_talana','estado_talana_leido_en', 'centro_costo_nombre', 'empresa_nombre', 'cargo_nombre', 'synced_at'])->groupBy(
                 fn ($c) => $this->rutKey($people->get($c->persona_talana_id)?->rut ?: $c->persona_rut)
             );
         $remote = collect($snapshot?->items ? json_decode($snapshot->items, true) : [])
@@ -130,6 +130,9 @@ class PersonnelReviewService
                 'center' => $c?->centro_costo_nombre ?: 'Sin centro', 'company' => $c?->empresa_nombre ?: 'Sin empresa',
                 'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,'renewal_pending'=>(bool)$renewalPending,
                 'desde' => $from, 'hasta' => $until, 'status' => $status,
+                'talana_active'=>$c?->activo_talana===null ? null : (bool)$c->activo_talana,
+                'talana_terminated'=>$c===null ? null : (bool)$c->finiquitado,
+                'talana_status_read'=>$this->timestampString($c?->estado_talana_leido_en),
                 'remote_count' => $items->count(),
                 'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),
                 'error' => $mapping?->ultimo_error, 'retry' => $this->timestampString($mapping?->proximo_intento_en),

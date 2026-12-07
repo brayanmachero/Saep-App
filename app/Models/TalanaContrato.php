@@ -14,7 +14,7 @@ class TalanaContrato extends Model
         'persona_email', 'persona_fecha_nacimiento', 'tipo_contrato', 'tipo_contrato_nombre',
         'fecha_contratacion', 'desde', 'hasta', 'finiquitado', 'sucursal_nombre',
         'centro_costo_nombre', 'cargo_nombre', 'horas_jornada',
-        'jefe_nombre', 'synced_at',
+        'jefe_nombre', 'synced_at','activo_talana','estado_talana_leido_en',
     ];
 
     protected $casts = [
@@ -23,6 +23,8 @@ class TalanaContrato extends Model
         'desde'              => 'date',
         'hasta'              => 'date',
         'finiquitado'        => 'boolean',
+        'activo_talana'      => 'boolean',
+        'estado_talana_leido_en' => 'datetime',
         'horas_jornada'      => 'decimal:1',
         'synced_at'          => 'datetime',
     ];

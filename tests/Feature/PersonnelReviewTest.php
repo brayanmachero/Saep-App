@@ -32,6 +32,7 @@ class PersonnelReviewTest extends TestCase
             '2026_08_24_120000_add_retry_window_to_talana_kizeo_personal_items_table.php',
             '2026_12_07_160000_create_personnel_review_tables.php',
             '2026_12_07_163000_create_personnel_continuities.php',
+            '2026_12_07_170000_add_talana_activity_status_to_contracts.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -202,6 +203,21 @@ class PersonnelReviewTest extends TestCase
         $this->assertStringContainsString('Renovación semanal EST',$response->streamedContent());
         $this->assertStringNotContainsString('Contrato abierto',$response->streamedContent());
         $this->assertStringNotContainsString('Contrato finiquitado',$response->streamedContent());
+    }
+
+    public function test_talana_active_is_separate_from_non_terminated_eligibility_and_unknown_is_not_false(): void
+    {
+        $this->worker('20059709-5',['hasta'=>'2026-12-05','activo_talana'=>false,'estado_talana_leido_en'=>now()]);
+        $this->worker('11111111-1',['activo_talana'=>null]);
+        $rows=app(PersonnelReviewService::class)->rows()->keyBy('key');
+        $this->assertTrue($rows['200597095']['vigente']);
+        $this->assertFalse($rows['200597095']['talana_active']);
+        $this->assertFalse($rows['200597095']['talana_terminated']);
+        $this->assertNull($rows['111111111']['talana_active']);
+        $owner=new User(['email'=>'bmachero@saep.cl','activo'=>true]);$owner->id=4;
+        $csv=$this->actingAs($owner)->get('/mi-revision-personal?talana=inactive&export=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('20059709-5',$csv);
+        $this->assertStringNotContainsString('11111111-1',$csv);
     }
 
     public function test_sync_cycle_success_records_time_and_requests_observation(): void
