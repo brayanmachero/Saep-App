@@ -20,8 +20,10 @@ class PersonnelReviewController extends Controller
         abort_unless($request->user()?->puedeRevisarPersonalKizeo(), 403);
         // Presupuesto acotado para construir la comparación histórica privada.
         // Los filtros reutilizan después la lectura compacta durante dos minutos.
-        $memory=ini_parse_quantity(ini_get('memory_limit'));
-        if($memory>0 && $memory<256*1024*1024)ini_set('memory_limit','256M');
+        $memory = ini_parse_quantity(ini_get('memory_limit'));
+        if ($memory > 0 && $memory < 256 * 1024 * 1024) {
+            ini_set('memory_limit', '256M');
+        }
         $filters = $request->validate([
             'q' => 'nullable|string|max:120', 'vigencia' => 'nullable|in:vigente,no_vigente',
             'estado' => 'nullable|in:'.implode(',', array_keys(PersonnelReviewService::STATUSES)),

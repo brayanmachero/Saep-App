@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\TalanaContrato;
-use App\Models\TalanaPersona;
 use App\Models\TalanaKizeoPersonalItem;
+use App\Models\TalanaPersona;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -54,9 +54,6 @@ class PersonnelReviewService
     public function rows(): Collection
     {
         $snapshot = $this->snapshot();
-        if (app()->environment('testing')) {
-            return $this->buildRows($snapshot);
-        }
         $fingerprint = [
             config('services.kizeo.personal_cdd_list_id'), now('America/Santiago')->toDateString(),
             $snapshot?->fetched_at, $snapshot?->last_error,
@@ -64,16 +61,17 @@ class PersonnelReviewService
             TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->max('updated_at'),
         ];
         $key = 'personnel-review-v2-'.hash('sha256', json_encode($fingerprint));
-        $cache = Cache::store('file');
+        $cache = Cache::store(app()->environment('testing') ? 'array' : 'file');
         $cached = $cache->get($key);
         if (is_string($cached)) {
-            $data=json_decode(gzdecode($cached),true,512,JSON_THROW_ON_ERROR);
+            $data = json_decode(gzdecode($cached), true, 512, JSON_THROW_ON_ERROR);
+
             return collect($data);
         }
         $rows = $this->buildRows($snapshot);
         gc_collect_cycles();
         gc_mem_caches();
-        $cache->put($key, gzencode(json_encode($rows->all(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),1), 120);
+        $cache->put($key, gzencode(json_encode($rows->all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 1), 120);
 
         return $rows;
     }

@@ -149,33 +149,46 @@ class PersonnelReviewTest extends TestCase
         } catch (\RuntimeException$e) {
             $this->assertSame('Falla de origen', $e->getMessage());
         }
-        $this->assertDatabaseHas('talana_kizeo_sync_runs',['status' => 'failed', 'error' => 'Falla de origen']);
+        $this->assertDatabaseHas('talana_kizeo_sync_runs', ['status' => 'failed', 'error' => 'Falla de origen']);
     }
 
     public function test_refresh_persists_observed_presence_without_modifying_kizeo(): void
     {
-        $k=Mockery::mock(KizeoService::class);
+        $k = Mockery::mock(KizeoService::class);
         $k->shouldReceive('getListDefinition')->once()->with('501626')->andReturn($this->definition());
-        $k->shouldReceive('getListItems')->once()->with('501626',true)->andReturn([['id'=>'observed','label'=>'20059709-5','properties'=>[]]]);
-        $review=new PersonnelReviewService($k,app(TalanaKizeoPersonalSyncService::class));
+        $k->shouldReceive('getListItems')->once()->with('501626', true)->andReturn([['id' => 'observed', 'label' => '20059709-5', 'properties' => []]]);
+        $review = new PersonnelReviewService($k, app(TalanaKizeoPersonalSyncService::class));
         $review->refreshSnapshot();
-        $snapshot=$review->snapshot();
-        $this->assertSame('observed',json_decode($snapshot->items,true)[0]['id']);
+        $snapshot = $review->snapshot();
+        $this->assertSame('observed', json_decode($snapshot->items, true)[0]['id']);
         $this->assertNotNull($snapshot->fetched_at);
         $this->assertNull($snapshot->last_error);
+    }
+
+    public function test_cached_comparison_is_invalidated_by_a_new_kizeo_reading(): void
+    {
+        $this->worker('20059709-5');
+        $this->snapshot([]);
+        $review = app(PersonnelReviewService::class);
+        $this->assertSame('missing', $review->rows()->first()['status']);
+        $this->assertSame('missing', $review->rows()->first()['status']);
+        $this->travel(1)->seconds();
+        $projection = app(TalanaKizeoPersonalSyncService::class)->reviewProjection($this->definition());
+        $this->snapshot([['id' => 'now-present'] + $projection['200597095']['payload']]);
+        $this->assertSame('ok', $review->rows()->first()['status']);
     }
 
     public function test_sync_cycle_success_records_time_and_requests_observation(): void
     {
         Bus::fake();
-        $sync=Mockery::mock(TalanaKizeoPersonalSyncService::class);
+        $sync = Mockery::mock(TalanaKizeoPersonalSyncService::class);
         $sync->shouldReceive('synchronize')->once()->andReturn([
-            'dryRun'=>false,'listId'=>'501626','total'=>1,'created'=>1,'updated'=>0,'removed'=>0,
-            'unchanged'=>0,'duplicates'=>0,'stale'=>0,'removalSafety'=>null,'deferred'=>0,'orphans'=>[],'errors'=>[],
+            'dryRun' => false, 'listId' => '501626', 'total' => 1, 'created' => 1, 'updated' => 0, 'removed' => 0,
+            'unchanged' => 0, 'duplicates' => 0, 'stale' => 0, 'removalSafety' => null, 'deferred' => 0, 'orphans' => [], 'errors' => [],
         ]);
-        $this->app->instance(TalanaKizeoPersonalSyncService::class,$sync);
+        $this->app->instance(TalanaKizeoPersonalSyncService::class, $sync);
         $this->artisan('kizeo:sync-personal-talana')->assertSuccessful();
-        $this->assertDatabaseHas('talana_kizeo_sync_runs',['status'=>'completed']);
+        $this->assertDatabaseHas('talana_kizeo_sync_runs', ['status' => 'completed']);
         $this->assertNotNull(DB::table('talana_kizeo_sync_runs')->first()->finished_at);
         Bus::assertDispatched(RefreshPersonnelReview::class);
     }
