@@ -389,8 +389,31 @@ class KizeoAutomationService
         $timestamp = strtotime((string) $dateValue) ?: time();
         $month = date('m', $timestamp);
 
-        $archive = PdrArchiveCatalog::context($formId, $record, function (string $key) use ($fields, $formFields): string {
-            $field = $fields[$key] ?? [];
+        $archiveFields = $fields;
+        // En registros anteriores al catálogo de diciembre, estos formularios
+        // conservaron CD/observador en campos ahora ocultos. Recuperarlos sólo
+        // sin alternativa visible y con un único valor histórico inequívoco.
+        if (in_array($formId, ['1156826', '1179881'], true)
+            && !empty($record['create_time']) && substr($record['create_time'], 0, 10) < '2026-12-01') {
+            $groups = [['centro_de_distribucion', 'centro_de_distribucion1']];
+            if ($formId === '1156826') $groups[] = ['nombre_observador', 'nombre_del_observador'];
+            foreach ($groups as $keys) {
+                $visible = false; $hiddenValues = [];
+                foreach ($keys as $key) {
+                    $field = $fields[$key] ?? [];
+                    $raw = trim($this->extractRawValue($field));
+                    if ($raw === '' || $raw === '-') continue;
+                    if (in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true)) {
+                        $hiddenValues[$key] = $this->extractValue($field, $formFields[$key] ?? []);
+                    } else $visible = true;
+                }
+                if (!$visible && count(array_unique(array_values($hiddenValues))) === 1) {
+                    foreach ($hiddenValues as $key => $label) $archiveFields[$key]['hidden'] = false;
+                }
+            }
+        }
+        $archive = PdrArchiveCatalog::context($formId, $record, function (string $key) use ($archiveFields, $formFields): string {
+            $field = $archiveFields[$key] ?? [];
             if (is_array($field) && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true)) return '';
             // Respetar la visibilidad guardada en el registro. La definición
             // actual puede ocultar campos válidos de versiones antiguas.

@@ -7,6 +7,15 @@ use PHPUnit\Framework\TestCase;
 
 class PdrArchiveCatalogTest extends TestCase
 {
+    public function test_inspections_use_alternate_cd_when_original_center_is_empty(): void
+    {
+        foreach (['973787','1218850'] as $form) {
+            $fields=['fecha_'=>'2026-11-12','cd'=>'CCU MODELO'];
+            $c=PdrArchiveCatalog::context($form,['create_time'=>'2026-11-12'],fn($k)=>$fields[$k]??'');
+            $this->assertSame('CCU MODELO',$c['pdr_cd']);
+        }
+    }
+
     public function test_historical_and_new_records_use_new_folders_and_the_activity_month(): void
     {
         $fields=['fecha'=>'2026-10-01','cd'=>'CD Norte'];

@@ -16,7 +16,7 @@ class PdrArchiveCatalog
             '1179842' => ['SOP Carta de Compromiso', 'fecha', ['centro_de_distribucion', 'cd'], [['nombre_trabajador_observado']], '1772192'],
             '973784' => ['SOP Charlas SST', 'fecha_de_actividad_', ['lugar_de_la_capacitacion'], [['nombre_sop_relator', 'nombre_relator_'], ['titulo_actividad']], '1438365'],
             '997877' => ['PDR Declaraciones SST', 'fecha_y_hora1', ['centro_de_distribucion'], [['nombre_trabajador2']], null],
-            '973787' => ['SOP Inspecciones SST', 'fecha_', ['centro_de_distribucion'], [['atributo', 'inspeccion_efectuada_por_'], ['areas_inspeccionadas_']], '1783604'],
+            '973787' => ['SOP Inspecciones SST', 'fecha_', ['centro_de_distribucion', 'cd'], [['atributo', 'inspeccion_efectuada_por_'], ['areas_inspeccionadas_']], '1783604'],
             '1200400' => ['PDR Investigación de Eventos SST', 'fecha_del_accidente', ['cd', 'centro_de_trabajo'], [['nombre_del_lesionado', 'nombre_trabajador'], ['tipo_de_incidente']], '1809065'],
             '1156826' => ['SOP Observaciones Conducta CCU', 'fecha', ['centro_de_distribucion', 'centro_de_distribucion1'], [['nombre_observador', 'nombre_del_observador'], ['nombre_trabajador_observado']], '1735214'],
             '1213824' => ['PDR Ch. Integral', 'fecha_de_actividad_', ['lugar_de_la_capacitacion'], [['nombre_relator', 'nombre_relator_'], ['titulo_actividad']], '1828877'],
@@ -28,7 +28,7 @@ class PdrArchiveCatalog
             '1213825' => ['PDR Alerta de Seguridad', 'fecha', ['cd'], [['cd']], '1828908'],
             '1218848' => ['PDR Obs. Reglas de Oro SAEP', 'fecha', ['centro_de_distribucion'], [['nombre_observador'], ['nombre_trabajador_observado']], '1837043'],
             '1217758' => ['Entrega EPP', 'fecha', ['cd_colaborador'], [['nombre_sop_pdr_entrega'], ['nombre_colaborador']], null],
-            '1218850' => ['PDR Inspección SST', 'fecha_', ['centro_de_distribucion'], [['atributo', 'inspeccion_efectuada_por_'], ['areas_inspeccionadas_']], '1837045'],
+            '1218850' => ['PDR Inspección SST', 'fecha_', ['centro_de_distribucion', 'cd'], [['atributo', 'inspeccion_efectuada_por_'], ['areas_inspeccionadas_']], '1837045'],
         ];
     }
 

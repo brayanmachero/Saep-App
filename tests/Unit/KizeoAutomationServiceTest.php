@@ -12,6 +12,39 @@ use Tests\TestCase;
 
 class KizeoAutomationServiceTest extends TestCase
 {
+    public function test_historical_ccu_observer_is_preserved_without_overriding_visible_observer(): void
+    {
+        $kizeo=Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('rawGet')->once()->with('forms/1156826',20)->andReturn(['form'=>['fields'=>[]]]);
+        $record=['create_time'=>'2026-11-06','fields'=>[
+            'fecha'=>['value'=>'2026-11-06'],
+            'nombre_del_observador'=>['value'=>'Observador original','hidden'=>'true'],
+        ]];
+        $this->assertSame('Observador original',$this->buildContext($kizeo,$record)['pdr_parte_1']);
+        $record['fields']['nombre_observador']=['value'=>'Observador visible','hidden'=>'false'];
+        $this->assertSame('Observador visible',$this->buildContext($kizeo,$record)['pdr_parte_1']);
+        $record['fields']['nombre_observador']['hidden']='true';
+        $this->assertSame('Sin especificar',$this->buildContext($kizeo,$record)['pdr_parte_1']);
+    }
+
+    public function test_historical_hidden_center_is_used_only_when_unique_and_without_visible_alternative(): void
+    {
+        $kizeo=Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('rawGet')->once()->with('forms/1179881',20)->andReturn(['form'=>['fields'=>[]]]);
+        $record=['create_time'=>'2026-11-06','fields'=>[
+            'fecha'=>['value'=>'2026-11-06'],
+            'centro_de_distribucion'=>['value'=>'Centro original','hidden'=>'true'],
+        ]];
+        $this->assertSame('Centro original',$this->buildContextForForm($kizeo,'1179881',$record)['pdr_cd']);
+        $record['fields']['centro_de_distribucion1']=['value'=>'Centro visible','hidden'=>'false'];
+        $this->assertSame('Centro visible',$this->buildContextForForm($kizeo,'1179881',$record)['pdr_cd']);
+        $record['fields']['centro_de_distribucion1']['hidden']='true';
+        $this->assertSame('Sin especificar',$this->buildContextForForm($kizeo,'1179881',$record)['pdr_cd']);
+        unset($record['fields']['centro_de_distribucion1']);
+        $record['create_time']='2026-12-01';
+        $this->assertSame('Sin especificar',$this->buildContextForForm($kizeo,'1179881',$record)['pdr_cd']);
+    }
+
     public function test_ccu_historical_center_uses_its_original_list_after_form_catalog_change(): void
     {
         $kizeo = Mockery::mock(KizeoService::class);
