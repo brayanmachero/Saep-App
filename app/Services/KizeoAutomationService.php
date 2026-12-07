@@ -335,7 +335,8 @@ class KizeoAutomationService
             foreach (['fecha_de_actividad_', 'lugar_de_la_capacitacion', 'titulo_actividad', 'nombre_relator', 'nombre_relator_'] as $key) {
                 $field = $fields[$key] ?? [];
                 $hidden = is_array($field) && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true);
-                $hidden = $hidden || in_array($formFields[$key]['visible_formula_json'] ?? '', [false, 'false'], true);
+                // La definición actual puede ocultar un campo que sí era visible
+                // cuando se completó un formulario histórico; usar el registro.
                 $context[$key] = $hidden ? '' : $this->extractValue($field, $formFields[$key] ?? []);
             }
             $context['relator_actividad'] = trim($context['nombre_relator'] ?? '') ?: ($context['nombre_relator_'] ?? '');

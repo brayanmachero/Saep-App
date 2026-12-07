@@ -307,13 +307,15 @@ class KizeoAutomationServiceTest extends TestCase
     public function test_historical_training_preserves_raw_center_date_and_presenter_over_caption_aliases(): void
     {
         $kizeo = Mockery::mock(KizeoService::class);
-        $kizeo->shouldReceive('rawGet')->once()->andReturn(['form'=>['fields'=>[]]]);
+        $kizeo->shouldReceive('rawGet')->once()->andReturn(['form'=>['fields'=>[
+            'nombre_relator_'=>['visible_formula_json'=>'false'],
+        ]]]);
         $context=$this->buildContextForForm($kizeo,'1213824',[
             'create_time'=>'2026-11-16 10:00:00',
             'fields'=>[
                 'fecha_de_actividad_'=>['value'=>'2026-11-18'],
                 'lugar_de_la_capacitacion'=>['value'=>'Centro correcto'],
-                'nombre_relator'=>['value'=>'Relatora correcta'],
+                'nombre_relator_'=>['value'=>'Relatora correcta','hidden'=>'false'],
                 'old_date'=>['value'=>'2026-11-16','caption'=>'fecha_de_actividad_'],
                 'old_center'=>['value'=>'','caption'=>'lugar_de_la_capacitacion'],
                 'old_presenter'=>['value'=>'','caption'=>'nombre_relator'],
