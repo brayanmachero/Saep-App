@@ -25,7 +25,7 @@ class PersonnelReviewController extends Controller
             ini_set('memory_limit', '256M');
         }
         $filters = $request->validate([
-            'q' => 'nullable|string|max:120', 'vigencia' => 'nullable|in:vigente,no_vigente',
+            'q' => 'nullable|string|max:120', 'vigencia' => 'nullable|in:vigente,no_vigente,renovacion',
             'estado' => 'nullable|in:'.implode(',', array_keys(PersonnelReviewService::STATUSES)),
             'centro' => 'nullable|string|max:160', 'empresa' => 'nullable|string|max:160',
             'page' => 'nullable|integer|min:1', 'export' => 'nullable|in:csv',
@@ -38,7 +38,8 @@ class PersonnelReviewController extends Controller
                 && ! ($rutQuery && str_contains($r['key'], $rutQuery))) {
                 return false;
             }
-            if (($filters['vigencia'] ?? '') !== '' && $r['vigente'] !== ($filters['vigencia'] === 'vigente')) {
+            if (($filters['vigencia']??'')==='renovacion' && !$r['renewal_pending'])return false;
+            if (($filters['vigencia'] ?? '') !== '' && $filters['vigencia']!=='renovacion' && $r['vigente'] !== ($filters['vigencia'] === 'vigente')) {
                 return false;
             }
             foreach (['centro' => 'center', 'empresa' => 'company', 'estado' => 'status'] as $f => $key) {
@@ -61,7 +62,7 @@ class PersonnelReviewController extends Controller
                 }fclose($file);
             }, 'revision-personal-'.now('America/Santiago')->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
         }
-        $stats = ['total' => $all->count(), 'vigentes' => $all->where('vigente', true)->count(), 'no_vigentes' => $all->where('vigente', false)->count(),
+        $stats = ['total' => $all->count(), 'vigentes' => $all->where('vigente', true)->count(), 'no_vigentes' => $all->where('vigente', false)->count(),'renovaciones'=>$all->where('renewal_pending',true)->count(),
             'ok' => $all->where('status', 'ok')->count(), 'revisar' => $all->whereIn('status', ['missing', 'changed', 'excluded_present', 'duplicate', 'error'])->count()];
         $data = [
             'rows' => new LengthAwarePaginator($rows->forPage((int) ($filters['page'] ?? 1), 50)->values(), $rows->count(), 50, (int) ($filters['page'] ?? 1), ['path' => $request->url(), 'query' => $request->except('page')]),

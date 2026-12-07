@@ -134,7 +134,7 @@ class TalanaKizeoPersonalSyncTest extends TestCase
             && str_ends_with($request->url(), '/lists/501626/items/remote-jessica'));
     }
 
-    public function test_expired_contract_without_finiquito_is_not_published(): void
+    public function test_expired_contract_without_finiquito_remains_published(): void
     {
         $this->seedVigenteWorker();
         TalanaContrato::query()->update([
@@ -145,9 +145,9 @@ class TalanaKizeoPersonalSyncTest extends TestCase
 
         $summary = app(TalanaKizeoPersonalSyncService::class)->synchronize();
 
-        $this->assertSame(0, $summary['created']);
-        $this->assertSame(0, $summary['total']);
-        Http::assertNotSent(fn (HttpRequest $request) => $request->method() === 'POST');
+        $this->assertSame(1, $summary['created']);
+        $this->assertSame(1, $summary['total']);
+        Http::assertSent(fn (HttpRequest $request) => $request->method() === 'POST');
     }
 
     public function test_confirmed_renewal_pending_is_published_in_rut_scope_without_removing_others(): void

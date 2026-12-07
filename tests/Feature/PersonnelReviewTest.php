@@ -81,7 +81,7 @@ class PersonnelReviewTest extends TestCase
         ]);
         TalanaKizeoPersonalItem::create(['rut' => '888888888', 'kizeo_list_id' => '501626', 'ultimo_error' => 'Error de prueba']);
         $rows = app(PersonnelReviewService::class)->rows()->keyBy('key');
-        $this->assertSame('excluded', $rows['200597095']['status']);
+        $this->assertSame('missing', $rows['200597095']['status']);
         $this->assertStringContainsString('05/12/2026', $rows['200597095']['reason']);
         $this->assertSame('ok', $rows['111111111']['status']);
         $this->assertSame('changed', $rows['222222222']['status']);
@@ -130,7 +130,7 @@ class PersonnelReviewTest extends TestCase
         $owner = new User(['email' => 'bmachero@saep.cl', 'activo' => true]);
         $owner->id = 4;
         $this->actingAs($owner)->get('/mi-revision-personal?q=20059709-5')->assertOk()
-            ->assertSee('Fabiola Muñoz Constanzo')->assertDontSee('Otra Persona')->assertSee('No vigente');
+            ->assertSee('Fabiola Muñoz Constanzo')->assertDontSee('Otra Persona')->assertSee('Renovación pendiente');
         $response = $this->actingAs($owner)->get('/mi-revision-personal?q=20.059.709-5&export=csv')->assertOk();
         $this->assertStringContainsString('Fabiola Muñoz Constanzo', $response->streamedContent());
         $this->assertStringNotContainsString('Otra Persona', $response->streamedContent());
@@ -179,19 +179,29 @@ class PersonnelReviewTest extends TestCase
         $this->assertSame('ok', $review->rows()->first()['status']);
     }
 
-    public function test_confirmed_continuity_preserves_worker_with_expired_date_but_never_overrides_later_finiquito(): void
+    public function test_expired_date_needs_no_manual_confirmation_and_later_finiquito_excludes_worker(): void
     {
-        $contract=$this->worker('20059709-5',['hasta'=>'2026-12-05']);
+        $this->worker('20059709-5',['hasta'=>'2026-12-05']);
         $review=app(PersonnelReviewService::class);
-        $this->assertFalse($review->rows()->first()['vigente']);
-        $this->travel(1)->seconds();
-        DB::table('talana_kizeo_personal_continuities')->insert(['rut'=>'200597095','contract_talana_id'=>$contract->talana_id,'confirmed_by'=>4,'confirmed_at'=>now(),'reason'=>'RRHH confirma continuidad','created_at'=>now(),'updated_at'=>now()]);
+        $this->assertTrue($review->rows()->first()['vigente']);
         $row=$review->rows()->first();
         $this->assertTrue($row['vigente']);$this->assertTrue($row['renewal_pending']);
-        $this->assertStringContainsString('confirmada por RRHH',$row['reason']);
+        $this->assertStringContainsString('no finiquitado',$row['reason']);
         $this->travel(1)->seconds();
         $this->worker('20059709-5',['desde'=>'2026-12-01','hasta'=>'2026-12-05','finiquitado'=>true]);
         $this->assertFalse($review->rows()->first()['vigente']);
+    }
+
+    public function test_renewal_filter_keeps_only_non_terminated_expired_workers(): void
+    {
+        $this->worker('20059709-5',['persona_nombre'=>'Renovación semanal EST','hasta'=>'2026-12-05']);
+        $this->worker('11111111-1',['persona_nombre'=>'Contrato abierto']);
+        $this->worker('22222222-2',['persona_nombre'=>'Contrato finiquitado','hasta'=>'2026-12-05','finiquitado'=>true]);
+        $owner=new User(['email'=>'bmachero@saep.cl','activo'=>true]);$owner->id=4;
+        $response=$this->actingAs($owner)->get('/mi-revision-personal?vigencia=renovacion&export=csv')->assertOk();
+        $this->assertStringContainsString('Renovación semanal EST',$response->streamedContent());
+        $this->assertStringNotContainsString('Contrato abierto',$response->streamedContent());
+        $this->assertStringNotContainsString('Contrato finiquitado',$response->streamedContent());
     }
 
     public function test_sync_cycle_success_records_time_and_requests_observation(): void

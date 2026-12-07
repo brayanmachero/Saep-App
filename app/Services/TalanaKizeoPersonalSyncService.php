@@ -10,7 +10,6 @@ use Carbon\CarbonInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -243,7 +242,9 @@ class TalanaKizeoPersonalSyncService
     }
 
     /**
-     * El contrato vigente es la fuente de pertenencia. Si la tabla de personas
+     * El último contrato iniciado no finiquitado define la pertenencia. La fecha
+     * hasta es informativa: no excluye a quienes esperan renovación (incluido EST).
+     * Si la tabla de personas
      * quedó incompleta, conserva el contrato y usa sus datos embebidos.
      *
      * @return Collection<int, array{persona:array<string,string>,contrato:TalanaContrato,rut:string,rut_key:string}>
@@ -261,8 +262,6 @@ class TalanaKizeoPersonalSyncService
             ->groupBy(fn (object $persona) => $this->rutKey($persona->rut))
             ->map(fn (Collection $group) => $group->sortByDesc('activo')->first());
 
-        $continuities=Schema::hasTable('talana_kizeo_personal_continuities')
-            ? DB::table('talana_kizeo_personal_continuities')->whereNull('revoked_at')->get()->keyBy('rut') : collect();
         $contratos = TalanaContrato::query()
             ->where(function ($query) use ($today) {
                 $query->whereNull('desde')->orWhereDate('desde', '<=', $today);
@@ -278,17 +277,12 @@ class TalanaKizeoPersonalSyncService
             $persona = $personasPorId->get($contrato->persona_talana_id);
             $rut = $persona?->rut ?: $contrato->persona_rut;
             $rutKey = $this->rutKey($rut);
-            if (! $this->isRutKey($rutKey) || isset($rows[$rutKey])) {
+            if (! $this->isRutKey($rutKey) || isset($latestStarted[$rutKey])) {
                 continue;
             }
-            // La confirmación sólo cubre el contrato señalado y deja de servir
-            // si aparece otro contrato posterior, incluido un finiquito.
-            $latestStarted[$rutKey]??=(string)$contrato->talana_id;
+            // Un finiquito posterior debe prevalecer sobre contratos anteriores.
+            $latestStarted[$rutKey]=(string)$contrato->talana_id;
             if($contrato->finiquitado)continue;
-            $continuity=$continuities->get($rutKey);
-            $confirmed=$continuity && (string)$continuity->contract_talana_id===(string)$contrato->talana_id
-                && $latestStarted[$rutKey]===(string)$contrato->talana_id;
-            if($contrato->hasta && substr($contrato->hasta,0,10)<$today && !$confirmed)continue;
             $contrato->fecha_contratacion = $contrato->fecha_contratacion ? Carbon::parse($contrato->fecha_contratacion) : null;
             $contrato->persona_fecha_nacimiento = $contrato->persona_fecha_nacimiento ? Carbon::parse($contrato->persona_fecha_nacimiento) : null;
 
@@ -310,7 +304,6 @@ class TalanaKizeoPersonalSyncService
                 'contrato' => $contrato,
                 'rut' => $this->formatRut($rut),
                 'rut_key' => $rutKey,
-                'continuity_confirmed'=>(bool)$confirmed,
             ];
         }
 

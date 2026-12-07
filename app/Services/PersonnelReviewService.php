@@ -62,7 +62,7 @@ class PersonnelReviewService
             \Illuminate\Support\Facades\Schema::hasTable('talana_kizeo_personal_continuities') ? DB::table('talana_kizeo_personal_continuities')->max('updated_at') : null,
         ];
         $sourceHash=hash('sha256',json_encode($fingerprint));
-        $key = 'personnel-review-v3-'.config('services.kizeo.personal_cdd_list_id');
+        $key = 'personnel-review-v4-'.config('services.kizeo.personal_cdd_list_id');
         $cache = Cache::store(app()->environment('testing') ? 'array' : 'file');
         $cached = $cache->get($key);
         if (is_array($cached) && ($cached['fingerprint']??null)===$sourceHash) {
@@ -106,7 +106,7 @@ class PersonnelReviewService
             $vigente = $source !== null;
             $renewalPending=$vigente && $until && $until < $today;
             $reason = $vigente ? 'Contrato vigente: incluido en la publicación a Kizeo.' : 'Sin contrato registrado en SAEP.';
-            if($renewalPending)$reason='Continuidad operativa confirmada por RRHH; renovación pendiente. La fecha contractual venció el '.$this->displayDate($until).' y no determina por sí sola la exclusión de Kizeo.';
+            if($renewalPending)$reason='Último contrato iniciado no finiquitado; fecha contractual vencida el '.$this->displayDate($until).'. Se mantiene incluido en Kizeo; renovación por revisar.';
             if (! $vigente && $c) {
                 $reason = $c->finiquitado ? 'Contrato marcado como finiquitado en Talana.'
                     : ($from > $today ? 'Contrato con inicio futuro: '.$this->displayDate($from).'.'
