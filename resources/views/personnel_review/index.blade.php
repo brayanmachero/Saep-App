@@ -12,6 +12,10 @@
     $dateLabel=fn($date)=>$date ? \Carbon\Carbon::parse($date)->timezone('America/Santiago')->format('d/m/Y H:i') : 'Sin registro';
     $shortDate=fn($date)=>$date ? \Carbon\Carbon::parse($date)->format('d/m/Y') : null;
     $runSummary=$latestRun?->summary ? json_decode($latestRun->summary,true) : [];
+    $latestSelection=$selectionBatches->first();
+    $selectionDate=$latestSelection?->finished_at ?: $latestSelection?->started_at;
+    $runDate=$latestRun?->finished_at ?: $latestRun?->started_at;
+    $selectionIsLatest=$selectionDate && (!$runDate || \Carbon\Carbon::parse($selectionDate)->gt(\Carbon\Carbon::parse($runDate)));
     $listId=config('services.kizeo.personal_cdd_list_id');
     $stale=$snapshot?->fetched_at && \Carbon\Carbon::parse($snapshot->fetched_at)->lt(now()->subHours(2));
 @endphp
@@ -46,7 +50,10 @@
     @endforeach
     <div class="pr-time-grid">
         <div class="pr-card"><span class="pr-label">Última lectura de contratos Talana en SAEP</span><strong>{{ $dateLabel($lastTalana) }}</strong><p class="pr-note">Datos de personas: {{ $dateLabel($lastPersonas) }}. Fechas en hora de Chile.</p></div>
-        <div class="pr-card"><span class="pr-label">Última sincronización con Kizeo</span><strong>{{ $latestRun ? $dateLabel($latestRun->finished_at ?: $latestRun->started_at) : $dateLabel($lastConfirmed) }}</strong>
+        <div class="pr-card"><span class="pr-label">Última sincronización con Kizeo</span><strong>{{ $dateLabel($selectionIsLatest ? $selectionDate : ($runDate ?: $lastConfirmed)) }}</strong>
+            @if($selectionIsLatest)
+                <p class="pr-note">Selección puntual: {{ ['queued'=>'En cola','running'=>'En curso','completed'=>'Finalizada y comprobada','partial'=>'Finalizada con observaciones','failed'=>'Falló; revisar resultados'][$latestSelection->status]??$latestSelection->status }}. Último ciclo general: {{ $dateLabel($runDate) }}.</p>
+            @endif
             <p class="pr-note">@if($latestRun){{ $latestRun->status==='running' && \Carbon\Carbon::parse($latestRun->started_at)->lt(now()->subHour()) ? 'Sin finalización registrada; revisar proceso' : (['completed'=>'Finalizado','partial'=>'Finalizado con errores','failed'=>'Falló','running'=>'En ejecución'][$latestRun->status]??$latestRun->status) }}. @endif Última confirmación individual registrada: {{ $dateLabel($lastConfirmed) }}. @if(!$latestRun)El historial de ciclos se registrará desde la próxima ejecución.@endif</p>
             @if(($runSummary['scope']??'all')==='rut')<p class="pr-note">Sincronización individual: RUT {{ $runSummary['rut'] }}. El resto del padrón se mantiene para el ciclo programado.</p>@endif
             @if($latestRun?->error)<p class="pr-note">{{ \Illuminate\Support\Str::limit($latestRun->error,220) }}</p>@endif
