@@ -20,13 +20,31 @@ class PdrArchiveCatalogTest extends TestCase
     {
         $fields=['fecha'=>'2026-10-01','cd'=>'CD Norte'];
         $get=fn($key)=>$fields[$key]??'';
-        $old=PdrArchiveCatalog::context('1213825',['create_time'=>'2026-11-30 23:59:59'],$get);
+        $old=PdrArchiveCatalog::context('1179842',['create_time'=>'2026-11-30 23:59:59'],$get);
         $this->assertSame('2026-12',$old['pdr_archive_version']);
         $this->assertSame('10',$old['pdr_mes']);
-        $new=PdrArchiveCatalog::context('1213825',['create_time'=>'2026-12-01 00:00:00'],$get);
+        $new=PdrArchiveCatalog::context('1179842',['create_time'=>'2026-12-01 00:00:00'],$get);
         $this->assertSame('2026-12',$new['pdr_archive_version']);
         $this->assertSame('10',$new['pdr_mes']);
         $this->assertSame('2026-10-01',$new['pdr_fecha']);
+    }
+
+    public function test_security_alert_folder_uses_creation_year_and_month_and_preserves_event_filename_date(): void
+    {
+        $fields=['fecha'=>'2025-01-08 09:00','cd'=>'Centro'];
+        $c=PdrArchiveCatalog::context('1213825',['create_time'=>'2026-11-26 16:26:25'],fn($k)=>$fields[$k]??'');
+        $this->assertSame('2026',$c['pdr_anio']);
+        $this->assertSame('11',$c['pdr_mes']);
+        $this->assertSame('2025-01-08',$c['pdr_fecha']);
+        $c=PdrArchiveCatalog::context('1213825',['create_time'=>'2027-01-01 00:01:00'],fn($k)=>$fields[$k]??'');
+        $this->assertSame('2027',$c['pdr_anio']);
+        $this->assertSame('01',$c['pdr_mes']);
+    }
+
+    public function test_security_alert_does_not_fall_back_to_event_date_when_creation_is_invalid(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        PdrArchiveCatalog::context('1213825',[],fn($k)=>$k==='fecha'?'2026-12-01':'Centro');
     }
 
     public function test_all_17_forms_have_a_complete_non_overlapping_mapping(): void

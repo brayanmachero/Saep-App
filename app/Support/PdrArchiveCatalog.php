@@ -65,7 +65,13 @@ class PdrArchiveCatalog
         }
         $date = self::date($value($dateKey));
         if (!$date) throw new \RuntimeException('Fecha de actividad ausente o inválida: '.$dateKey);
-        $out += ['pdr_fecha' => $date, 'pdr_anio' => substr($date, 0, 4), 'pdr_mes' => substr($date, 5, 2), 'pdr_cd' => $pick($centerKeys)];
+        $folderDate = $date;
+        if ($form === '1213825') {
+            // Alertas: año/mes según creación Kizeo; el nombre conserva la fecha del evento.
+            $folderDate = self::date((string) ($record['create_time'] ?? ''));
+            if (!$folderDate) throw new \RuntimeException('Fecha de creación Kizeo ausente o inválida para Alerta de Seguridad');
+        }
+        $out += ['pdr_fecha' => $date, 'pdr_anio' => substr($folderDate, 0, 4), 'pdr_mes' => substr($folderDate, 5, 2), 'pdr_cd' => $pick($centerKeys)];
         foreach ($parts as $i => $keys) $out['pdr_parte_'.($i + 1)] = $pick($keys);
         return $out;
     }
