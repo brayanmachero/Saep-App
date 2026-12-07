@@ -63,16 +63,17 @@ class PersonnelReviewService
             TalanaContrato::max('updated_at'), TalanaPersona::max('updated_at'),
             TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->max('updated_at'),
         ];
-        $key = 'personnel-review-v1-'.hash('sha256', json_encode($fingerprint));
+        $key = 'personnel-review-v2-'.hash('sha256', json_encode($fingerprint));
         $cache = Cache::store('file');
         $cached = $cache->get($key);
-        if ($cached instanceof Collection) {
-            return $cached;
+        if (is_string($cached)) {
+            $data=json_decode(gzdecode($cached),true,512,JSON_THROW_ON_ERROR);
+            return collect($data);
         }
         $rows = $this->buildRows($snapshot);
         gc_collect_cycles();
         gc_mem_caches();
-        $cache->put($key, $rows, 120);
+        $cache->put($key, gzencode(json_encode($rows->all(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),1), 120);
 
         return $rows;
     }
