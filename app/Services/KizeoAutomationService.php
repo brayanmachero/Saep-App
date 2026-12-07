@@ -222,7 +222,7 @@ class KizeoAutomationService
                     $this->renderTemplate($rule->sharepoint_folder.'/'.$rule->folder_template, $context).'/'.
                     $this->ensurePdfFilename($this->renderTemplate($rule->filename_template, $context))
                 );
-                $archiveLock = Cache::lock('pdr-archive-upload-'.hash('sha256', $formId.'|'.$destination), 180);
+                $archiveLock = Cache::lock('pdr-archive-upload-'.hash('sha256', $formId.'|'.mb_strtolower($destination)), 180);
                 if (!$archiveLock->get()) {
                     $archiveLock = null;
                     throw new \RuntimeException('Otro PDF del formulario se está archivando. Reintentar el webhook.');

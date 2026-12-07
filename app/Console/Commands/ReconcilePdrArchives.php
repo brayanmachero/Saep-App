@@ -32,6 +32,7 @@ class ReconcilePdrArchives extends Command
                 $rows=$kizeo->getFormData((string)$form,true);
                 foreach ($rows as $r) {
                     if (!in_array($r['direction']??'', ['Terminado','Registrado'])) continue;
+                    if (!$this->inScope($r['create_time']??null)) continue;
                     $manifest[]=['form'=>(string)$form,'data'=>(string)$r['id'],'rule'=>$rule->id,'folder'=>$config[0],'created'=>$r['create_time']??null];
                 }
                 $this->line(json_encode(['form'=>$form,'rows'=>count($rows),'completed'=>count(array_filter($manifest,fn($r)=>$r['form']===(string)$form))]));
@@ -41,6 +42,9 @@ class ReconcilePdrArchives extends Command
         }
         if (!file_exists($dir.'/manifest.json')) { $this->error('Preparar manifiesto primero.'); return self::FAILURE; }
         $manifest=json_decode(file_get_contents($dir.'/manifest.json'),true,512,JSON_THROW_ON_ERROR);
+        // Corte confirmado por el usuario: creación en Kizeo, no fecha de actividad.
+        // También protege manifiestos preparados antes de corregir el alcance.
+        $manifest=array_values(array_filter($manifest,fn($item)=>$this->inScope($item['created']??null)));
         if ($this->option('report')) {
             $summary=[];
             foreach (PdrArchiveCatalog::forms() as $id=>$cfg) $summary[(string)$id]=['folder'=>$cfg[0],'total'=>0,'existing'=>0,'recovered'=>0,'error'=>0,'pending'=>0];
@@ -87,6 +91,13 @@ class ReconcilePdrArchives extends Command
             }
             return self::SUCCESS;
         } finally { $lock->release(); }
+    }
+
+    private function inScope(?string $created): bool
+    {
+        $date=substr($created??'',0,10);
+        $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
+        return $parsed && $parsed->format('Y-m-d')===$date && $date>='2026-11-01';
     }
 
     private function verify(OneDriveService $drive,string $path): bool

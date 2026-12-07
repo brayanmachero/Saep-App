@@ -19,7 +19,8 @@ class ReconcilePdrArchivesTest extends TestCase
         $batch='test-'.uniqid();$dir=storage_path('app/private/pdr-reconcile/'.$batch);
         $api=Mockery::mock(KizeoService::class);
         $api->shouldReceive('getFormData')->andReturnUsing(fn($form)=>$form==='1213824'?[
-            ['id'=>'old-completed','create_time'=>'2026-10-01','direction'=>'Terminado'],
+            ['id'=>'excluded-october','create_time'=>'2026-10-31','direction'=>'Terminado'],
+            ['id'=>'old-completed','create_time'=>'2026-11-01','direction'=>'Terminado'],
             ['id'=>'pending','create_time'=>'2026-12-01','direction'=>'Recuperado'],
         ]:[]);
         $this->app->instance(KizeoService::class,$api);
@@ -38,6 +39,9 @@ class ReconcilePdrArchivesTest extends TestCase
             $manifest=json_decode(file_get_contents($dir.'/manifest.json'),true);
             $this->assertCount(1,$manifest);
             $this->assertSame('old-completed',$manifest[0]['data']);
+            // Un manifiesto antiguo tampoco puede volver a cargar registros excluidos.
+            $manifest[]=['form'=>'1213824','data'=>'excluded-october','created'=>'2026-10-31','folder'=>'PDR Ch. Integral','rule'=>0];
+            file_put_contents($dir.'/manifest.json',json_encode($manifest));
             $this->artisan('kizeo:reconcile-pdr-archives',['--batch'=>$batch,'--apply'=>true])->assertSuccessful();
             $this->artisan('kizeo:reconcile-pdr-archives',['--batch'=>$batch,'--apply'=>true])->assertSuccessful();
             $this->artisan('kizeo:reconcile-pdr-archives',['--batch'=>$batch,'--report'=>true])->assertSuccessful();
