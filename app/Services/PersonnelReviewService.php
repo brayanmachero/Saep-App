@@ -100,10 +100,13 @@ class PersonnelReviewService
                 'center' => $c?->centro_costo_nombre ?: 'Sin centro', 'company' => $c?->empresa_nombre ?: 'Sin empresa',
                 'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,
                 'desde' => $from, 'hasta' => $until, 'status' => $status,
-                'remote_count' => $items->count(), 'remote_ids' => $items->pluck('id')->all(),
+                'remote_count' => $items->count(),
                 'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),
                 'error' => $mapping?->ultimo_error, 'retry' => $this->timestampString($mapping?->proximo_intento_en),
-                'history' => $history->take(5)->map(fn ($h) => ['desde' => $h->desde, 'hasta' => $h->hasta, 'ended' => $h->finiquitado, 'center' => $h->centro_costo_nombre])->all(),
+                'history' => $history->take(5)->map(fn ($h) =>
+                    ($h->desde ? $this->displayDate($h->desde) : 'Sin inicio').' al '.($h->hasta ? $this->displayDate($h->hasta) : 'Sin vencimiento')
+                    .' · '.($h->finiquitado ? 'Finiquitado' : 'No finiquitado').' · '.$h->centro_costo_nombre
+                )->all(),
             ];
         })->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }

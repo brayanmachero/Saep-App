@@ -63,7 +63,7 @@
                 <details class="pr-detail"><summary>Ver motivo y antecedentes</summary><p>{{ $row['reason'] }}</p><p>Ítems encontrados en Kizeo: {{ $snapshot?->fetched_at ? $row['remote_count'] : 'No comprobado' }}.</p>
                     @if($row['error'])<p>Último error registrado: {{ \Illuminate\Support\Str::limit($row['error'],300) }}</p>@endif
                     @if($row['retry'])<p>Próximo intento desde: {{ $dateLabel($row['retry']) }}</p>@endif
-                    @if($row['history'])<strong>Últimos contratos registrados</strong><ul>@foreach($row['history'] as $h)<li>{{ $shortDate($h['desde'])??'Sin inicio' }} al {{ $shortDate($h['hasta'])??'Sin vencimiento' }} · {{ $h['ended']?'Finiquitado':'No finiquitado' }} · {{ $h['center'] }}</li>@endforeach</ul>@endif
+                    @if($row['history'])<strong>Últimos contratos registrados</strong><ul>@foreach($row['history'] as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
                 </details>
             </td><td>{{ $dateLabel($row['last_source_read']) }}</td><td>{{ $dateLabel($row['last_sync']) }}</td></tr>
         @empty<tr><td colspan="6"><div class="pr-empty"><i class="bi bi-search"></i><p>No hay personal que coincida con estos filtros.</p></div></td></tr>@endforelse
