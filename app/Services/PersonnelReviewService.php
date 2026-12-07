@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\TalanaContrato;
+use App\Models\TalanaPersona;
 use App\Models\TalanaKizeoPersonalItem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
