@@ -205,6 +205,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('mi-revision-personal', [\App\Http\Controllers\PersonnelReviewController::class,'index'])->name('personnel-review.index');
+    Route::post('mi-revision-personal/consultar-kizeo', [\App\Http\Controllers\PersonnelReviewController::class,'refresh'])
+        ->middleware('throttle:3,1')->name('personnel-review.refresh');
+
     // --- MAESTROS (Administración) ---
     Route::middleware('modulo:usuarios')->group(function () {
         Route::post('usuarios/bulk-reset-password', [UserController::class, 'bulkResetPassword'])

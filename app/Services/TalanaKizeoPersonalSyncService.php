@@ -28,6 +28,25 @@ class TalanaKizeoPersonalSyncService
         return $this->synchronize(true, 250, $reconcile);
     }
 
+    /** Proyección de lectura: exactamente la misma selección y datos que publica el sincronizador. */
+    public function reviewProjection(?array $definition): Collection
+    {
+        $properties = $definition ? $this->mappedPropertyIds($this->propertyIds($definition)) : null;
+        if ($properties) {
+            $this->requireProperties($properties, $this->propertyIds($definition));
+        }
+        $bosses = $properties ? $this->jefesPorCentro() : [];
+
+        return $this->vigentePeople()->map(fn ($row) => $row + [
+            'payload' => $properties ? $this->payloadFor($row, $properties, $bosses) : null,
+        ])->keyBy('rut_key');
+    }
+
+    public function reviewPayloadMatches(array $remote, array $payload): bool
+    {
+        return $this->samePayload($remote, $payload);
+    }
+
     /**
      * Sincroniza por RUT: cada RUT vigente tiene a lo más un ítem canónico en
      * Kizeo. En modo reconcile también retira duplicados y RUT obsoletos que

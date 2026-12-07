@@ -302,13 +302,18 @@
             @endif
 
             {{-- SISTEMA --}}
-            @if(auth()->user()->tieneAcceso('configuracion') || auth()->user()->tieneAcceso('permisos') || auth()->user()->tieneAcceso('importacion'))
+            @if(auth()->user()->puedeRevisarPersonalKizeo() || auth()->user()->tieneAcceso('configuracion') || auth()->user()->tieneAcceso('permisos') || auth()->user()->tieneAcceso('importacion'))
             <div class="nav-section" data-nav-section="sistema">
                 <button type="button" class="nav-section-toggle" aria-expanded="false">
                     <span>Sistema</span>
                     <i class="bi bi-chevron-down"></i>
                 </button>
                 <div class="nav-section-items">
+                    @if(auth()->user()->puedeRevisarPersonalKizeo())
+                    <a href="{{ route('personnel-review.index') }}" class="nav-item {{ request()->routeIs('personnel-review.*') ? 'active' : '' }}">
+                        <i class="bi bi-person-check"></i><span>Mi revisión de personal</span>
+                    </a>
+                    @endif
                     @if(auth()->user()->tieneAcceso('configuracion'))
                     <a href="{{ route('configuraciones.index') }}" class="nav-item {{ request()->routeIs('configuraciones.*') ? 'active' : '' }}">
                         <i class="bi bi-gear-fill"></i>

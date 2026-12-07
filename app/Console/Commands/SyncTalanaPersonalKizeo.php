@@ -2,8 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\RefreshPersonnelReview;
 use App\Services\TalanaKizeoPersonalSyncService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SyncTalanaPersonalKizeo extends Command
 {
@@ -16,11 +20,36 @@ class SyncTalanaPersonalKizeo extends Command
 
     public function handle(TalanaKizeoPersonalSyncService $sync): int
     {
-        $summary = $sync->synchronize(
-            (bool) $this->option('dry-run'),
-            max(1, (int) $this->option('limit')),
-            (bool) $this->option('reconcile'),
-        );
+        $runId = null;
+        if (! $this->option('dry-run') && Schema::hasTable('talana_kizeo_sync_runs')) {
+            $runId = DB::table('talana_kizeo_sync_runs')->insertGetId([
+                'list_id' => (string) config('services.kizeo.personal_cdd_list_id'),
+                'status' => 'running', 'started_at' => now(),
+            ]);
+        }
+        try {
+            $summary = $sync->synchronize(
+                (bool) $this->option('dry-run'),
+                max(1, (int) $this->option('limit')),
+                (bool) $this->option('reconcile'),
+            );
+            if ($runId) {
+                DB::table('talana_kizeo_sync_runs')->where('id', $runId)->update([
+                    'status' => $summary['errors'] === [] ? 'completed' : 'partial', 'finished_at' => now(),
+                    'summary' => json_encode(Arr::except($summary, ['orphans']), JSON_UNESCAPED_UNICODE),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            if ($runId) {
+                DB::table('talana_kizeo_sync_runs')->where('id', $runId)->update([
+                    'status' => 'failed', 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 2000),
+                ]);
+            }
+            throw $e;
+        }
+        if ($runId) {
+            RefreshPersonnelReview::dispatch();
+        }
         $mode = $summary['dryRun'] ? 'Vista previa' : 'Sincronización';
 
         $this->info("{$mode} Kizeo lista {$summary['listId']}: {$summary['total']} personas Talana, {$summary['created']} por crear, {$summary['updated']} por actualizar, {$summary['removed']} por quitar, {$summary['unchanged']} sin cambios.");

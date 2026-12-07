@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\ForcePasswordChange;
+use App\Http\Middleware\VerificarConsentimientoDatos;
+use App\Jobs\RefreshPersonnelReview;
+use App\Models\TalanaContrato;
+use App\Models\TalanaKizeoPersonalItem;
+use App\Models\User;
+use App\Services\KizeoService;
+use App\Services\PersonnelReviewService;
+use App\Services\TalanaKizeoPersonalSyncService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+use Mockery;
+use Tests\TestCase;
+
+class PersonnelReviewTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2026-12-07 12:00:00', 'America/Santiago'));
+        foreach ([
+            '2026_05_26_000001_create_talana_sync_tables.php',
+            '2026_06_02_000001_add_empresa_to_talana_contratos.php',
+            '2026_08_31_160000_add_profile_dates_to_talana_sync_tables.php',
+            '2026_08_31_161000_add_embedded_birthdate_to_talana_contracts.php',
+            '2026_08_21_200000_create_talana_kizeo_personal_items_table.php',
+            '2026_08_24_120000_add_retry_window_to_talana_kizeo_personal_items_table.php',
+            '2026_12_07_160000_create_personnel_review_tables.php',
+        ] as $file) {
+            (require database_path('migrations/'.$file))->up();
+        }
+        config(['services.kizeo.personal_cdd_list_id' => '501626']);
+        $this->withoutMiddleware([VerificarConsentimientoDatos::class, ForcePasswordChange::class]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->travelBack();
+        parent::tearDown();
+    }
+
+    private function worker(string $rut, array $extra = []): TalanaContrato
+    {
+        return TalanaContrato::create($extra + ['talana_id' => TalanaContrato::count() + 1, 'persona_rut' => $rut, 'persona_nombre' => 'Persona '.$rut, 'desde' => '2026-11-01', 'hasta' => null, 'finiquitado' => false, 'empresa_nombre' => 'SAEP EST', 'centro_costo_nombre' => 'CD Norte', 'cargo_nombre' => 'Operario']);
+    }
+
+    private function definition(): array
+    {
+        return ['properties_definition' => array_map(fn ($n) => ['id' => $n, 'display_name' => $n], ['CD', 'Nombres', 'Apellido', 'Cargo', 'Jefe'])];
+    }
+
+    private function snapshot(array $items): void
+    {
+        DB::table('kizeo_personnel_snapshots')->updateOrInsert(['list_id' => '501626'], ['items' => json_encode($items), 'definition' => json_encode($this->definition()), 'fetched_at' => now()]);
+    }
+
+    public function test_comparison_uses_actual_list_and_same_eligibility_as_sync(): void
+    {
+        $this->worker('20059709-5', ['hasta' => '2026-12-05']);
+        $this->worker('11111111-1');
+        $this->worker('22222222-2');
+        $this->worker('33333333-3');
+        $this->worker('44444444-4', ['finiquitado' => true]);
+        $this->worker('55555555-5', ['desde' => '2026-12-08']);
+        $this->worker('66666666-6', ['hasta' => '2026-12-07']);
+        $this->worker('77777777-7');
+        $this->worker('88888888-8');
+        $sync = app(TalanaKizeoPersonalSyncService::class);
+        $projection = $sync->reviewProjection($this->definition());
+        $this->snapshot([
+            ['id' => 'ok'] + $projection['111111111']['payload'],
+            ['id' => 'changed', 'label' => '22222222-2', 'properties' => []],
+            ['id' => 'dupe1', 'label' => '33333333-3', 'properties' => []], ['id' => 'dupe2', 'label' => '33333333-3', 'properties' => []],
+            ['id' => 'inactive', 'label' => '44444444-4', 'properties' => []],
+        ]);
+        TalanaKizeoPersonalItem::create(['rut' => '888888888', 'kizeo_list_id' => '501626', 'ultimo_error' => 'Error de prueba']);
+        $rows = app(PersonnelReviewService::class)->rows()->keyBy('key');
+        $this->assertSame('excluded', $rows['200597095']['status']);
+        $this->assertStringContainsString('05/12/2026', $rows['200597095']['reason']);
+        $this->assertSame('ok', $rows['111111111']['status']);
+        $this->assertSame('changed', $rows['222222222']['status']);
+        $this->assertSame('duplicate', $rows['333333333']['status']);
+        $this->assertSame('excluded_present', $rows['444444444']['status']);
+        $this->assertFalse($rows['555555555']['vigente']);
+        $this->assertTrue($rows['666666666']['vigente']);
+        $this->assertSame('missing', $rows['777777777']['status']);
+        $this->assertSame('error', $rows['888888888']['status']);
+        $this->assertCount($projection->count(), $rows->where('vigente', true));
+    }
+
+    public function test_missing_snapshot_is_unknown_and_failed_refresh_preserves_previous_reading(): void
+    {
+        $this->worker('20059709-5');
+        $this->assertSame('unknown', app(PersonnelReviewService::class)->rows()->first()['status']);
+        $this->snapshot([['id' => 'old', 'label' => '20059709-5', 'properties' => []]]);
+        $k = Mockery::mock(KizeoService::class);
+        $k->shouldReceive('getListDefinition')->once()->andThrow(new \RuntimeException('Kizeo no disponible'));
+        $review = new PersonnelReviewService($k, app(TalanaKizeoPersonalSyncService::class));
+        try {
+            $review->refreshSnapshot();
+            $this->fail('Debía fallar');
+        } catch (\RuntimeException$e) {
+            $this->assertSame('Kizeo no disponible', $e->getMessage());
+        }
+        $this->assertSame('old', json_decode($review->snapshot()->items, true)[0]['id']);
+        $this->assertSame('Kizeo no disponible', $review->snapshot()->last_error);
+    }
+
+    public function test_other_accounts_cannot_open_export_or_refresh_even_as_admin(): void
+    {
+        $user = new User(['email' => 'otra@saep.cl', 'activo' => true]);
+        $user->id = 99;
+        $this->actingAs($user)->get('/mi-revision-personal')->assertForbidden();
+        $this->get('/mi-revision-personal?export=csv')->assertForbidden();
+        $this->post('/mi-revision-personal/consultar-kizeo')->assertForbidden();
+        $owner = new User(['email' => 'bmachero@saep.cl', 'activo' => false]);
+        $this->assertFalse($owner->puedeRevisarPersonalKizeo());
+    }
+
+    public function test_owner_exports_only_filtered_records_and_refresh_only_reads(): void
+    {
+        $this->worker('20059709-5', ['persona_nombre' => 'Fabiola Muñoz Constanzo', 'hasta' => '2026-12-05']);
+        $this->worker('11111111-1', ['persona_nombre' => 'Otra Persona']);
+        $owner = new User(['email' => 'bmachero@saep.cl', 'activo' => true]);
+        $owner->id = 4;
+        $this->actingAs($owner)->get('/mi-revision-personal?q=20059709-5')->assertOk()
+            ->assertSee('Fabiola Muñoz Constanzo')->assertDontSee('Otra Persona')->assertSee('No vigente');
+        $response = $this->actingAs($owner)->get('/mi-revision-personal?q=20.059.709-5&export=csv')->assertOk();
+        $this->assertStringContainsString('Fabiola Muñoz Constanzo', $response->streamedContent());
+        $this->assertStringNotContainsString('Otra Persona', $response->streamedContent());
+        Bus::fake();
+        $this->post('/mi-revision-personal/consultar-kizeo')->assertRedirect();
+        Bus::assertDispatched(RefreshPersonnelReview::class);
+    }
+
+    public function test_scheduled_sync_records_failure_without_claiming_success(): void
+    {
+        $sync = Mockery::mock(TalanaKizeoPersonalSyncService::class);
+        $sync->shouldReceive('synchronize')->once()->andThrow(new \RuntimeException('Falla de origen'));
+        $this->app->instance(TalanaKizeoPersonalSyncService::class, $sync);
+        try {
+            $this->artisan('kizeo:sync-personal-talana');
+            $this->fail('Debía fallar');
+        } catch (\RuntimeException$e) {
+            $this->assertSame('Falla de origen', $e->getMessage());
+        }
+        $this->assertDatabaseHas('talana_kizeo_sync_runs',['status' => 'failed', 'error' => 'Falla de origen']);
+    }
+
+    public function test_refresh_persists_observed_presence_without_modifying_kizeo(): void
+    {
+        $k=Mockery::mock(KizeoService::class);
+        $k->shouldReceive('getListDefinition')->once()->with('501626')->andReturn($this->definition());
+        $k->shouldReceive('getListItems')->once()->with('501626',true)->andReturn([['id'=>'observed','label'=>'20059709-5','properties'=>[]]]);
+        $review=new PersonnelReviewService($k,app(TalanaKizeoPersonalSyncService::class));
+        $review->refreshSnapshot();
+        $snapshot=$review->snapshot();
+        $this->assertSame('observed',json_decode($snapshot->items,true)[0]['id']);
+        $this->assertNotNull($snapshot->fetched_at);
+        $this->assertNull($snapshot->last_error);
+    }
+
+    public function test_sync_cycle_success_records_time_and_requests_observation(): void
+    {
+        Bus::fake();
+        $sync=Mockery::mock(TalanaKizeoPersonalSyncService::class);
+        $sync->shouldReceive('synchronize')->once()->andReturn([
+            'dryRun'=>false,'listId'=>'501626','total'=>1,'created'=>1,'updated'=>0,'removed'=>0,
+            'unchanged'=>0,'duplicates'=>0,'stale'=>0,'removalSafety'=>null,'deferred'=>0,'orphans'=>[],'errors'=>[],
+        ]);
+        $this->app->instance(TalanaKizeoPersonalSyncService::class,$sync);
+        $this->artisan('kizeo:sync-personal-talana')->assertSuccessful();
+        $this->assertDatabaseHas('talana_kizeo_sync_runs',['status'=>'completed']);
+        $this->assertNotNull(DB::table('talana_kizeo_sync_runs')->first()->finished_at);
+        Bus::assertDispatched(RefreshPersonnelReview::class);
+    }
+}

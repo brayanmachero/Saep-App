@@ -106,6 +106,12 @@ class User extends Authenticatable
         return $this->rol?->codigo === 'SUPER_ADMIN';
     }
 
+    public function puedeRevisarPersonalKizeo(): bool
+    {
+        return (bool) $this->activo
+            && strcasecmp(trim((string) $this->email), (string) config('personnel_review.owner_email')) === 0;
+    }
+
     public function esAdminSistema(): bool
     {
         $codigo = strtoupper((string) ($this->rol?->codigo ?? ''));

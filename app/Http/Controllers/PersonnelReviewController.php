@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\RefreshPersonnelReview;
+use App\Models\TalanaContrato;
+use App\Models\TalanaKizeoPersonalItem;
+use App\Models\TalanaPersona;
+use App\Services\PersonnelReviewService;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class PersonnelReviewController extends Controller
+{
+    public function index(Request $request, PersonnelReviewService $service)
+    {
+        abort_unless($request->user()?->puedeRevisarPersonalKizeo(), 403);
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:120', 'vigencia' => 'nullable|in:vigente,no_vigente',
+            'estado' => 'nullable|in:'.implode(',', array_keys(PersonnelReviewService::STATUSES)),
+            'centro' => 'nullable|string|max:160', 'empresa' => 'nullable|string|max:160',
+            'page' => 'nullable|integer|min:1', 'export' => 'nullable|in:csv',
+        ]);
+        $all = $service->rows();
+        $rows = $all->filter(function ($r) use ($filters) {
+            $q = trim($filters['q'] ?? '');
+            $rutQuery = preg_match('/^[0-9.kK\s-]+$/', $q) && preg_match('/\d/', $q) ? strtoupper(preg_replace('/[^0-9kK]/', '', $q)) : null;
+            if ($q !== '' && ! str_contains(Str::lower(Str::ascii($r['name'])), Str::lower(Str::ascii($q)))
+                && ! ($rutQuery && str_contains($r['key'], $rutQuery))) {
+                return false;
+            }
+            if (($filters['vigencia'] ?? '') !== '' && $r['vigente'] !== ($filters['vigencia'] === 'vigente')) {
+                return false;
+            }
+            foreach (['centro' => 'center', 'empresa' => 'company', 'estado' => 'status'] as $f => $key) {
+                if (($filters[$f] ?? '') !== '' && $r[$key] !== $filters[$f]) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+        if (($filters['export'] ?? '') === 'csv') {
+            return response()->streamDownload(function () use ($rows) {
+                $file = fopen('php://output', 'w');
+                fwrite($file, "\xEF\xBB\xBF");
+                fputcsv($file, ['RUT', 'Nombre', 'Empresa', 'CD', 'Cargo', 'Vigencia', 'Estado Kizeo', 'Motivo', 'Última lectura Talana', 'Última sincronización comprobada', 'Error'], ';');
+                foreach ($rows as $r) {
+                    $values = [$r['rut'], $r['name'], $r['company'], $r['center'], $r['job'], $r['vigente'] ? 'Vigente' : 'No vigente', PersonnelReviewService::STATUSES[$r['status']], $r['reason'], $r['last_source_read']?->timezone('America/Santiago')->format('d/m/Y H:i'), $r['last_sync']?->timezone('America/Santiago')->format('d/m/Y H:i'), $r['error']];
+                    fputcsv($file, array_map(fn ($v) => preg_match('/^[=+@\-]/', (string) $v) ? "'".$v : $v, $values), ';');
+                }fclose($file);
+            }, 'revision-personal-'.now('America/Santiago')->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+        }
+        $stats = ['total' => $all->count(), 'vigentes' => $all->where('vigente', true)->count(), 'no_vigentes' => $all->where('vigente', false)->count(),
+            'ok' => $all->where('status', 'ok')->count(), 'revisar' => $all->whereIn('status', ['missing', 'changed', 'excluded_present', 'duplicate', 'error'])->count()];
+        $data = [
+            'rows' => new LengthAwarePaginator($rows->forPage((int) ($filters['page'] ?? 1), 50)->values(), $rows->count(), 50, (int) ($filters['page'] ?? 1), ['path' => $request->url(), 'query' => $request->except('page')]),
+            'stats' => $stats, 'filters' => $filters, 'snapshot' => $service->snapshot(),
+            'centers' => $all->pluck('center')->unique()->sort()->values(), 'companies' => $all->pluck('company')->unique()->sort()->values(),
+            'statuses' => PersonnelReviewService::STATUSES,
+            'latestRun' => DB::table('talana_kizeo_sync_runs')->where('list_id', config('services.kizeo.personal_cdd_list_id'))->latest('id')->first(),
+            'lastTalana' => TalanaContrato::max('synced_at'), 'lastPersonas' => TalanaPersona::max('synced_at'),
+            'lastConfirmed' => TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->max('sincronizado_en'),
+        ];
+
+        return response()->view('personnel_review.index', $data)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function refresh(Request $request)
+    {
+        abort_unless($request->user()?->puedeRevisarPersonalKizeo(), 403);
+        RefreshPersonnelReview::dispatch();
+
+        return redirect()->route('personnel-review.index', $request->only(['q', 'vigencia', 'estado', 'centro', 'empresa']))
+            ->with('success','Consulta de Kizeo solicitada. Actualiza esta página en unos momentos para ver la nueva fecha de comprobación.');
+    }
+}

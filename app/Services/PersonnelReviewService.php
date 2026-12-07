@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\TalanaContrato;
+use App\Models\TalanaKizeoPersonalItem;
+use App\Models\TalanaPersona;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+class PersonnelReviewService
+{
+    public const STATUSES = [
+        'ok' => 'Coincide con SAEP', 'missing' => 'Vigente ausente en Kizeo',
+        'changed' => 'Datos pendientes de actualizar', 'excluded_present' => 'No vigente presente en Kizeo',
+        'excluded' => 'No vigente · fuera de Kizeo', 'duplicate' => 'Duplicado en Kizeo',
+        'error' => 'Error de sincronización', 'unknown' => 'Sin comprobación disponible',
+    ];
+
+    public function __construct(private KizeoService $kizeo, private TalanaKizeoPersonalSyncService $sync) {}
+
+    public function snapshot(): ?object
+    {
+        return DB::table('kizeo_personnel_snapshots')->where('list_id', config('services.kizeo.personal_cdd_list_id'))->first();
+    }
+
+    public function refreshSnapshot(): void
+    {
+        $lock = Cache::lock('personnel-review-reading', 300);
+        if (! $lock->get()) {
+            return;
+        }
+        $list = (string) config('services.kizeo.personal_cdd_list_id');
+        try {
+            DB::table('kizeo_personnel_snapshots')->updateOrInsert(['list_id' => $list], ['attempted_at' => now()]);
+            Cache::forget('kizeo_list_def_'.$list);
+            $definition = $this->kizeo->getListDefinition($list);
+            $this->sync->reviewProjection($definition); // Validar que el catálogo permite una comparación fiel.
+            $items = $this->kizeo->getListItems($list, true);
+            DB::table('kizeo_personnel_snapshots')->where('list_id', $list)->update([
+                'definition' => json_encode($definition, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'items' => json_encode($items, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'fetched_at' => now(), 'last_error' => null,
+            ]);
+        } catch (\Throwable $e) {
+            DB::table('kizeo_personnel_snapshots')->where('list_id', $list)->update(['last_error' => mb_substr($e->getMessage(), 0, 2000)]);
+            throw $e;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function rows(): Collection
+    {
+        $snapshot = $this->snapshot();
+        $definition = $snapshot?->definition ? json_decode($snapshot->definition, true) : null;
+        $eligible = $this->sync->reviewProjection($definition);
+        $people = TalanaPersona::all()->keyBy('talana_id');
+        $contracts = TalanaContrato::orderByDesc('desde')->orderByDesc('id')->get()->groupBy(
+            fn ($c) => $this->rutKey($people->get($c->persona_talana_id)?->rut ?: $c->persona_rut)
+        );
+        $remote = collect($snapshot?->items ? json_decode($snapshot->items, true) : [])
+            ->groupBy(fn ($r) => $this->rutKey($r['label'] ?? ''));
+        $mappings = TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->get()->keyBy('rut');
+        $personByRut = $people->groupBy(fn ($p) => $this->rutKey($p->rut))->map(fn ($g) => $g->sortByDesc('activo')->first());
+        $keys = $contracts->keys()->merge($personByRut->keys())->merge($remote->keys())->unique()->filter(fn ($key) => preg_match('/^\d{7,8}[0-9K]$/', $key));
+        $today = now('America/Santiago')->toDateString();
+
+        return $keys->map(function ($key) use ($contracts, $personByRut, $people, $remote, $mappings, $eligible, $snapshot, $today) {
+            $source = $eligible->get($key);
+            $history = $contracts->get($key, collect());
+            $c = $source['contrato'] ?? $history->first();
+            $p = $c ? ($people->get($c->persona_talana_id) ?? $personByRut->get($key)) : $personByRut->get($key);
+            $items = $remote->get($key, collect());
+            $mapping = $mappings->get($key);
+            $vigente = $source !== null;
+            $reason = $vigente ? 'Contrato vigente: incluido en la publicación a Kizeo.' : 'Sin contrato registrado en SAEP.';
+            if (! $vigente && $c) {
+                $reason = $c->finiquitado ? 'Contrato marcado como finiquitado en Talana.'
+                    : ($c->desde?->toDateString() > $today ? 'Contrato con inicio futuro: '.$c->desde->format('d/m/Y').'.'
+                    : ($c->hasta && $c->hasta->toDateString() < $today ? 'Contrato vencido el '.$c->hasta->format('d/m/Y').'. No implica finiquito.'
+                    : 'No incluido en la selección de contratos vigentes.'));
+            }
+            $status = 'unknown';
+            if ($snapshot?->fetched_at) {
+                $status = $items->count() > 1 ? 'duplicate' : (! $vigente ? ($items->isEmpty() ? 'excluded' : 'excluded_present')
+                    : ($items->isEmpty() ? 'missing' : (($source['payload'] && $this->sync->reviewPayloadMatches($items->first(), $source['payload'])) ? 'ok' : 'changed')));
+                if ($mapping?->ultimo_error && ! in_array($status, ['ok', 'excluded', 'duplicate'])) {
+                    $status = 'error';
+                }
+            }
+            $dates = collect([$p?->synced_at, $c?->synced_at])->filter()->sortBy(fn ($date) => $date->getTimestamp());
+
+            return [
+                'key' => $key, 'rut' => substr($key, 0, -1).'-'.substr($key, -1),
+                'name' => $source['persona']['nombre_completo'] ?? ($p?->nombre_completo ?: $c?->persona_nombre ?: 'Sin nombre local'),
+                'center' => $c?->centro_costo_nombre ?: 'Sin centro', 'company' => $c?->empresa_nombre ?: 'Sin empresa',
+                'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,
+                'desde' => $c?->desde, 'hasta' => $c?->hasta, 'status' => $status,
+                'remote_count' => $items->count(), 'remote_ids' => $items->pluck('id')->all(),
+                'last_source_read' => $dates->last(), 'last_sync' => $mapping?->sincronizado_en,
+                'error' => $mapping?->ultimo_error, 'retry' => $mapping?->proximo_intento_en,
+                'history' => $history->take(5)->map(fn ($h) => ['desde' => $h->desde, 'hasta' => $h->hasta, 'ended' => $h->finiquitado, 'center' => $h->centro_costo_nombre])->all(),
+            ];
+        })->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
+
+    private function rutKey(?string $value): string
+    {
+        return strtoupper(preg_replace('/[^0-9kK]/','',$value ?? ''));
+    }
+}

@@ -46,6 +46,8 @@ foreach (['12:35', '19:35'] as $horaTalanaPersonal) {
 }
 
 // Talana manda el personal vigente a la lista avanzada Kizeo 501626 (CDD)
+Schedule::command('kizeo:review-personnel')->hourly()->withoutOverlapping()->runInBackground()
+    ->skip(fn () => !config('services.kizeo.personal_cdd_list_id') || !config('services.kizeo.token'));
 // después de cada corte local de Talana.
 foreach (['06:20', '13:00', '20:00'] as $horaPersonalKizeo) {
     Schedule::command('kizeo:sync-personal-talana')
