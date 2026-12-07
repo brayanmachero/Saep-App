@@ -209,11 +209,15 @@ class PersonnelReviewTest extends TestCase
     {
         $this->worker('20059709-5',['hasta'=>'2026-12-05','activo_talana'=>false,'estado_talana_leido_en'=>now()]);
         $this->worker('11111111-1',['activo_talana'=>null]);
+        $this->worker('22222222-2',['activo_talana'=>true,'finiquitado'=>true]);
         $rows=app(PersonnelReviewService::class)->rows()->keyBy('key');
         $this->assertTrue($rows['200597095']['vigente']);
         $this->assertFalse($rows['200597095']['talana_active']);
         $this->assertFalse($rows['200597095']['talana_terminated']);
         $this->assertNull($rows['111111111']['talana_active']);
+        $this->assertTrue($rows['222222222']['talana_active']);
+        $this->assertTrue($rows['222222222']['talana_terminated']);
+        $this->assertFalse($rows['222222222']['vigente']);
         $owner=new User(['email'=>'bmachero@saep.cl','activo'=>true]);$owner->id=4;
         $csv=$this->actingAs($owner)->get('/mi-revision-personal?talana=inactive&export=csv')->assertOk()->streamedContent();
         $this->assertStringContainsString('20059709-5',$csv);
