@@ -12,6 +12,22 @@ use Tests\TestCase;
 
 class KizeoAutomationServiceTest extends TestCase
 {
+    public function test_ccu_historical_center_uses_its_original_list_after_form_catalog_change(): void
+    {
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('rawGet')->once()->with('forms/1156826',20)->andReturn(['form'=>['fields'=>[
+            'centro_de_distribucion'=>['type'=>'select','list_id'=>'507253','list_is_advanced'=>true],
+        ]]]);
+        $uuid='a1386ffb-fbf1-479e-a463-e03ef92e693b';
+        $kizeo->shouldReceive('getListItems')->once()->with('483239',false)->andReturn([['id'=>$uuid,'label'=>'CCU MODELO']]);
+        $context=$this->buildContext($kizeo,['create_time'=>'2026-11-04','fields'=>[
+            'centro_de_distribucion'=>['type'=>'select','value'=>$uuid,'valuesAsArray'=>[$uuid]],
+            'fecha'=>['value'=>'2026-11-04'],
+        ]]);
+        $this->assertSame('CCU MODELO',$context['pdr_cd']);
+        $this->assertSame('CCU MODELO',$context['centro_de_distribucion']);
+    }
+
     public function test_preliminary_accident_always_uses_generic_pdf_even_with_old_export_setting(): void
     {
         $kizeo = Mockery::mock(KizeoService::class);

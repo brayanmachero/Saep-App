@@ -333,6 +333,15 @@ class KizeoAutomationService
     {
         $fields = $record['fields'] ?? $payload['data']['fields'] ?? [];
         $formFields = $this->formFieldDefinitions($formId);
+        // SOP CCU cambió de catálogo de centros. Los UUID históricos siguen
+        // perteneciendo a la lista 483239; no buscarlos en la lista actual.
+        $center = $fields['centro_de_distribucion']['value'] ?? null;
+        if ($formId === '1156826'
+            && (string) ($formFields['centro_de_distribucion']['list_id'] ?? '') === '507253'
+            && is_string($center) && Str::isUuid($center)
+            && isset($this->advancedListLabels('483239')[$center])) {
+            $formFields['centro_de_distribucion']['list_id'] = '483239';
+        }
         $context = $this->flattenFields($fields, $formFields);
 
         if ($formId === '1213824') {
