@@ -52,6 +52,31 @@ class PersonnelReviewService
     public function rows(): Collection
     {
         $snapshot = $this->snapshot();
+        if (app()->environment('testing')) {
+            return $this->buildRows($snapshot);
+        }
+        $fingerprint = [
+            config('services.kizeo.personal_cdd_list_id'), now('America/Santiago')->toDateString(),
+            $snapshot?->fetched_at, $snapshot?->last_error,
+            TalanaContrato::max('updated_at'), TalanaPersona::max('updated_at'),
+            TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->max('updated_at'),
+        ];
+        $key = 'personnel-review-v1-'.hash('sha256', json_encode($fingerprint));
+        $cache = Cache::store('file');
+        $cached = $cache->get($key);
+        if ($cached instanceof Collection) {
+            return $cached;
+        }
+        $rows = $this->buildRows($snapshot);
+        gc_collect_cycles();
+        gc_mem_caches();
+        $cache->put($key, $rows, 120);
+
+        return $rows;
+    }
+
+    private function buildRows(?object $snapshot): Collection
+    {
         $definition = $snapshot?->definition ? json_decode($snapshot->definition, true) : null;
         $eligible = $this->sync->reviewProjection($definition);
         $people = DB::table('talana_personas')->get(['talana_id', 'rut', 'nombre', 'apellido_paterno', 'apellido_materno', 'activo', 'synced_at'])->keyBy('talana_id');
@@ -103,8 +128,7 @@ class PersonnelReviewService
                 'remote_count' => $items->count(),
                 'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),
                 'error' => $mapping?->ultimo_error, 'retry' => $this->timestampString($mapping?->proximo_intento_en),
-                'history' => $history->take(5)->map(fn ($h) =>
-                    ($h->desde ? $this->displayDate($h->desde) : 'Sin inicio').' al '.($h->hasta ? $this->displayDate($h->hasta) : 'Sin vencimiento')
+                'history' => $history->take(5)->map(fn ($h) => ($h->desde ? $this->displayDate($h->desde) : 'Sin inicio').' al '.($h->hasta ? $this->displayDate($h->hasta) : 'Sin vencimiento')
                     .' · '.($h->finiquitado ? 'Finiquitado' : 'No finiquitado').' · '.$h->centro_costo_nombre
                 )->all(),
             ];
