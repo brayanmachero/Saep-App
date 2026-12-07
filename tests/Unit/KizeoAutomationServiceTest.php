@@ -304,6 +304,27 @@ class KizeoAutomationServiceTest extends TestCase
         $this->assertSame('2026-10-28', $context['fecha']);
     }
 
+    public function test_historical_training_preserves_raw_center_date_and_presenter_over_caption_aliases(): void
+    {
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('rawGet')->once()->andReturn(['form'=>['fields'=>[]]]);
+        $context=$this->buildContextForForm($kizeo,'1213824',[
+            'create_time'=>'2026-11-16 10:00:00',
+            'fields'=>[
+                'fecha_de_actividad_'=>['value'=>'2026-11-18'],
+                'lugar_de_la_capacitacion'=>['value'=>'Centro correcto'],
+                'nombre_relator'=>['value'=>'Relatora correcta'],
+                'old_date'=>['value'=>'2026-11-16','caption'=>'fecha_de_actividad_'],
+                'old_center'=>['value'=>'','caption'=>'lugar_de_la_capacitacion'],
+                'old_presenter'=>['value'=>'','caption'=>'nombre_relator'],
+            ],
+        ]);
+        $this->assertSame('legacy',$context['pdr_archive_version']);
+        $this->assertSame('2026-11-18',$context['fecha_de_actividad_']);
+        $this->assertSame('Centro correcto',$context['lugar_de_la_capacitacion']);
+        $this->assertSame('Relatora correcta',$context['relator_actividad']);
+    }
+
     private function downloadPdfForTest(KizeoService $kizeo, ?string $exportId = null): ?string
     {
         $service = new KizeoAutomationService($kizeo, Mockery::mock(OneDriveService::class));

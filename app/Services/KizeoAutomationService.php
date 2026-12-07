@@ -330,6 +330,14 @@ class KizeoAutomationService
         $context = $this->flattenFields($fields, $formFields);
 
         if ($formId === '1213824') {
+            // Las etiquetas de otros campos pueden coincidir con las claves reales.
+            // También el archivo histórico debe usar el dato original visible.
+            foreach (['fecha_de_actividad_', 'lugar_de_la_capacitacion', 'titulo_actividad', 'nombre_relator', 'nombre_relator_'] as $key) {
+                $field = $fields[$key] ?? [];
+                $hidden = is_array($field) && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true);
+                $hidden = $hidden || in_array($formFields[$key]['visible_formula_json'] ?? '', [false, 'false'], true);
+                $context[$key] = $hidden ? '' : $this->extractValue($field, $formFields[$key] ?? []);
+            }
             $context['relator_actividad'] = trim($context['nombre_relator'] ?? '') ?: ($context['nombre_relator_'] ?? '');
         }
 
