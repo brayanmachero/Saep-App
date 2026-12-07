@@ -7,6 +7,7 @@ use App\Models\TalanaContrato;
 use App\Models\TalanaKizeoPersonalItem;
 use App\Models\TalanaPersona;
 use Carbon\CarbonInterface;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -244,10 +245,11 @@ class TalanaKizeoPersonalSyncService
         $personas = TalanaPersona::query()
             ->whereNotNull('rut')
             ->where('rut', '<>', '')
+            ->toBase()
             ->get();
         $personasPorId = $personas->keyBy('talana_id');
         $personasPorRut = $personas
-            ->groupBy(fn (TalanaPersona $persona) => $this->rutKey($persona->rut))
+            ->groupBy(fn (object $persona) => $this->rutKey($persona->rut))
             ->map(fn (Collection $group) => $group->sortByDesc('activo')->first());
 
         $contratos = TalanaContrato::query()
@@ -284,7 +286,7 @@ class TalanaKizeoPersonalSyncService
                     'apellido_materno' => $apellidoMaterno,
                     'nombre_completo' => $this->fullName($nombres, $apellidoPaterno, $apellidoMaterno, $contrato->persona_nombre),
                     'email' => trim((string) ($persona?->email ?: $contrato->persona_email)),
-                    'fecha_nacimiento' => $persona?->fecha_nacimiento ?: $contrato->persona_fecha_nacimiento,
+                    'fecha_nacimiento' => $persona?->fecha_nacimiento ? Carbon::parse($persona->fecha_nacimiento) : $contrato->persona_fecha_nacimiento,
                 ],
                 'contrato' => $contrato,
                 'rut' => $this->formatRut($rut),
