@@ -55,7 +55,7 @@ class TalanaKizeoPersonalSyncService
      *
      * @return array<string, mixed>
      */
-    public function synchronize(bool $dryRun = false, int $limit = 250, bool $reconcile = false, ?string $onlyRut = null): array
+    public function synchronize(bool $dryRun = false, int $limit = 250, bool $reconcile = false, string|array|null $onlyRut = null): array
     {
         $listId = trim((string) config('services.kizeo.personal_cdd_list_id'));
         if ($listId === '') {
@@ -68,13 +68,14 @@ class TalanaKizeoPersonalSyncService
 
         $people = $this->vigentePeople();
         if($onlyRut!==null){
-            $onlyRut=$this->rutKey($onlyRut);
-            if(!$this->isRutKey($onlyRut))throw new \InvalidArgumentException('RUT inválido');
-            $people=$people->where('rut_key',$onlyRut)->values();
+            $selected=collect(is_array($onlyRut)?$onlyRut:[$onlyRut])->map(fn($rut)=>$this->rutKey($rut))->unique()->values();
+            if($selected->isEmpty()||$selected->contains(fn($rut)=>!$this->isRutKey($rut)))throw new \InvalidArgumentException('Selección de RUT inválida');
+            $onlyRut=$selected->all();
+            $people=$people->whereIn('rut_key',$onlyRut)->values();
             if($people->isEmpty())throw new \RuntimeException('El RUT no está habilitado para sincronizar');
         }
         $remoteItems = collect($this->kizeo->getListItems($listId, true))->values();
-        if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>$this->itemRutKey($r['label']??'')===$onlyRut)->values();
+        if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>in_array($this->itemRutKey($r['label']??''),$onlyRut,true))->values();
         $remoteByRut = $this->remoteByRut($remoteItems);
         $mappings = TalanaKizeoPersonalItem::query()
             ->where('kizeo_list_id', $listId)
@@ -99,6 +100,7 @@ class TalanaKizeoPersonalSyncService
             'reconcile' => $reconcile,
             'removalSafety' => $removalSafety,
             'dryRun' => $dryRun,
+            'outcomes'=>[],
         ];
 
         $maxWrites = max(1, $limit);
@@ -122,6 +124,7 @@ class TalanaKizeoPersonalSyncService
                 $summary['duplicates'] += max(0, $candidates->count() - 1);
 
                 $changed = ! $this->samePayload($remoteItem, $payload);
+                $summary['outcomes'][$rutKey]=$changed?'updated':'unchanged';
                 if ($changed) {
                     if ($dryRun) {
                         $summary['updated']++;
@@ -151,6 +154,7 @@ class TalanaKizeoPersonalSyncService
             }
 
             if ($mapping?->proximo_intento_en?->isFuture()) {
+                $summary['outcomes'][$rutKey]='deferred';
                 $summary['deferred']++;
                 continue;
             }
@@ -165,6 +169,7 @@ class TalanaKizeoPersonalSyncService
                 continue;
             }
 
+            $summary['outcomes'][$rutKey]='created';
             $pendingCreates[] = [
                 'row' => $row,
                 'payload' => $payload,
@@ -179,7 +184,7 @@ class TalanaKizeoPersonalSyncService
         if (! $dryRun && $pendingCreates !== []) {
             $acceptedCreates = $this->createMissingPeople($listId, $pendingCreates, $writes, $summary);
             $remoteItems = collect($this->kizeo->getListItems($listId, true))->values();
-            if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>$this->itemRutKey($r['label']??'')===$onlyRut)->values();
+            if($onlyRut!==null)$remoteItems=$remoteItems->filter(fn($r)=>in_array($this->itemRutKey($r['label']??''),$onlyRut,true))->values();
             $remoteByRut = $this->remoteByRut($remoteItems);
 
             foreach ($pendingCreates as $pending) {

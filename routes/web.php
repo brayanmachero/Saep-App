@@ -206,6 +206,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('mi-revision-personal', [\App\Http\Controllers\PersonnelReviewController::class,'index'])->name('personnel-review.index');
+    Route::post('mi-revision-personal/sincronizar-seleccionados',[\App\Http\Controllers\PersonnelReviewController::class,'syncSelected'])
+        ->middleware('throttle:3,1')->name('personnel-review.sync-selected');
     Route::post('mi-revision-personal/consultar-kizeo', [\App\Http\Controllers\PersonnelReviewController::class,'refresh'])
         ->middleware('throttle:3,1')->name('personnel-review.refresh');
 

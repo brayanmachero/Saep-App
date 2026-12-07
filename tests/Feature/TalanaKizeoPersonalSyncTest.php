@@ -168,6 +168,17 @@ class TalanaKizeoPersonalSyncTest extends TestCase
         $this->assertDatabaseHas('talana_kizeo_personal_items',['kizeo_item_id'=>'other-person']);
     }
 
+    public function test_selected_array_scope_never_updates_or_removes_unselected_items(): void
+    {
+        $this->seedVigenteWorker();
+        TalanaKizeoPersonalItem::create(['rut'=>'191111111','kizeo_list_id'=>'501626','kizeo_item_id'=>'untouched']);
+        $this->fakeKizeoList(existing:[['id'=>'untouched','label'=>'19111111-1','properties'=>[]]]);
+        $summary=app(TalanaKizeoPersonalSyncService::class)->synchronize(false,50,false,['161495123']);
+        $this->assertSame(1,$summary['created']);$this->assertSame(0,$summary['removed']);
+        Http::assertNotSent(fn(HttpRequest$r)=>$r->method()==='DELETE'||$r->method()==='PATCH');
+        $this->assertDatabaseHas('talana_kizeo_personal_items',['kizeo_item_id'=>'untouched']);
+    }
+
     public function test_current_contract_is_published_even_when_the_person_table_has_no_matching_talana_id(): void
     {
         TalanaContrato::create([

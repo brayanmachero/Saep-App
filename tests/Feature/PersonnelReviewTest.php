@@ -33,6 +33,7 @@ class PersonnelReviewTest extends TestCase
             '2026_12_07_160000_create_personnel_review_tables.php',
             '2026_12_07_163000_create_personnel_continuities.php',
             '2026_12_07_170000_add_talana_activity_status_to_contracts.php',
+            '2026_12_07_180000_create_personnel_selection_batches.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -120,6 +121,7 @@ class PersonnelReviewTest extends TestCase
         $this->actingAs($user)->get('/mi-revision-personal')->assertForbidden();
         $this->get('/mi-revision-personal?export=csv')->assertForbidden();
         $this->post('/mi-revision-personal/consultar-kizeo')->assertForbidden();
+        $this->post('/mi-revision-personal/sincronizar-seleccionados',['ruts'=>['200597095']])->assertForbidden();
         $owner = new User(['email' => 'bmachero@saep.cl', 'activo' => false]);
         $this->assertFalse($owner->puedeRevisarPersonalKizeo());
     }
@@ -222,6 +224,79 @@ class PersonnelReviewTest extends TestCase
         $csv=$this->actingAs($owner)->get('/mi-revision-personal?talana=inactive&export=csv')->assertOk()->streamedContent();
         $this->assertStringContainsString('20059709-5',$csv);
         $this->assertStringNotContainsString('11111111-1',$csv);
+    }
+
+    public function test_selected_sync_is_validated_owner_only_and_deduplicates_pending_requests(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->worker('20059709-5',['hasta'=>'2026-12-05']);
+        $this->worker('11111111-1',['finiquitado'=>true]);
+        $owner=new User(['email'=>'bmachero@saep.cl','activo'=>true]);$owner->id=4;$this->actingAs($owner);
+        Bus::fake();
+        $this->post('/mi-revision-personal/sincronizar-seleccionados',['ruts'=>[]])->assertSessionHasErrors('ruts');
+        $this->post('/mi-revision-personal/sincronizar-seleccionados',['ruts'=>['111111111']])->assertSessionHasErrors('ruts');
+        $this->post('/mi-revision-personal/sincronizar-seleccionados',['ruts'=>['200597095']])->assertRedirect()->assertSessionHas('selection_queued',true);
+        $this->assertDatabaseCount('personnel_selection_batches',1);
+        $batch=DB::table('personnel_selection_batches')->first();
+        $this->assertSame(['200597095'],json_decode($batch->requested_ruts,true));
+        $this->post('/mi-revision-personal/sincronizar-seleccionados',['ruts'=>['200597095']])->assertRedirect()->assertSessionHas('warning');
+        $this->assertDatabaseCount('personnel_selection_batches',1);
+        Bus::assertDispatchedTimes(\App\Jobs\SyncSelectedPersonnel::class,1);
+    }
+
+    public function test_batch_result_is_confirmed_against_remote_data_and_is_not_executed_twice(): void
+    {
+        $id=(string)\Illuminate\Support\Str::uuid();
+        DB::table('personnel_selection_batches')->insert(['id'=>$id,'requested_by'=>4,'list_id'=>'501626','status'=>'queued','requested_ruts'=>json_encode(['200597095']),'created_at'=>now(),'updated_at'=>now()]);
+        $payload=['label'=>'20059709-5','properties'=>['name'=>'Fabiola']];
+        $projection=collect(['200597095'=>['persona'=>['nombre_completo'=>'Fabiola'],'payload'=>$payload]]);
+        $sync=Mockery::mock(TalanaKizeoPersonalSyncService::class);
+        $sync->shouldReceive('reviewProjection')->once()->with(null)->andReturn($projection);
+        $sync->shouldReceive('synchronize')->once()->with(false,1,false,['200597095'])->andReturn(['outcomes'=>['200597095'=>'created']]);
+        $sync->shouldReceive('reviewProjection')->once()->with(['definition'=>true])->andReturn($projection);
+        $item=['id'=>'confirmed']+$payload;
+        $sync->shouldReceive('reviewPayloadMatches')->once()->with($item,$payload)->andReturn(true);
+        $kizeo=Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('getListDefinition')->once()->with('501626')->andReturn(['definition'=>true]);
+        $kizeo->shouldReceive('getListItems')->once()->with('501626',true)->andReturn([$item]);
+        $review=Mockery::mock(PersonnelReviewService::class);
+        $review->shouldReceive('storeObservation')->once()->with('501626',['definition'=>true],[$item]);
+        $job=new \App\Jobs\SyncSelectedPersonnel($id);$job->handle($sync,$kizeo,$review);$job->handle($sync,$kizeo,$review);
+        $batch=DB::table('personnel_selection_batches')->where('id',$id)->first();
+        $this->assertSame('completed',$batch->status);
+        $results=json_decode($batch->results,true);
+        $this->assertSame('success',$results[0]['status']);$this->assertSame('confirmed',$results[0]['item_id']);
+    }
+
+    public function test_presence_filter_uses_real_presence_not_local_eligibility(): void
+    {
+        $this->worker('20059709-5');$this->worker('11111111-1');
+        $this->snapshot([['id'=>'one','label'=>'20059709-5','properties'=>[]]]);
+        $owner=new User(['email'=>'bmachero@saep.cl','activo'=>true]);$owner->id=4;$this->actingAs($owner);
+        $csv=$this->get('/mi-revision-personal?presencia=absent&export=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('11111111-1',$csv);$this->assertStringNotContainsString('20059709-5',$csv);
+    }
+
+    public function test_batch_does_not_report_success_when_remote_verification_fails(): void
+    {
+        $id=(string)\Illuminate\Support\Str::uuid();
+        DB::table('personnel_selection_batches')->insert(['id'=>$id,'requested_by'=>4,'list_id'=>'501626','status'=>'queued','requested_ruts'=>json_encode(['200597095']),'created_at'=>now(),'updated_at'=>now()]);
+        $projection=collect(['200597095'=>['persona'=>['nombre_completo'=>'Fabiola'],'payload'=>['label'=>'20059709-5']]]);
+        $sync=Mockery::mock(TalanaKizeoPersonalSyncService::class);
+        $sync->shouldReceive('reviewProjection')->with(null)->once()->andReturn($projection);
+        $sync->shouldReceive('synchronize')->once()->andReturn(['outcomes'=>['200597095'=>'created']]);
+        $sync->shouldReceive('reviewProjection')->with([])->once()->andReturn($projection);
+        $sync->shouldNotReceive('reviewPayloadMatches');
+        $kizeo=Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('getListDefinition')->once()->andReturn([]);
+        $kizeo->shouldReceive('getListItems')->once()->andReturn([]);
+        $review=Mockery::mock(PersonnelReviewService::class);
+        $review->shouldReceive('storeObservation')->once();
+        (new \App\Jobs\SyncSelectedPersonnel($id))->handle($sync,$kizeo,$review);
+        $batch=DB::table('personnel_selection_batches')->where('id',$id)->first();
+        $this->assertSame('partial',$batch->status);
+        $result=json_decode($batch->results,true)[0];
+        $this->assertSame('error',$result['status']);$this->assertNull($result['item_id']);
     }
 
     public function test_sync_cycle_success_records_time_and_requests_observation(): void

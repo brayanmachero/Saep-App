@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 
 class SyncTalanaPersonalKizeo extends Command
 {
@@ -20,6 +21,13 @@ class SyncTalanaPersonalKizeo extends Command
     protected $description = 'Publica el personal vigente de Talana en la lista avanzada Kizeo de trabajadores por CDD y quita a quienes ya no están vigentes.';
 
     public function handle(TalanaKizeoPersonalSyncService $sync): int
+    {
+        $lock=Cache::lock('talana-kizeo-personal-publishing',900);
+        if(!$lock->get()){$this->warn('Ya hay una publicación de personal en curso.');return self::FAILURE;}
+        try{return $this->runSync($sync);}finally{$lock->release();}
+    }
+
+    private function runSync(TalanaKizeoPersonalSyncService $sync): int
     {
         $runId = null;
         if (! $this->option('dry-run') && Schema::hasTable('talana_kizeo_sync_runs')) {

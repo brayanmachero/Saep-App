@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\DB;
 class PersonnelReviewService
 {
     public const STATUSES = [
-        'ok' => 'Coincide con SAEP', 'missing' => 'Vigente ausente en Kizeo',
-        'changed' => 'Datos pendientes de actualizar', 'excluded_present' => 'No vigente presente en Kizeo',
-        'excluded' => 'No vigente · fuera de Kizeo', 'duplicate' => 'Duplicado en Kizeo',
-        'error' => 'Error de sincronización', 'unknown' => 'Sin comprobación disponible',
+        'ok' => 'Sincronizado · al día', 'missing' => 'No está en Kizeo',
+        'changed' => 'En Kizeo · requiere actualizar', 'excluded_present' => 'En Kizeo · fuera de la regla',
+        'excluded' => 'No está en Kizeo · fuera de la regla', 'duplicate' => 'En Kizeo · duplicado',
+        'error' => 'Último intento con error', 'unknown' => 'Sin consulta de Kizeo disponible',
     ];
 
     public function __construct(private KizeoService $kizeo, private TalanaKizeoPersonalSyncService $sync) {}
@@ -38,17 +38,23 @@ class PersonnelReviewService
             $definition = $this->kizeo->getListDefinition($list);
             $this->sync->reviewProjection($definition); // Validar que el catálogo permite una comparación fiel.
             $items = $this->kizeo->getListItems($list, true);
-            DB::table('kizeo_personnel_snapshots')->where('list_id', $list)->update([
-                'definition' => json_encode($definition, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                'items' => json_encode($items, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                'fetched_at' => now(), 'last_error' => null,
-            ]);
+            $this->storeObservation($list,$definition,$items);
         } catch (\Throwable $e) {
             DB::table('kizeo_personnel_snapshots')->where('list_id', $list)->update(['last_error' => mb_substr($e->getMessage(), 0, 2000)]);
             throw $e;
         } finally {
             $lock->release();
         }
+    }
+
+    public function storeObservation(string $listId,array $definition,array $items): void
+    {
+        if($listId!==(string)config('services.kizeo.personal_cdd_list_id'))throw new \RuntimeException('La lista de personal configurada cambió.');
+        DB::table('kizeo_personnel_snapshots')->updateOrInsert(['list_id'=>$listId],[
+            'definition'=>json_encode($definition,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),
+            'items'=>json_encode($items,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),
+            'fetched_at'=>now(),'attempted_at'=>now(),'last_error'=>null,
+        ]);
     }
 
     public function rows(): Collection
@@ -62,7 +68,7 @@ class PersonnelReviewService
             \Illuminate\Support\Facades\Schema::hasTable('talana_kizeo_personal_continuities') ? DB::table('talana_kizeo_personal_continuities')->max('updated_at') : null,
         ];
         $sourceHash=hash('sha256',json_encode($fingerprint));
-        $key = 'personnel-review-v5-'.config('services.kizeo.personal_cdd_list_id');
+        $key = 'personnel-review-v6-'.config('services.kizeo.personal_cdd_list_id');
         $cache = Cache::store(app()->environment('testing') ? 'array' : 'file');
         $cached = $cache->get($key);
         if (is_array($cached) && ($cached['fingerprint']??null)===$sourceHash) {
@@ -134,6 +140,7 @@ class PersonnelReviewService
                 'talana_terminated'=>$c===null ? null : (bool)$c->finiquitado,
                 'talana_status_read'=>$this->timestampString($c?->estado_talana_leido_en),
                 'remote_count' => $items->count(),
+                'kizeo_present'=>$snapshot?->fetched_at ? $items->isNotEmpty() : null,
                 'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),
                 'error' => $mapping?->ultimo_error, 'retry' => $this->timestampString($mapping?->proximo_intento_en),
                 'history' => $history->take(5)->map(fn ($h) => ($h->desde ? $this->displayDate($h->desde) : 'Sin inicio').' al '.($h->hasta ? $this->displayDate($h->hasta) : 'Sin vencimiento')
