@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\TalanaContrato;
 use App\Models\TalanaKizeoPersonalItem;
-use App\Models\TalanaPersona;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +54,11 @@ class PersonnelReviewService
         $snapshot = $this->snapshot();
         $definition = $snapshot?->definition ? json_decode($snapshot->definition, true) : null;
         $eligible = $this->sync->reviewProjection($definition);
-        $people = TalanaPersona::all()->keyBy('talana_id');
-        $contracts = TalanaContrato::orderByDesc('desde')->orderByDesc('id')->get()->groupBy(
-            fn ($c) => $this->rutKey($people->get($c->persona_talana_id)?->rut ?: $c->persona_rut)
-        );
+        $people = DB::table('talana_personas')->get(['talana_id', 'rut', 'nombre', 'apellido_paterno', 'apellido_materno', 'activo', 'synced_at'])->keyBy('talana_id');
+        $contracts = DB::table('talana_contratos')->orderByDesc('desde')->orderByDesc('id')
+            ->get(['persona_talana_id', 'persona_rut', 'persona_nombre', 'desde', 'hasta', 'finiquitado', 'centro_costo_nombre', 'empresa_nombre', 'cargo_nombre', 'synced_at'])->groupBy(
+                fn ($c) => $this->rutKey($people->get($c->persona_talana_id)?->rut ?: $c->persona_rut)
+            );
         $remote = collect($snapshot?->items ? json_decode($snapshot->items, true) : [])
             ->groupBy(fn ($r) => $this->rutKey($r['label'] ?? ''));
         $mappings = TalanaKizeoPersonalItem::where('kizeo_list_id', config('services.kizeo.personal_cdd_list_id'))->get()->keyBy('rut');
@@ -74,12 +73,14 @@ class PersonnelReviewService
             $p = $c ? ($people->get($c->persona_talana_id) ?? $personByRut->get($key)) : $personByRut->get($key);
             $items = $remote->get($key, collect());
             $mapping = $mappings->get($key);
+            $from = $this->dateString($c?->desde);
+            $until = $this->dateString($c?->hasta);
             $vigente = $source !== null;
             $reason = $vigente ? 'Contrato vigente: incluido en la publicación a Kizeo.' : 'Sin contrato registrado en SAEP.';
             if (! $vigente && $c) {
                 $reason = $c->finiquitado ? 'Contrato marcado como finiquitado en Talana.'
-                    : ($c->desde?->toDateString() > $today ? 'Contrato con inicio futuro: '.$c->desde->format('d/m/Y').'.'
-                    : ($c->hasta && $c->hasta->toDateString() < $today ? 'Contrato vencido el '.$c->hasta->format('d/m/Y').'. No implica finiquito.'
+                    : ($from > $today ? 'Contrato con inicio futuro: '.$this->displayDate($from).'.'
+                    : ($until && $until < $today ? 'Contrato vencido el '.$this->displayDate($until).'. No implica finiquito.'
                     : 'No incluido en la selección de contratos vigentes.'));
             }
             $status = 'unknown';
@@ -90,17 +91,18 @@ class PersonnelReviewService
                     $status = 'error';
                 }
             }
-            $dates = collect([$p?->synced_at, $c?->synced_at])->filter()->sortBy(fn ($date) => $date->getTimestamp());
+            $dates = collect([$p?->synced_at, $c?->synced_at])->filter()->map(fn ($d) => $this->timestampString($d))->sort();
+            $personName = trim(implode(' ', [$p?->nombre, $p?->apellido_paterno, $p?->apellido_materno]));
 
             return [
                 'key' => $key, 'rut' => substr($key, 0, -1).'-'.substr($key, -1),
-                'name' => $source['persona']['nombre_completo'] ?? ($p?->nombre_completo ?: $c?->persona_nombre ?: 'Sin nombre local'),
+                'name' => $source['persona']['nombre_completo'] ?? ($personName ?: $c?->persona_nombre ?: 'Sin nombre local'),
                 'center' => $c?->centro_costo_nombre ?: 'Sin centro', 'company' => $c?->empresa_nombre ?: 'Sin empresa',
                 'job' => $c?->cargo_nombre ?: 'Sin cargo', 'vigente' => $vigente, 'reason' => $reason,
-                'desde' => $c?->desde, 'hasta' => $c?->hasta, 'status' => $status,
+                'desde' => $from, 'hasta' => $until, 'status' => $status,
                 'remote_count' => $items->count(), 'remote_ids' => $items->pluck('id')->all(),
-                'last_source_read' => $dates->last(), 'last_sync' => $mapping?->sincronizado_en,
-                'error' => $mapping?->ultimo_error, 'retry' => $mapping?->proximo_intento_en,
+                'last_source_read' => $dates->last(), 'last_sync' => $this->timestampString($mapping?->sincronizado_en),
+                'error' => $mapping?->ultimo_error, 'retry' => $this->timestampString($mapping?->proximo_intento_en),
                 'history' => $history->take(5)->map(fn ($h) => ['desde' => $h->desde, 'hasta' => $h->hasta, 'ended' => $h->finiquitado, 'center' => $h->centro_costo_nombre])->all(),
             ];
         })->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
@@ -108,6 +110,21 @@ class PersonnelReviewService
 
     private function rutKey(?string $value): string
     {
-        return strtoupper(preg_replace('/[^0-9kK]/','',$value ?? ''));
+        return strtoupper(preg_replace('/[^0-9kK]/', '', $value ?? ''));
+    }
+
+    private function dateString(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : ($value ? substr((string) $value, 0, 10) : null);
+    }
+
+    private function timestampString(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i:s') : ($value ?: null);
+    }
+
+    private function displayDate(string $value): string
+    {
+        return substr($value, 8, 2).'/'.substr($value, 5, 2).'/'.substr($value, 0, 4);
     }
 }

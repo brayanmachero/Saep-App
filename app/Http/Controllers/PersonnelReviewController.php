@@ -7,6 +7,7 @@ use App\Models\TalanaContrato;
 use App\Models\TalanaKizeoPersonalItem;
 use App\Models\TalanaPersona;
 use App\Services\PersonnelReviewService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +47,10 @@ class PersonnelReviewController extends Controller
             return response()->streamDownload(function () use ($rows) {
                 $file = fopen('php://output', 'w');
                 fwrite($file, "\xEF\xBB\xBF");
+                $format = fn ($v) => $v ? Carbon::parse($v)->timezone('America/Santiago')->format('d/m/Y H:i') : '';
                 fputcsv($file, ['RUT', 'Nombre', 'Empresa', 'CD', 'Cargo', 'Vigencia', 'Estado Kizeo', 'Motivo', 'Última lectura Talana', 'Última sincronización comprobada', 'Error'], ';');
                 foreach ($rows as $r) {
-                    $values = [$r['rut'], $r['name'], $r['company'], $r['center'], $r['job'], $r['vigente'] ? 'Vigente' : 'No vigente', PersonnelReviewService::STATUSES[$r['status']], $r['reason'], $r['last_source_read']?->timezone('America/Santiago')->format('d/m/Y H:i'), $r['last_sync']?->timezone('America/Santiago')->format('d/m/Y H:i'), $r['error']];
+                    $values = [$r['rut'], $r['name'], $r['company'], $r['center'], $r['job'], $r['vigente'] ? 'Vigente' : 'No vigente', PersonnelReviewService::STATUSES[$r['status']], $r['reason'], $format($r['last_source_read']), $format($r['last_sync']), $r['error']];
                     fputcsv($file, array_map(fn ($v) => preg_match('/^[=+@\-]/', (string) $v) ? "'".$v : $v, $values), ';');
                 }fclose($file);
             }, 'revision-personal-'.now('America/Santiago')->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
@@ -74,6 +76,6 @@ class PersonnelReviewController extends Controller
         RefreshPersonnelReview::dispatch();
 
         return redirect()->route('personnel-review.index', $request->only(['q', 'vigencia', 'estado', 'centro', 'empresa']))
-            ->with('success','Consulta de Kizeo solicitada. Actualiza esta página en unos momentos para ver la nueva fecha de comprobación.');
+            ->with('success', 'Consulta de Kizeo solicitada. Actualiza esta página en unos momentos para ver la nueva fecha de comprobación.');
     }
 }

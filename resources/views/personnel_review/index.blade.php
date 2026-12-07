@@ -10,6 +10,7 @@
 @section('content')
 @php
     $dateLabel=fn($date)=>$date ? \Carbon\Carbon::parse($date)->timezone('America/Santiago')->format('d/m/Y H:i') : 'Sin registro';
+    $shortDate=fn($date)=>$date ? \Carbon\Carbon::parse($date)->format('d/m/Y') : null;
     $listId=config('services.kizeo.personal_cdd_list_id');
     $stale=$snapshot?->fetched_at && \Carbon\Carbon::parse($snapshot->fetched_at)->lt(now()->subHours(2));
 @endphp
@@ -57,12 +58,12 @@
         @forelse($rows as $row)
             <tr><td><strong>{{ $row['name'] }}</strong><small>{{ $row['rut'] }}</small><small>{{ $row['job'] }}</small></td>
             <td>{{ $row['company'] }}<small>{{ $row['center'] }}</small></td>
-            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Vigente':'No vigente' }}</span><small>Desde: {{ $row['desde']?->format('d/m/Y')??'Sin dato' }}<br>Hasta: {{ $row['hasta']?->format('d/m/Y')??'Sin fecha informada' }}</small></td>
+            <td><span class="pr-badge {{ $row['vigente']?'pr-vigente':'' }}">{{ $row['vigente']?'Vigente':'No vigente' }}</span><small>Desde: {{ $shortDate($row['desde'])??'Sin dato' }}<br>Hasta: {{ $shortDate($row['hasta'])??'Sin fecha informada' }}</small></td>
             <td><span class="pr-badge pr-{{ $row['status'] }}">{{ $statuses[$row['status']] }}</span>
                 <details class="pr-detail"><summary>Ver motivo y antecedentes</summary><p>{{ $row['reason'] }}</p><p>Ítems encontrados en Kizeo: {{ $snapshot?->fetched_at ? $row['remote_count'] : 'No comprobado' }}.</p>
                     @if($row['error'])<p>Último error registrado: {{ \Illuminate\Support\Str::limit($row['error'],300) }}</p>@endif
                     @if($row['retry'])<p>Próximo intento desde: {{ $dateLabel($row['retry']) }}</p>@endif
-                    @if($row['history'])<strong>Últimos contratos registrados</strong><ul>@foreach($row['history'] as $h)<li>{{ $h['desde']?->format('d/m/Y')??'Sin inicio' }} al {{ $h['hasta']?->format('d/m/Y')??'Sin vencimiento' }} · {{ $h['ended']?'Finiquitado':'No finiquitado' }} · {{ $h['center'] }}</li>@endforeach</ul>@endif
+                    @if($row['history'])<strong>Últimos contratos registrados</strong><ul>@foreach($row['history'] as $h)<li>{{ $shortDate($h['desde'])??'Sin inicio' }} al {{ $shortDate($h['hasta'])??'Sin vencimiento' }} · {{ $h['ended']?'Finiquitado':'No finiquitado' }} · {{ $h['center'] }}</li>@endforeach</ul>@endif
                 </details>
             </td><td>{{ $dateLabel($row['last_source_read']) }}</td><td>{{ $dateLabel($row['last_sync']) }}</td></tr>
         @empty<tr><td colspan="6"><div class="pr-empty"><i class="bi bi-search"></i><p>No hay personal que coincida con estos filtros.</p></div></td></tr>@endforelse
