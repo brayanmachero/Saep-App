@@ -321,7 +321,7 @@ class KizeoAutomationServiceTest extends TestCase
                 'old_presenter'=>['value'=>'','caption'=>'nombre_relator'],
             ],
         ]);
-        $this->assertSame('legacy',$context['pdr_archive_version']);
+        $this->assertSame('2026-12',$context['pdr_archive_version']);
         $this->assertSame('2026-11-18',$context['fecha_de_actividad_']);
         $this->assertSame('Centro correcto',$context['lugar_de_la_capacitacion']);
         $this->assertSame('Relatora correcta',$context['relator_actividad']);
@@ -335,6 +335,9 @@ class KizeoAutomationServiceTest extends TestCase
 
     private function buildContext(KizeoService $kizeo, array $record): array
     {
+        // Estos casos prueban listas; el archivo vigente también exige fecha
+        // de actividad en registros anteriores al cambio de carpetas.
+        $record['fields']['fecha'] ??= ['value'=>'2026-07-10'];
         return $this->buildContextForForm($kizeo, '1156826', $record);
     }
 

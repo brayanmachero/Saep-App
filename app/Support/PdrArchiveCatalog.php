@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** Archivo documental acordado con PDR. No modifica archivos históricos. */
+/** Archivo vigente PDR: desde 07/12/2026 también recibe recuperaciones históricas. */
 class PdrArchiveCatalog
 {
     public const VERSION = '2026-12';
@@ -40,10 +40,9 @@ class PdrArchiveCatalog
     public static function context(string $form, array $record, callable $value): array
     {
         if (!self::supports($form)) return [];
-        $created = self::date($record['create_time'] ?? '');
-        $version = $created && $created >= self::START ? self::VERSION : 'legacy';
-        $out = ['pdr_archive_version' => $version];
-        if ($version === 'legacy') return $out;
+        // Autorización 07/12: todos los guardados van a las carpetas nuevas,
+        // independientemente de la fecha de creación. No se mueve 0.ANTIGUOS.
+        $out = ['pdr_archive_version' => self::VERSION];
         [$folder, $dateKey, $centerKeys, $parts] = self::forms()[$form];
         $pick = function (array $keys) use ($value): string {
             foreach ($keys as $key) {

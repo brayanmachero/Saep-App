@@ -7,11 +7,13 @@ use PHPUnit\Framework\TestCase;
 
 class PdrArchiveCatalogTest extends TestCase
 {
-    public function test_december_cutover_uses_creation_date_not_event_or_retry_date(): void
+    public function test_historical_and_new_records_use_new_folders_and_the_activity_month(): void
     {
         $fields=['fecha'=>'2026-10-01','cd'=>'CD Norte'];
         $get=fn($key)=>$fields[$key]??'';
-        $this->assertSame(['pdr_archive_version'=>'legacy'], PdrArchiveCatalog::context('1213825',['create_time'=>'2026-11-30 23:59:59'],$get));
+        $old=PdrArchiveCatalog::context('1213825',['create_time'=>'2026-11-30 23:59:59'],$get);
+        $this->assertSame('2026-12',$old['pdr_archive_version']);
+        $this->assertSame('10',$old['pdr_mes']);
         $new=PdrArchiveCatalog::context('1213825',['create_time'=>'2026-12-01 00:00:00'],$get);
         $this->assertSame('2026-12',$new['pdr_archive_version']);
         $this->assertSame('10',$new['pdr_mes']);

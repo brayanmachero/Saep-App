@@ -216,7 +216,13 @@ class KizeoAutomationService
         $archiveLock = null;
         try {
             if (($context['pdr_archive_version'] ?? '') === PdrArchiveCatalog::VERSION) {
-                $archiveLock = Cache::lock('pdr-archive-upload-'.$formId, 180);
+                // Serializar únicamente archivos que pueden compartir destino.
+                // Esto permite recuperar otros PDF del mismo formulario en paralelo.
+                $destination = $this->cleanSharePointPath(
+                    $this->renderTemplate($rule->sharepoint_folder.'/'.$rule->folder_template, $context).'/'.
+                    $this->ensurePdfFilename($this->renderTemplate($rule->filename_template, $context))
+                );
+                $archiveLock = Cache::lock('pdr-archive-upload-'.hash('sha256', $formId.'|'.$destination), 180);
                 if (!$archiveLock->get()) {
                     $archiveLock = null;
                     throw new \RuntimeException('Otro PDF del formulario se está archivando. Reintentar el webhook.');
@@ -377,7 +383,8 @@ class KizeoAutomationService
         $archive = PdrArchiveCatalog::context($formId, $record, function (string $key) use ($fields, $formFields): string {
             $field = $fields[$key] ?? [];
             if (is_array($field) && in_array($field['hidden'] ?? false, [true, 'true', 1, '1'], true)) return '';
-            if (in_array($formFields[$key]['visible_formula_json'] ?? '', [false, 'false'], true)) return '';
+            // Respetar la visibilidad guardada en el registro. La definición
+            // actual puede ocultar campos válidos de versiones antiguas.
             return $this->extractValue($field, $formFields[$key] ?? []);
         });
 

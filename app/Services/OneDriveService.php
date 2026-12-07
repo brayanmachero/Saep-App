@@ -240,6 +240,18 @@ class OneDriveService
      * Subir archivo a un sitio SharePoint específico (distinto al configurado por defecto).
      * La ruta es relativa a la raíz del drive del sitio.
      */
+    public function getFileMetadataForSite(string $site, string $remotePath): ?array
+    {
+        $token = $this->getAccessToken();
+        $siteId = $this->getSiteIdForSite($site);
+        if (!$token || !$siteId) throw new \RuntimeException('SharePoint no está disponible para verificar archivos.');
+        $path = implode('/', array_map('rawurlencode', explode('/', $this->sanitizePath($remotePath))));
+        $response = Http::withToken($token)->timeout(30)->get("https://graph.microsoft.com/v1.0/sites/{$siteId}/drive/root:/{$path}");
+        if ($response->status() === 404) return null;
+        $response->throw();
+        return $response->json();
+    }
+
     public function uploadFileToSite(string $site, string $content, string $remotePath, string $contentType = 'application/pdf'): bool
     {
         $this->lastError = null;
