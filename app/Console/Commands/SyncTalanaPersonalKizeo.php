@@ -38,7 +38,9 @@ class SyncTalanaPersonalKizeo extends Command
             if ($runId) {
                 DB::table('talana_kizeo_sync_runs')->where('id', $runId)->update([
                     'status' => $summary['errors'] === [] ? 'completed' : 'partial', 'finished_at' => now(),
-                    'summary' => json_encode(Arr::except($summary, ['orphans']), JSON_UNESCAPED_UNICODE),
+                    'summary' => json_encode(Arr::except($summary, ['orphans']) + [
+                        'scope'=>$this->option('rut') ? 'rut' : 'all','rut'=>$this->option('rut') ?: null,
+                    ], JSON_UNESCAPED_UNICODE),
                 ]);
             }
         } catch (\Throwable $e) {
