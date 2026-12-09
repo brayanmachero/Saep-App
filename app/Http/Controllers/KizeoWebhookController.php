@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ArchivePdrKizeoRecord;
 use App\Mail\VehiculoDevolucionMail;
 use App\Mail\VehiculoEntregaMail;
 use App\Models\Configuracion;
@@ -13,6 +14,7 @@ use App\Services\KizeoService;
 use App\Services\EntregaBodegaSyncService;
 use App\Services\OneDriveService;
 use App\Services\ReservaVehiculoKizeoService;
+use App\Support\PdrArchiveCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -116,6 +118,19 @@ class KizeoWebhookController extends Controller
                     $payload,
                     $request->ip(),
                 );
+            }
+
+            if (PdrArchiveCatalog::supports((string) $formId)) {
+                $event = strtolower((string) $eventType);
+                if (str_contains($event, 'delete') || str_contains($event, 'remove') || str_contains($event, 'cancel')) {
+                    return response()->json(['status' => 'ignored', 'message' => 'La eliminación no genera un PDF de archivo.'], 200);
+                }
+                ArchivePdrKizeoRecord::dispatch((string) $formId, (string) $dataId, $request->ip());
+
+                return response()->json([
+                    'status' => 'queued',
+                    'message' => 'Guardado PDR recibido en cola persistente; se comprobará al procesar.',
+                ], 200);
             }
 
             $automationResult = $this->automations->process((string) $formId, (string) $dataId, $payload, $request->ip());
