@@ -35,11 +35,11 @@ class KizeoAutomationMonitor
         return $q;
     }
 
-    private function priorErrors($query): void
+    private function withRecoveryEvidence($query): void
     {
         $query->whereExists(fn ($q) => $q->selectRaw('1')->from('kizeo_automation_runs as older')
             ->whereColumn('older.form_id', 'kizeo_automation_runs.form_id')->whereColumn('older.data_id', 'kizeo_automation_runs.data_id')
-            ->where('older.status', 'error')->whereColumn('older.id', '<', 'kizeo_automation_runs.id'));
+            ->where(fn ($q) => $q->where('older.status', 'error')->orWhere('older.context->trigger_source', 'recovery'))->whereColumn('older.id', '<=', 'kizeo_automation_runs.id'));
     }
 
     public function formOptions()
@@ -80,14 +80,14 @@ class KizeoAutomationMonitor
         $categoryTotals = (clone $query)->get(['form_id'])->groupBy(fn ($r) => Display::category($r->form_id, $forms->get($r->form_id)['name'] ?? ''))->map->count();
         $recovered = clone $query;
         $recovered->where('status', 'success');
-        $this->priorErrors($recovered);
+        $this->withRecoveryEvidence($recovered);
         $stats = ['records' => (clone $query)->count(), 'saved' => (clone $query)->where('status', 'success')->count(), 'errors' => (clone $query)->where('status', 'error')->count(), 'recovered' => $recovered->count(), 'rules' => $allRules->count(), 'current_rules' => $allRules->where('display_type', 'current')->count()];
         $stats['outside_scope'] = (clone $query)->where('status', 'error')->whereIn('form_id', array_keys(PdrArchiveCatalog::forms()))->where('context->source_created_at', '<', '2026-11-01')->count();
         $stats['errors'] -= $stats['outside_scope'];
         $status = $f['status'] ?? '';
         if ($status === 'recovered') {
             $query->where('status', 'success');
-            $this->priorErrors($query);
+            $this->withRecoveryEvidence($query);
         } elseif ($status === 'outside_scope') {
             $query->where('status', 'error')->whereIn('form_id', array_keys(PdrArchiveCatalog::forms()))->where('context->source_created_at', '<', '2026-11-01');
         } elseif (in_array($status, ['success', 'error', 'processing'])) {
@@ -102,7 +102,7 @@ class KizeoAutomationMonitor
         $history = KizeoAutomationRun::whereIn('data_id', $records->pluck('data_id'))->orderByDesc('id')->get()->groupBy(fn ($r) => $r->form_id.':'.$r->data_id);
         foreach ($records as $r) {
             $r->attempt_history = $history->get($r->form_id.':'.$r->data_id, collect());
-            $r->display_status = $r->status === 'success' && $r->attempt_history->contains('status', 'error') ? 'recovered' : ($r->status === 'processing' && $r->created_at->lt(now()->subMinutes(15)) ? 'stalled' : $r->status);
+            $r->display_status = $r->status === 'success' && $r->attempt_history->contains(fn ($a) => $a->status === 'error' || ($a->context['trigger_source'] ?? '') === 'recovery') ? 'recovered' : ($r->status === 'processing' && $r->created_at->lt(now()->subMinutes(15)) ? 'stalled' : $r->status);
             $r->display_center = $r->context['pdr_cd'] ?? Display::center($r->sharepoint_path);
             if ($r->status === 'error' && Display::beforeRecoveryScope($r)) {
                 $r->display_status = 'outside_scope';

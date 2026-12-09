@@ -57,11 +57,16 @@ class KizeoArchiveVerificationService
                     $error = $e->getMessage();
                 }
                 $priorError = KizeoAutomationRun::where('form_id', $form)->where('data_id', $row['id'])->where('status', 'error')->exists();
+                $previous = DB::table('kizeo_archive_check_items')->where('check_id', '<', $id)->where('form_id', $form)->where('data_id', $row['id'])->whereNotNull('metadata->incident_note')->latest('id')->value('metadata');
+                $metadata = ['prior_error' => $priorError, 'answer_time' => $row['answer_time'] ?? null];
+                if ($previous) {
+                    $metadata['incident_note'] = json_decode($previous, true)['incident_note'];
+                }
                 DB::table('kizeo_archive_check_items')->updateOrInsert(['check_id' => $id, 'form_id' => (string) $form, 'data_id' => (string) $row['id']], [
                     'category' => Display::category((string) $form), 'form_name' => $config[0], 'center' => Display::center($path),
                     'source_created_at' => $row['create_time'] ?? null, 'activity_date' => preg_match('/^\d{4}-\d{2}-\d{2}/', basename($path ?? ''), $m) ? $m[0] : null,
                     'status' => $status, 'sharepoint_path' => $path, 'file_item_id' => $file['id'] ?? null, 'size' => $file['size'] ?? null, 'web_url' => $file['webUrl'] ?? null,
-                    'error' => $error, 'metadata' => json_encode(['prior_error' => $priorError, 'answer_time' => $row['answer_time'] ?? null]), 'checked_at' => now(),
+                    'error' => $error, 'metadata' => json_encode($metadata), 'checked_at' => now(),
                 ]);
             }
         }

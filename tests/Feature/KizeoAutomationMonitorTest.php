@@ -11,6 +11,7 @@ use App\Models\KizeoAutomationRule as Rule;
 use App\Models\KizeoAutomationRun as Run;
 use App\Models\User;
 use App\Services\KizeoArchiveVerificationService;
+use App\Services\KizeoAutomationService;
 use App\Services\KizeoService;
 use App\Services\OneDriveService;
 use Carbon\Carbon;
@@ -131,24 +132,27 @@ class KizeoAutomationMonitorTest extends TestCase
 
     public function test_pre_november_errors_remain_visible_as_history_and_cannot_be_retried(): void
     {
-        $this->owner();Bus::fake();$rule=$this->rule(['form_id'=>'1121217']);
-        $run=$this->makeRun($rule,'1001','error','2026-12-07 10:00:00',['context'=>['source_created_at'=>'2026-07-09 23:50:56']]);
-        $this->get('/kizeo-automations?view=records&status=outside_scope')->assertOk()->assertViewHas('stats',fn($s)=>$s['errors']===0&&$s['outside_scope']===1)->assertSee('Anterior al alcance')->assertDontSee('> Reintentar',false);
-        $this->get('/kizeo-automations?view=records&status=error')->assertOk()->assertViewHas('records',fn($p)=>$p->total()===0);
-        $this->post('/kizeo-automations/runs/'.$run->id.'/retry')->assertRedirect()->assertSessionHas('warning');Bus::assertNothingDispatched();
+        $this->owner();
+        Bus::fake();
+        $rule = $this->rule(['form_id' => '1121217']);
+        $run = $this->makeRun($rule, '1001', 'error', '2026-12-07 10:00:00', ['context' => ['source_created_at' => '2026-07-09 23:50:56']]);
+        $this->get('/kizeo-automations?view=records&status=outside_scope')->assertOk()->assertViewHas('stats', fn ($s) => $s['errors'] === 0 && $s['outside_scope'] === 1)->assertSee('Anterior al alcance')->assertDontSee('> Reintentar', false);
+        $this->get('/kizeo-automations?view=records&status=error')->assertOk()->assertViewHas('records', fn ($p) => $p->total() === 0);
+        $this->post('/kizeo-automations/runs/'.$run->id.'/retry')->assertRedirect()->assertSessionHas('warning');
+        Bus::assertNothingDispatched();
     }
 
     public function test_manual_recovery_checks_source_creation_before_any_upload(): void
     {
-        $api=Mockery::mock(KizeoService::class);
-        $api->shouldReceive('getRecord')->once()->with('973788','1001')->andReturn(['create_time'=>'2026-10-31 23:59:59']);
-        $api->shouldReceive('getRecord')->once()->with('973788','1002')->andReturn(['create_time'=>'2026-11-01 00:00:00']);
-        $this->app->instance(KizeoService::class,$api);
-        $automation=Mockery::mock(\App\Services\KizeoAutomationService::class);
-        $automation->shouldReceive('process')->once()->with('973788','1002',['queued_archive'=>true,'manual_archive'=>true],null)->andReturn(['succeeded'=>1,'failed'=>0]);
-        (new ArchivePdrKizeoRecord('973788','1001',null,true))->handle($automation);
-        (new ArchivePdrKizeoRecord('973788','1002',null,true))->handle($automation);
-        $this->assertDatabaseHas('webhook_logs',['data_id'=>'1001','tipo'=>'pdr_archive_out_of_scope','estado'=>'ignored']);
+        $api = Mockery::mock(KizeoService::class);
+        $api->shouldReceive('getRecord')->once()->with('973788', '1001')->andReturn(['create_time' => '2026-10-31 23:59:59']);
+        $api->shouldReceive('getRecord')->once()->with('973788', '1002')->andReturn(['create_time' => '2026-11-01 00:00:00']);
+        $this->app->instance(KizeoService::class, $api);
+        $automation = Mockery::mock(KizeoAutomationService::class);
+        $automation->shouldReceive('process')->once()->with('973788', '1002', ['queued_archive' => true, 'manual_archive' => true], null)->andReturn(['succeeded' => 1, 'failed' => 0]);
+        (new ArchivePdrKizeoRecord('973788', '1001', null, true))->handle($automation);
+        (new ArchivePdrKizeoRecord('973788', '1002', null, true))->handle($automation);
+        $this->assertDatabaseHas('webhook_logs', ['data_id' => '1001', 'tipo' => 'pdr_archive_out_of_scope', 'estado' => 'ignored']);
     }
 
     private function check(): int
@@ -158,6 +162,8 @@ class KizeoAutomationMonitorTest extends TestCase
 
     public function test_live_verification_includes_late_completions_and_never_calls_an_api_failure_a_missing_pdf(): void
     {
+        $previous = $this->check();
+        DB::table('kizeo_archive_check_items')->insert(['check_id' => $previous, 'form_id' => '973788', 'data_id' => '1001', 'category' => 'pdr', 'form_name' => 'Visita', 'status' => 'verified', 'metadata' => json_encode(['incident_note' => 'Incidencia comprobada y recuperada'])]);
         $id = $this->check();
         DB::table('kizeo_archive_checks')->where('id', $id)->update(['status' => 'queued']);
         $r = $this->rule(['form_id' => '973788']);
@@ -177,7 +183,18 @@ class KizeoAutomationMonitorTest extends TestCase
         $this->assertSame(1, $check->missing);
         $this->assertSame(1, $check->unverified);
         $this->assertSame('partial', $check->status);
-        $this->assertDatabaseHas('kizeo_archive_check_items',['data_id' => '1001', 'status' => 'unverified']);
-        $this->assertDatabaseMissing('kizeo_archive_check_items',['data_id' => '1003']);
+        $this->assertDatabaseHas('kizeo_archive_check_items', ['data_id' => '1001', 'status' => 'unverified']);
+        $this->assertDatabaseMissing('kizeo_archive_check_items', ['data_id' => '1003']);
+        $metadata = DB::table('kizeo_archive_check_items')->where('check_id', $id)->where('data_id', '1001')->value('metadata');
+        $this->assertSame('Incidencia comprobada y recuperada', json_decode($metadata, true)['incident_note']);
+    }
+
+    public function test_documented_recoveries_without_a_failed_run_still_show_as_recovered(): void
+    {
+        $this->owner();
+        $rule = $this->rule(['form_id' => '973788']);
+        $this->makeRun($rule, '1001', 'success', '2026-12-09 08:00:00', ['context' => ['trigger_source' => 'recovery']]);
+        $this->makeRun($rule, '1001', 'success', '2026-12-09 09:00:00');
+        $this->get('/kizeo-automations?view=records&status=recovered')->assertOk()->assertViewHas('stats',fn ($s) => $s['recovered'] === 1)->assertSee('Recuperado');
     }
 }
