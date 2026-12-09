@@ -79,7 +79,7 @@ class KizeoAutomationController extends Controller
     {
         $data = $request->validate(['form_id' => 'required|regex:/^\d+$/', 'data_id' => 'required|regex:/^\d+$/']);
         abort_unless(PdrArchiveCatalog::supports($data['form_id']), 422, 'Formulario fuera del catálogo de archivo PDR.');
-        ArchivePdrKizeoRecord::dispatch($data['form_id'], $data['data_id'], $request->ip());
+        ArchivePdrKizeoRecord::dispatch($data['form_id'], $data['data_id'], $request->ip(), true);
 
         return back()->with('success', 'Guardado solicitado en cola. Al terminar, comprueba el archivo para actualizar su verificación.');
     }
@@ -166,7 +166,10 @@ class KizeoAutomationController extends Controller
     public function retryRun(KizeoAutomationRun $run, KizeoAutomationService $automationService, Request $request)
     {
         if (PdrArchiveCatalog::supports($run->form_id)) {
-            ArchivePdrKizeoRecord::dispatch($run->form_id, $run->data_id, $request->ip());
+            if (KizeoAutomationDisplay::beforeRecoveryScope($run)) {
+                return back()->with('warning', 'Este registro fue creado antes de noviembre. Se conserva como antecedente; queda fuera de la recuperación autorizada.');
+            }
+            ArchivePdrKizeoRecord::dispatch($run->form_id, $run->data_id, $request->ip(), true);
 
             return back()->with('success', 'Reintento en cola hacia la carpeta vigente. Se conserva el historial de intentos anteriores.');
         }

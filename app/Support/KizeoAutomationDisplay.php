@@ -6,7 +6,14 @@ class KizeoAutomationDisplay
 {
     public const CATEGORIES = ['pdr' => 'PDR', 'sop' => 'SOP', 'cphs' => 'CPHS', 'epp' => 'Entrega EPP', 'vehiculos' => 'Vehículos', 'otros' => 'Otros'];
 
-    public const STATUSES = ['success' => 'Guardado correcto', 'recovered' => 'Recuperado', 'error' => 'Con error', 'processing' => 'En proceso', 'stalled' => 'Sin cierre registrado', 'queued' => 'En cola', 'retry' => 'Reintento programado', 'failed' => 'Reintentos agotados', 'verified' => 'PDF confirmado', 'missing' => 'Falta PDF', 'unverified' => 'Sin comprobar'];
+    public const STATUSES = ['success' => 'Guardado correcto', 'recovered' => 'Recuperado', 'error' => 'Con error', 'outside_scope' => 'Anterior al alcance', 'processing' => 'En proceso', 'stalled' => 'Sin cierre registrado', 'queued' => 'En cola', 'retry' => 'Reintento programado', 'failed' => 'Reintentos agotados', 'verified' => 'PDF confirmado', 'missing' => 'Falta PDF', 'unverified' => 'Sin comprobar'];
+
+    public static function beforeRecoveryScope($run): bool
+    {
+        $date = $run->context['source_created_at'] ?? null;
+
+        return PdrArchiveCatalog::supports($run->form_id) && $date && substr($date, 0, 10) < '2026-11-01';
+    }
 
     public static function category(string $form, string $name = ''): string
     {

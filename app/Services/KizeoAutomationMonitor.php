@@ -82,12 +82,19 @@ class KizeoAutomationMonitor
         $recovered->where('status', 'success');
         $this->priorErrors($recovered);
         $stats = ['records' => (clone $query)->count(), 'saved' => (clone $query)->where('status', 'success')->count(), 'errors' => (clone $query)->where('status', 'error')->count(), 'recovered' => $recovered->count(), 'rules' => $allRules->count(), 'current_rules' => $allRules->where('display_type', 'current')->count()];
+        $stats['outside_scope'] = (clone $query)->where('status', 'error')->whereIn('form_id', array_keys(PdrArchiveCatalog::forms()))->where('context->source_created_at', '<', '2026-11-01')->count();
+        $stats['errors'] -= $stats['outside_scope'];
         $status = $f['status'] ?? '';
         if ($status === 'recovered') {
             $query->where('status', 'success');
             $this->priorErrors($query);
+        } elseif ($status === 'outside_scope') {
+            $query->where('status', 'error')->whereIn('form_id', array_keys(PdrArchiveCatalog::forms()))->where('context->source_created_at', '<', '2026-11-01');
         } elseif (in_array($status, ['success', 'error', 'processing'])) {
             $query->where('status', $status);
+            if ($status === 'error') {
+                $query->where(fn ($q) => $q->whereNull('context->source_created_at')->orWhere('context->source_created_at', '>=', '2026-11-01')->orWhereNotIn('form_id', array_keys(PdrArchiveCatalog::forms())));
+            }
         } elseif ($status === 'stalled') {
             $query->where('status', 'processing')->where('created_at', '<', now()->subMinutes(15));
         }
@@ -97,6 +104,9 @@ class KizeoAutomationMonitor
             $r->attempt_history = $history->get($r->form_id.':'.$r->data_id, collect());
             $r->display_status = $r->status === 'success' && $r->attempt_history->contains('status', 'error') ? 'recovered' : ($r->status === 'processing' && $r->created_at->lt(now()->subMinutes(15)) ? 'stalled' : $r->status);
             $r->display_center = $r->context['pdr_cd'] ?? Display::center($r->sharepoint_path);
+            if ($r->status === 'error' && Display::beforeRecoveryScope($r)) {
+                $r->display_status = 'outside_scope';
+            }
         }
         $queue = $this->queueRows($forms);
         $stats['queued'] = $queue->whereNotIn('status', ['failed', 'recovered'])->count();
@@ -144,7 +154,7 @@ class KizeoAutomationMonitor
                 if ($table === 'failed_jobs' && KizeoAutomationRun::where('form_id', $form)->where('data_id', $data)->where('status', 'success')->where('processed_at', '>=', $created)->exists()) {
                     $status = 'recovered';
                 }
-                $out->push(['form_id' => $form, 'data_id' => $data, 'name' => $forms->get($form)['name'] ?? $form, 'category' => $forms->get($form)['category'] ?? 'otros', 'status' => $status, 'created_at' => $created, 'attempts' => $j->attempts ?? null, 'available_at' => $table === 'jobs' ? date('Y-m-d H:i:s',$j->available_at) : null, 'error' => $table === 'failed_jobs' ? mb_substr(strtok($j->exception,"\n"),0,500) : null]);
+                $out->push(['form_id' => $form, 'data_id' => $data, 'name' => $forms->get($form)['name'] ?? $form, 'category' => $forms->get($form)['category'] ?? 'otros', 'status' => $status, 'created_at' => $created, 'attempts' => $j->attempts ?? null, 'available_at' => $table === 'jobs' ? date('Y-m-d H:i:s', $j->available_at) : null, 'error' => $table === 'failed_jobs' ? mb_substr(strtok($j->exception, "\n"), 0, 500) : null]);
             }
         }
 

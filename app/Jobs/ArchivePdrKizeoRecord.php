@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\WebhookLog;
 use App\Services\KizeoAutomationService;
+use App\Services\KizeoService;
 use App\Support\PdrArchiveCatalog;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,8 +20,11 @@ class ArchivePdrKizeoRecord implements ShouldBeUnique, ShouldQueue
 
     public $uniqueFor = 7200;
 
-    public function __construct(public string $formId, public string $dataId, public ?string $ip = null)
+    public bool $manualRecovery = false;
+
+    public function __construct(public string $formId, public string $dataId, public ?string $ip = null, bool $manualRecovery = false)
     {
+        $this->manualRecovery = $manualRecovery;
         // Cola persistente existente: su reserva dura 900 s, más que este trabajo.
         $this->onConnection('dashboard_sync')->onQueue('dashboard-sync');
     }
@@ -41,8 +45,23 @@ class ArchivePdrKizeoRecord implements ShouldBeUnique, ShouldQueue
             throw new \RuntimeException('Formulario fuera del catálogo de archivo PDR.');
         }
         try {
+            if ($this->manualRecovery) {
+                $record = app(KizeoService::class)->getRecord($this->formId, $this->dataId);
+                if (empty($record['create_time'])) {
+                    throw new \RuntimeException('No se pudo comprobar la fecha de creación para la recuperación.');
+                }
+                if (substr($record['create_time'], 0, 10) < '2026-11-01') {
+                    WebhookLog::logIgnored(['origen' => 'kizeo', 'form_id' => $this->formId, 'data_id' => $this->dataId, 'tipo' => 'pdr_archive_out_of_scope', 'resumen' => 'Registro anterior a noviembre; no se recupera en carpetas nuevas.']);
+
+                    return;
+                }
+            }
             // El servicio consulta siempre el registro completo actual de Kizeo.
-            $result = $automation->process($this->formId, $this->dataId, ['queued_archive' => true], $this->ip);
+            $payload = ['queued_archive' => true];
+            if ($this->manualRecovery) {
+                $payload['manual_archive'] = true;
+            }
+            $result = $automation->process($this->formId, $this->dataId, $payload, $this->ip);
             if (($result['failed'] ?? 0) > 0 || ($result['succeeded'] ?? 0) < 1) {
                 throw new \RuntimeException(implode('; ', $result['errors'] ?? []) ?: 'Ninguna regla confirmó el guardado del PDF.');
             }

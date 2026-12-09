@@ -60,7 +60,7 @@ class KizeoAutomationService
 
         $record = $this->resolveRecord($formId, $dataId, $payload);
         $context = $this->buildContext($formId, $dataId, $payload, $record);
-        $context['trigger_source']=!empty($payload['queued_archive'])?'automatic_queue':(!empty($payload['recovery_batch'])?'recovery':'webhook');
+        $context['trigger_source']=!empty($payload['manual_archive'])?'manual_queue':(!empty($payload['queued_archive'])?'automatic_queue':(!empty($payload['recovery_batch'])?'recovery':'webhook'));
         if(!empty($payload['recovery_batch']))$context['recovery_batch']=mb_substr((string)$payload['recovery_batch'],0,80);
         $result = [
             'has_rules' => true,

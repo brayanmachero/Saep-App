@@ -13,7 +13,7 @@
     $date=fn($v)=>$v?\Carbon\Carbon::parse($v)->timezone('America/Santiago')->format('d/m/Y H:i'):'Sin registro';
     $nav=fn($v,$extra=[])=>route('kizeo-automations.index',array_merge(\Illuminate\Support\Arr::only($filters,['q','form_id','category','from','to']),['view'=>$v],$extra));
     $labels=['overview'=>'Resumen','records'=>'Guardados','rules'=>'Reglas','queue'=>'Cola','checks'=>'Comprobaciones'];
-    $statusOptions=match($view){'rules'=>['active'=>'Activas','paused'=>'Pausadas'],'queue'=>array_intersect_key(Display::STATUSES,array_flip(['queued','processing','retry','failed','recovered'])),'checks'=>array_intersect_key(Display::STATUSES,array_flip(['verified','missing','unverified'])),default=>array_intersect_key(Display::STATUSES,array_flip(['success','error','recovered','processing','stalled']))};
+    $statusOptions=match($view){'rules'=>['active'=>'Activas','paused'=>'Pausadas'],'queue'=>array_intersect_key(Display::STATUSES,array_flip(['queued','processing','retry','failed','recovered'])),'checks'=>array_intersect_key(Display::STATUSES,array_flip(['verified','missing','unverified'])),default=>array_intersect_key(Display::STATUSES,array_flip(['success','error','recovered','processing','stalled','outside_scope']))};
     $latestCheck=$checks->first();
     $hasActiveCheck=$latestCheck&&in_array($latestCheck->status,['queued','running']);
 @endphp
@@ -50,6 +50,9 @@
         </div>
         @if(in_array($view,['overview','records']))<p class="ka-note">El período filtra la última actividad de guardado de cada registro. Cada formulario + ID se cuenta una vez; los intentos anteriores se conservan en su detalle. Las horas se muestran en Chile.</p>@endif
     </form>
+    @if(in_array($view,['overview','records'])&&$stats['outside_scope']>0)
+        <div class="ka-card ka-alert"><p class="ka-note">{{ $stats['outside_scope'] }} intento(s) con error corresponde(n) a registros anteriores a noviembre. Se conservan como antecedentes y quedan fuera de los errores actuales y de la recuperación. <a href="{{ $nav('records',['status'=>'outside_scope']) }}">Ver antecedentes</a></p></div>
+    @endif
     @if($hasActiveCheck)
         <div class="ka-card ka-alert"><strong class="ka-title"><i class="bi bi-arrow-repeat"></i> Comprobación #{{ $latestCheck->id }} {{ $latestCheck->status==='queued'?'en cola':'en curso' }}</strong><p class="ka-note">Se consulta Kizeo y SharePoint en segundo plano. La pantalla se actualizará mientras no estés editando filtros. Hasta terminar, la última revisión completa permanece disponible.</p></div>
     @endif
