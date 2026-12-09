@@ -701,6 +701,8 @@ Route::middleware('auth')->group(function () {
           Route::put('gestion-vehiculos/{vehiculo}', [GestionVehiculosController::class, 'update'])
               ->middleware('modulo:gestion_vehiculos,puede_editar')
               ->name('gestion-vehiculos.update');
+          Route::post('gestion-vehiculos/reservas/{reserva}/cierre-sin-inspeccion', [GestionVehiculosController::class, 'cerrarSinInspeccion'])
+              ->middleware('modulo:gestion_vehiculos,puede_editar')->name('gestion-vehiculos.reservas.cierre-sin-inspeccion');
           Route::patch('gestion-vehiculos/reservas/{reserva}', [GestionVehiculosController::class, 'actualizarReserva'])
               ->middleware('modulo:gestion_vehiculos,puede_editar')
               ->name('gestion-vehiculos.reservas.update');

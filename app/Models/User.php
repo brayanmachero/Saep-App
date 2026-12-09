@@ -101,6 +101,12 @@ class User extends Authenticatable
     /**
      * Verificar si el usuario es SuperAdmin.
      */
+    public function puedeCerrarVehiculoSinInspeccion(): bool
+    {
+        return $this->tieneAcceso('gestion_vehiculos', 'puede_editar')
+            && ($this->esSuperAdmin() || $this->rol?->codigo === 'BODEGA_JEFATURA');
+    }
+
     public function esSuperAdmin(): bool
     {
         return $this->rol?->codigo === 'SUPER_ADMIN';

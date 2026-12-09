@@ -331,10 +331,42 @@ class ReservaVehiculoService
         return $reserva;
     }
 
+    public function cerrarSinInspeccion(ReservaVehiculo $reserva, array $data, User $operador): ReservaVehiculo
+    {
+        abort_unless($operador->puedeCerrarVehiculoSinInspeccion(), 403);
+        $changed = DB::transaction(function () use ($reserva, $data, $operador) {
+            $locked = ReservaVehiculo::lockForUpdate()->findOrFail($reserva->id);
+            if ($locked->cierre_sin_inspeccion) return false;
+            if (!in_array($locked->estado, ['CONFIRMADA', 'EN_USO', 'VENCIDA'], true)
+                || $locked->devuelta_at || $locked->actasSaep()->where('tipo', 'devolucion')->where('estado', 'FIRMADA')->exists()) {
+                throw ValidationException::withMessages(['cierre' => 'Esta reserva ya está cerrada o no admite una devolución sin inspección.']);
+            }
+            $fecha = Carbon::parse($data['fecha_devolucion']);
+            $minimum = $locked->entregada_at ?: $locked->inicio;
+            if ($fecha->lessThan($minimum) || $fecha->greaterThan(now())) {
+                throw ValidationException::withMessages(['fecha_devolucion' => 'La devolución debe ser posterior al inicio o entrega y no puede estar en el futuro.']);
+            }
+            $audit = ['fecha_devolucion' => $fecha->toDateTimeString(), 'motivo' => trim($data['motivo']),
+                'registrado_at' => now()->toIso8601String(), 'usuario_id' => $operador->id,
+                'nombre' => $operador->nombre_completo ?: $operador->name, 'email' => $operador->email,
+                'estado_anterior' => $locked->estado];
+            $locked->update(['estado' => 'DEVUELTA', 'devuelta_at' => $fecha, 'cierre_sin_inspeccion' => $audit]);
+            $this->registrarEvento($locked, 'DEVOLUCION_SIN_INSPECCION',
+                'Devolución confirmada por Bodega sin inspección de respaldo.', [], $operador, $audit);
+            return true;
+        });
+        $reserva = $reserva->fresh('vehiculo');
+        if ($changed) {
+            try { $this->sincronizarCalendario($reserva, 'Cierre sin inspección actualizado en calendario.'); }
+            catch (\Throwable $e) { report($e); }
+        }
+        return $reserva;
+    }
+
     public function actualizarEstado(ReservaVehiculo $reserva, string $estado, User $operador): ReservaVehiculo
     {
-        $cierreAnterior = $estado === 'DEVUELTA' && in_array($reserva->estado, ['EN_USO', 'VENCIDA'], true) && !$reserva->actasSaep()->exists();
-        if (config('vehiculos_actas.enabled') && in_array($estado, ['EN_USO', 'DEVUELTA'], true) && !$cierreAnterior) {
+        if ($reserva->cierre_sin_inspeccion) throw ValidationException::withMessages(['estado' => 'La reserva tiene un cierre sin inspección registrado. Se conserva su historial.']);
+        if (config('vehiculos_actas.enabled') && in_array($estado, ['EN_USO', 'DEVUELTA'], true)) {
             throw ValidationException::withMessages(['estado' => 'Registra y firma el acta de entrega o devolución en SAEP para cambiar este estado.']);
         }
         if ($reserva->actasSaep()->exists()) {

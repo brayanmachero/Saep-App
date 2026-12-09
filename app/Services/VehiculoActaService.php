@@ -181,7 +181,8 @@ class VehiculoActaService
     public function reabrir(VehiculoActa $acta, User $user): void
     {
         DB::transaction(function () use ($acta, $user) {
-            ReservaVehiculo::lockForUpdate()->findOrFail($acta->reserva_vehiculo_id);
+            $reserva = ReservaVehiculo::lockForUpdate()->findOrFail($acta->reserva_vehiculo_id);
+            if ($reserva->cierre_sin_inspeccion) $this->error('La reserva fue cerrada sin inspección. El acta se conserva como antecedente.');
             $acta = VehiculoActa::lockForUpdate()->findOrFail($acta->id);
             if ($acta->estado !== 'PENDIENTE_FIRMA') $this->error('Solo puede reabrirse un acta que aún no ha firmado el conductor.');
             $this->evento($acta, $user, 'ACTA_SAEP_REABIERTA', 'Se invalidó la preparación y la firma del encargado antes de corregir el acta.');

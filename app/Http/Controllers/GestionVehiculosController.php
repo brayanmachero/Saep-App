@@ -187,6 +187,24 @@ class GestionVehiculosController extends Controller
         return redirect()->route('gestion-vehiculos.index')->with('success', 'Datos del vehiculo actualizados.');
     }
 
+    public function cerrarSinInspeccion(Request $request, ReservaVehiculo $reserva)
+    {
+        abort_unless($request->user()->puedeCerrarVehiculoSinInspeccion(), 403);
+        $data = $request->validate([
+            'fecha_devolucion' => ['required', 'date', 'before_or_equal:now'],
+            'motivo' => ['required', 'string', 'min:10', 'max:2000'],
+            'confirmacion' => ['accepted'],
+        ], [
+            'fecha_devolucion.required' => 'Indica la fecha y hora real de devolución.',
+            'fecha_devolucion.before_or_equal' => 'La devolución no puede estar en el futuro.',
+            'motivo.required' => 'Explica por qué no se realizó la inspección.',
+            'motivo.min' => 'Describe el motivo con al menos 10 caracteres.',
+            'confirmacion.accepted' => 'Confirma que el vehículo fue recibido y que falta la inspección.',
+        ]);
+        $this->reservas->cerrarSinInspeccion($reserva, $data, $request->user());
+        return back()->with('success', 'Devolución registrada sin inspección de respaldo. Se conservó la reserva y su historial.');
+    }
+
     public function actualizarReserva(Request $request, ReservaVehiculo $reserva)
     {
         $data = $request->validate([
@@ -268,6 +286,7 @@ class GestionVehiculosController extends Controller
 
     public function eliminarReserva(Request $request, ReservaVehiculo $reserva)
     {
+        if ($reserva->cierre_sin_inspeccion) return back()->with('error', 'La reserva tiene un cierre sin inspección registrado y debe conservarse.');
         if ($reserva->actasSaep()->exists()) {
             return back()->with('error', 'La reserva tiene una inspección o un acta SAEP. Se conserva para mantener su trazabilidad.');
         }

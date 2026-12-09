@@ -35,6 +35,7 @@ class ReservaVehiculo extends Model
     protected $table = 'reservas_vehiculos';
 
     protected $casts = [
+        'cierre_sin_inspeccion' => 'array',
         'inicio' => 'datetime',
         'termino' => 'datetime',
         'cancelada_at' => 'datetime',

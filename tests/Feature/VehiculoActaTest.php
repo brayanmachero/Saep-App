@@ -112,6 +112,57 @@ class VehiculoActaTest extends TestCase
         $this->assertSame(1,$this->reserva->eventos()->where('accion','ACTA_SAEP_FIRMADA')->count());
     }
 
+    public function test_only_chief_can_close_without_inspection_and_audit_is_idempotent(): void
+    {
+        $url = route('gestion-vehiculos.reservas.cierre-sin-inspeccion', $this->reserva);
+        $data = ['fecha_devolucion'=>now()->subMinute()->format('Y-m-d H:i'), 'motivo'=>'Vehículo recibido sin inspección por contingencia.', 'confirmacion'=>'1'];
+        $this->post($url, $data)->assertForbidden();
+        $this->operator->update(['rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
+        $this->actingAs($this->operator->fresh());
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $closed = $this->reserva->fresh();
+        $this->assertSame('DEVUELTA', $closed->estado);
+        $this->assertSame($data['fecha_devolucion'], $closed->devuelta_at->format('Y-m-d H:i'));
+        $this->assertSame($this->operator->id, $closed->cierre_sin_inspeccion['usuario_id']);
+        $this->assertSame($data['motivo'], $closed->cierre_sin_inspeccion['motivo']);
+        $this->assertSame(0, $closed->actasSaep()->count());
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $this->assertSame(1, $closed->eventos()->where('accion','DEVOLUCION_SIN_INSPECCION')->count());
+        $this->get(route('gestion-vehiculos.index'))->assertOk()->assertSee('Sin inspección de respaldo');
+    }
+
+    public function test_exception_requires_reason_confirmation_and_valid_return_time(): void
+    {
+        $this->operator->update(['rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
+        $this->actingAs($this->operator->fresh());
+        $url = route('gestion-vehiculos.reservas.cierre-sin-inspeccion', $this->reserva);
+        $this->post($url, [])->assertSessionHasErrors(['fecha_devolucion','motivo','confirmacion']);
+        $data = ['motivo'=>'No se realizó inspección por contingencia.', 'confirmacion'=>'1'];
+        foreach ([now()->subDay(), now()->addDay()] as $time) {
+            $this->post($url, $data + ['fecha_devolucion'=>$time->format('Y-m-d H:i')])->assertSessionHasErrors('fecha_devolucion');
+        }
+        foreach (['CANCELADA','DEVUELTA'] as $state) {
+            $this->reserva->update(['estado'=>$state]);
+            $this->post($url, $data + ['fecha_devolucion'=>now()->subMinute()->format('Y-m-d H:i')])->assertSessionHasErrors('cierre');
+        }
+        $this->assertNull($this->reserva->fresh()->cierre_sin_inspeccion);
+    }
+
+    public function test_closure_preserves_pending_acta_and_blocks_later_signature(): void
+    {
+        $acta = $this->prepare();
+        $this->operator->update(['rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
+        $this->actingAs($this->operator->fresh());
+        $this->post(route('gestion-vehiculos.reservas.cierre-sin-inspeccion', $this->reserva), [
+            'fecha_devolucion'=>now()->format('Y-m-d H:i'), 'motivo'=>'Retorno sin inspección de respaldo por contingencia.', 'confirmacion'=>'1',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('PENDIENTE_FIRMA', $acta->fresh()->estado);
+        $this->assertNull($acta->fresh()->firmada_at);
+        $this->sign($acta)->assertSessionHasErrors('acta');
+        $this->post(route('vehiculos-actas.reabrir', $acta))->assertSessionHasErrors('acta');
+        $this->assertSame('DEVUELTA', $this->reserva->fresh()->estado);
+    }
+
     private function signature(): string
     {
         $im = imagecreatetruecolor(500, 150); imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
@@ -146,12 +197,12 @@ class VehiculoActaTest extends TestCase
         Mail::assertSent(VehiculoActaMail::class, fn ($mail) => $mail->hasTo($this->reserva->solicitante_email) && !$mail->hasTo('otro@example.test'));
     }
 
-    public function test_legacy_in_use_reservation_can_close_without_fabricating_a_signed_acta(): void
+    public function test_legacy_return_cannot_bypass_explicit_closure_flow(): void
     {
         $this->reserva->update(['estado' => 'EN_USO', 'entregada_at' => now()->subHour()]);
         config(['services.vehicle_reservations.calendar.enabled' => false]);
-        $this->patch(route('gestion-vehiculos.reservas.update', $this->reserva), ['estado' => 'DEVUELTA'])->assertSessionHasNoErrors();
-        $this->assertSame('DEVUELTA', $this->reserva->fresh()->estado);
+        $this->patch(route('gestion-vehiculos.reservas.update', $this->reserva), ['estado' => 'DEVUELTA'])->assertSessionHasErrors('estado');
+        $this->assertSame('EN_USO', $this->reserva->fresh()->estado);
         $this->assertSame(0, VehiculoActa::count());
     }
 
