@@ -2,11 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ArchivePdrKizeoRecord;
+use App\Jobs\VerifyKizeoArchives;
 use App\Models\KizeoAutomationRule;
 use App\Models\KizeoAutomationRun;
+use App\Services\KizeoAutomationMonitor;
 use App\Services\KizeoAutomationService;
 use App\Services\KizeoService;
+use App\Services\OneDriveService;
+use App\Support\KizeoAutomationDisplay;
+use App\Support\PdrArchiveCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class KizeoAutomationController extends Controller
 {
@@ -22,31 +30,69 @@ class KizeoAutomationController extends Controller
         'in' => 'Está en lista',
     ];
 
-    public function index()
+    public function index(Request $request, KizeoAutomationMonitor $monitor)
     {
+        $filters = $request->validate([
+            'view' => 'nullable|in:overview,records,rules,queue,checks', 'q' => 'nullable|string|max:160',
+            'form_id' => 'nullable|string|max:80', 'category' => 'nullable|in:'.implode(',', array_keys(KizeoAutomationDisplay::CATEGORIES)),
+            'status' => 'nullable|in:'.implode(',', array_merge(array_keys(KizeoAutomationDisplay::STATUSES), ['active', 'paused'])),
+            'type' => 'nullable|in:current,historical,other', 'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+            'check_id' => 'nullable|integer|min:1', 'records_page' => 'nullable|integer|min:1', 'checks_page' => 'nullable|integer|min:1',
+        ]);
+        $filters['view'] = $filters['view'] ?? 'overview';
+        if (! $request->has('from')) {
+            $filters['from'] = now('America/Santiago')->subDays(6)->toDateString();
+        }
+        if (! $request->has('to')) {
+            $filters['to'] = now('America/Santiago')->toDateString();
+        }
         $legacyAutomations = $this->legacyAutomations();
 
-        $rules = KizeoAutomationRule::withCount('runs')
-            ->with('latestRun')
-            ->orderBy('form_id')
-            ->orderBy('priority')
-            ->paginate(20, ['*'], 'rules_page')
-            ->withQueryString();
+        return response()->view('kizeo_automations.index', $monitor->dashboard($filters) + compact('filters', 'legacyAutomations'))->header('Cache-Control', 'private, no-store');
+    }
 
-        $recentRuns = KizeoAutomationRun::with('rule')
-            ->latest()
-            ->paginate(20, ['*'], 'runs_page')
-            ->withQueryString();
+    public function startCheck(Request $request)
+    {
+        $lock = Cache::lock('kizeo-archive-check-request', 20);
+        if (! $lock->get()) {
+            return back()->with('warning', 'Ya se está recibiendo una comprobación.');
+        }
+        try {
+            if (DB::table('kizeo_archive_checks')->whereIn('status', ['queued', 'running'])->exists()) {
+                return redirect()->route('kizeo-automations.index', ['view' => 'checks'])->with('warning', 'Hay una comprobación en curso. Puedes seguir su avance aquí.');
+            }
+            $id = DB::table('kizeo_archive_checks')->insertGetId(['requested_by' => $request->user()->id, 'from_date' => now('America/Santiago')->subDays(6)->toDateString(), 'to_date' => now('America/Santiago')->toDateString(), 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+            try {
+                VerifyKizeoArchives::dispatch($id);
+            } catch (\Throwable$e) {
+                DB::table('kizeo_archive_checks')->where('id', $id)->update(['status' => 'failed', 'error' => 'No se pudo iniciar la comprobación.', 'finished_at' => now(), 'updated_at' => now()]);
+                throw $e;
+            }
+        } finally {
+            $lock->release();
+        }
 
-        $stats = [
-            'rules' => KizeoAutomationRule::count(),
-            'active' => KizeoAutomationRule::where('enabled', true)->count(),
-            'legacy_active' => collect($legacyAutomations)->where('active', true)->count(),
-            'runs_today' => KizeoAutomationRun::whereDate('created_at', today())->count(),
-            'errors_today' => KizeoAutomationRun::whereDate('created_at', today())->where('status', 'error')->count(),
-        ];
+        return redirect()->route('kizeo-automations.index', ['view' => 'checks'])->with('success', 'Comprobación de los últimos siete días en cola. Consulta Kizeo y la existencia real de los PDF; no modifica SharePoint.');
+    }
 
-        return view('kizeo_automations.index', compact('rules', 'recentRuns', 'stats', 'legacyAutomations'));
+    public function retryRecord(Request $request)
+    {
+        $data = $request->validate(['form_id' => 'required|regex:/^\d+$/', 'data_id' => 'required|regex:/^\d+$/']);
+        abort_unless(PdrArchiveCatalog::supports($data['form_id']), 422, 'Formulario fuera del catálogo de archivo PDR.');
+        ArchivePdrKizeoRecord::dispatch($data['form_id'], $data['data_id'], $request->ip());
+
+        return back()->with('success', 'Guardado solicitado en cola. Al terminar, comprueba el archivo para actualizar su verificación.');
+    }
+
+    public function openRun(KizeoAutomationRun $run, OneDriveService $drive)
+    {
+        abort_unless($run->status === 'success' && $run->sharepoint_path, 404);
+        $url = $drive->getItemWebUrlForSite($run->rule?->sharepoint_site ?: config('services.microsoft_graph.sharepoint_site', 'PDR'), $run->sharepoint_path);
+        if (! $url) {
+            return back()->with('error', 'SharePoint no confirmó el archivo. Revisa su comprobación antes de reintentar.');
+        }
+
+        return redirect()->away($url);
     }
 
     public function create(KizeoService $kizeo)
@@ -112,24 +158,29 @@ class KizeoAutomationController extends Controller
 
     public function toggle(KizeoAutomationRule $kizeoAutomation)
     {
-        $kizeoAutomation->update(['enabled' => !$kizeoAutomation->enabled]);
+        $kizeoAutomation->update(['enabled' => ! $kizeoAutomation->enabled]);
 
         return back()->with('success', 'Estado de automatización actualizado.');
     }
 
     public function retryRun(KizeoAutomationRun $run, KizeoAutomationService $automationService, Request $request)
     {
+        if (PdrArchiveCatalog::supports($run->form_id)) {
+            ArchivePdrKizeoRecord::dispatch($run->form_id, $run->data_id, $request->ip());
+
+            return back()->with('success', 'Reintento en cola hacia la carpeta vigente. Se conserva el historial de intentos anteriores.');
+        }
         try {
             $result = $automationService->retryRun($run, $request->ip());
         } catch (\Throwable $e) {
-            return back()->with('error', 'No se pudo reintentar la ejecución: ' . $e->getMessage());
+            return back()->with('error', 'No se pudo reintentar la ejecución: '.$e->getMessage());
         }
 
-        if (!$result['success']) {
-            return back()->with('error', 'Reintento ejecutado con error: ' . ($result['error'] ?? 'sin detalle'));
+        if (! $result['success']) {
+            return back()->with('error', 'Reintento ejecutado con error: '.($result['error'] ?? 'sin detalle'));
         }
 
-        return back()->with('success', 'Reintento completado. Archivo: ' . ($result['filename'] ?? 'PDF generado'));
+        return back()->with('success', 'Reintento completado. Archivo: '.($result['filename'] ?? 'PDF generado'));
     }
 
     public function lookupForm(Request $request, KizeoService $kizeo)
@@ -139,10 +190,10 @@ class KizeoAutomationController extends Controller
         ]);
 
         try {
-            $response = $kizeo->rawGet('forms/' . $data['form_id'], 20);
+            $response = $kizeo->rawGet('forms/'.$data['form_id'], 20);
             $form = $response['form'] ?? [];
 
-            if (!$form) {
+            if (! $form) {
                 return response()->json(['message' => 'Formulario no encontrado en Kizeo.'], 404);
             }
 
@@ -232,8 +283,8 @@ class KizeoAutomationController extends Controller
                     'caption' => (string) ($field['caption'] ?? $key),
                     'type' => (string) ($field['type'] ?? ''),
                     'required' => (bool) ($field['required'] ?? false),
-                    'token' => '{' . $key . '}',
-                    'kizeo_tag' => '##' . $key . '##',
+                    'token' => '{'.$key.'}',
+                    'kizeo_tag' => '##'.$key.'##',
                 ];
             })
             ->reject(fn ($field) => in_array($field['type'], ['section', 'separator', 'fixed_text'], true))
@@ -252,7 +303,7 @@ class KizeoAutomationController extends Controller
                 'is_pdf_default' => (bool) ($export['json']['is_pdf_default'] ?? false),
                 'deleted' => (bool) ($export['deleted'] ?? false),
             ])
-            ->filter(fn ($export) => $export['id'] !== '' && !$export['deleted'])
+            ->filter(fn ($export) => $export['id'] !== '' && ! $export['deleted'])
             ->values()
             ->all();
     }
@@ -272,43 +323,43 @@ class KizeoAutomationController extends Controller
             [
                 'name' => 'Charla SST',
                 'form_id' => config('services.kizeo.charla_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.charla_sharepoint_folder', 'Charlas SST'),
+                'destination' => $site.' / '.config('services.kizeo.charla_sharepoint_folder', 'Charlas SST'),
                 'source' => 'KIZEO_CHARLA_FORM_ID',
             ],
             [
                 'name' => 'Observación de Conducta',
                 'form_id' => config('services.kizeo.observacion_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.observacion_sharepoint_folder', 'Observaciones Conducta'),
+                'destination' => $site.' / '.config('services.kizeo.observacion_sharepoint_folder', 'Observaciones Conducta'),
                 'source' => 'KIZEO_OBSERVACION_FORM_ID',
             ],
             [
                 'name' => 'Inspección SST',
                 'form_id' => config('services.kizeo.inspeccion_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.inspeccion_sharepoint_folder', 'Inspecciones SST'),
+                'destination' => $site.' / '.config('services.kizeo.inspeccion_sharepoint_folder', 'Inspecciones SST'),
                 'source' => 'KIZEO_INSPECCION_FORM_ID',
             ],
             [
                 'name' => 'Visita Terreno',
                 'form_id' => config('services.kizeo.visita_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.visita_sharepoint_folder', 'Visitas Terreno'),
+                'destination' => $site.' / '.config('services.kizeo.visita_sharepoint_folder', 'Visitas Terreno'),
                 'source' => 'KIZEO_VISITA_FORM_ID',
             ],
             [
                 'name' => 'Accidente SST',
                 'form_id' => config('services.kizeo.accidente_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.accidente_sharepoint_folder', 'Accidentes SST'),
+                'destination' => $site.' / '.config('services.kizeo.accidente_sharepoint_folder', 'Accidentes SST'),
                 'source' => 'KIZEO_ACCIDENTE_FORM_ID',
             ],
             [
                 'name' => 'Declaración de Incidente',
                 'form_id' => config('services.kizeo.declaracion_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.declaracion_sharepoint_folder', 'Declaraciones SST'),
+                'destination' => $site.' / '.config('services.kizeo.declaracion_sharepoint_folder', 'Declaraciones SST'),
                 'source' => 'KIZEO_DECLARACION_FORM_ID',
             ],
             [
                 'name' => 'Reunión CPHS',
                 'form_id' => config('services.kizeo.cphs_form_id'),
-                'destination' => $site . ' / ' . config('services.kizeo.cphs_sharepoint_folder', 'Reuniones CPHS'),
+                'destination' => $site.' / '.config('services.kizeo.cphs_sharepoint_folder', 'Reuniones CPHS'),
                 'source' => 'KIZEO_CPHS_FORM_ID',
             ],
         ])->map(function (array $automation) {

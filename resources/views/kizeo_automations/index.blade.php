@@ -1,276 +1,123 @@
 @extends('layouts.app')
 @section('title', 'Autom. Kizeo')
-
+@push('styles')
+<style>
+.ka{display:grid;gap:16px;min-width:0;max-width:1900px;margin:auto}.ka>*{min-width:0}.ka-hero{background:linear-gradient(115deg,#172e4c,#214d63);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:25px;border-radius:15px}.ka-eyebrow{font-size:.65rem;letter-spacing:.14em;color:#80e6ee;text-transform:uppercase;font-weight:700}.ka-hero h2{font-size:1.35rem;margin:8px 0}.ka-hero p{font-size:.82rem;color:#d9e8f3;margin:0;max-width:650px}.ka-actions{display:flex;gap:8px;flex-wrap:wrap}.ka-actions a,.ka-actions button{font:inherit;font-size:.78rem;border:1px solid #adc7d7;border-radius:8px;padding:9px 13px;background:#fff;color:#193b57;cursor:pointer;text-decoration:none}.ka-actions .ka-secondary{background:#ffffff17;color:#fff}.ka-card{background:var(--card-bg,#fff);border:1px solid var(--surface-border,#e1e6ed);border-radius:13px;padding:18px;min-width:0}.ka-note{font-size:.75rem;color:var(--text-muted,#64748b);line-height:1.55;margin:6px 0 0}.ka-title{font-size:.9rem;font-weight:700;margin:0}.ka-tabs{display:flex;gap:5px;overflow:auto;padding:6px}.ka-tabs a{padding:10px 17px;border-radius:8px;font-size:.8rem;color:var(--text-muted,#64748b);text-decoration:none;white-space:nowrap}.ka-tabs a[aria-current=page]{background:#193959;color:#fff;font-weight:600}.ka-tab-count{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#8da8ca25;font-size:.68rem}.ka-filters{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:12px}.ka-filters label{display:grid;gap:6px;font-size:.73rem;color:var(--text-muted,#64748b);min-width:0}.ka-filters input,.ka-filters select{font:inherit;font-size:.78rem;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--surface-border,#dce2ea);border-radius:7px;color:var(--text-primary,#172033);background:var(--card-bg,#fff)}.ka-filter-footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:13px}.ka-button{border:1px solid #244967;background:#1a3a58;color:#fff;border-radius:7px;padding:8px 13px;font:inherit;font-size:.76rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}.ka-button.light{background:transparent;color:var(--text-primary,#1c3b55);border-color:var(--surface-border,#dce2ea)}.ka-link{font-size:.75rem;color:var(--text-muted,#64748b);text-decoration:none}.ka-link:hover{text-decoration:underline}.ka-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.ka-kpi{padding:17px;border-top:3px solid var(--accent,#3b82f6);display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.ka-kpi-icon{background:var(--tint,#edf3ff);color:var(--accent,#3b82f6);height:37px;width:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:10px}.ka-kpi strong{display:block;font-size:1.5rem;line-height:1.15}.ka-kpi span{font-size:.7rem;color:var(--text-muted,#64748b)}.ka-kpi small{font-size:.62rem;color:var(--text-muted,#64748b);display:block;margin-top:3px}.ka-two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.ka-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.ka-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.ka-category{padding:13px;border:1px solid var(--surface-border,#e2e7ef);border-radius:10px;text-decoration:none;color:inherit}.ka-category strong{font-size:1.4rem;display:block;margin:7px 0}.ka-category span{font-size:.73rem;font-weight:600}.ka-progress{height:6px;background:#94a3b822;border-radius:5px;overflow:hidden;margin-top:8px}.ka-progress i{height:100%;display:block;background:#2998a0;border-radius:5px}.ka-status{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 8px;font-size:.67rem;font-weight:600;white-space:nowrap;background:#94a3b81f;color:var(--text-muted,#64748b)}.ka-status.success,.ka-status.verified{background:#20b56d1c;color:#108746}.ka-status.error,.ka-status.failed,.ka-status.missing{background:#ef444418;color:#c83434}.ka-status.recovered{background:#8b5cf61c;color:#7950d0}.ka-status.processing,.ka-status.queued{background:#3b82f61b;color:#2563b8}.ka-status.retry,.ka-status.stalled,.ka-status.unverified{background:#f59e0b1a;color:#ad6600}.ka-table-wrap{overflow:auto}.ka-table{width:100%;border-collapse:collapse;font-size:.76rem;min-width:950px}.ka-table th{text-align:left;font-size:.65rem;color:var(--text-muted,#64748b);text-transform:uppercase;letter-spacing:.03em;padding:12px 10px;border-bottom:1px solid var(--surface-border,#e1e6ed)}.ka-table td{padding:13px 10px;vertical-align:top;border-bottom:1px solid var(--surface-border,#e8ecf2)}.ka-table tr:last-child td{border-bottom:0}.ka-table small{display:block;font-size:.68rem;color:var(--text-muted,#64748b);margin-top:4px;line-height:1.45}.ka-table .ka-file{max-width:380px;overflow-wrap:anywhere}.ka-table .ka-id{font-variant-numeric:tabular-nums;font-size:.73rem}.ka-table details{margin-top:7px}.ka-table summary{font-size:.7rem;color:var(--text-muted,#64748b);cursor:pointer}.ka-table code{font-size:.68rem;white-space:normal;overflow-wrap:anywhere}.ka-history{max-width:550px;min-width:220px;font-size:.71rem;border-left:2px solid #afc4d8;padding-left:10px;margin-top:10px}.ka-history p{margin:7px 0;overflow-wrap:anywhere}.ka-row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ka-empty{padding:34px;text-align:center;color:var(--text-muted,#64748b);font-size:.8rem}.ka-empty i{display:block;font-size:1.6rem;margin-bottom:10px;color:#7b98ad}.ka-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:.74rem;color:var(--text-muted,#64748b)}.ka-pager a{padding:6px 10px;border:1px solid var(--surface-border,#dce2ea);border-radius:6px;color:inherit;text-decoration:none}.ka-alert{border-left:3px solid #27a4b0}.ka-alert.warning{border-left-color:#ed8d26}.ka-check-summary{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:17px 0}.ka-check-number strong{font-size:1.6rem;display:block}.ka-check-number span{font-size:.72rem;color:var(--text-muted,#64748b)}.ka-rule-group+.ka-rule-group{margin-top:25px}.ka-rule-heading{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ka-rule-heading h4{font-size:.83rem;margin:0}.ka-rule-toggle{border:1px solid var(--surface-border,#dce2ea);background:transparent;color:var(--text-primary,#193b57);padding:5px 9px;font-size:.69rem;border-radius:6px;cursor:pointer}.ka-filter-footer .ka-periods{display:flex;gap:10px;margin-left:auto}.ka-warning-text{color:#ae6504}.ka-banner-number{font-size:2rem;font-weight:700;color:#138649;margin:14px 0 5px}.ka-danger-button{color:#c83434!important}.ka-form-label{max-width:230px}.ka-timeline{border-top:1px solid var(--surface-border,#e1e6ed);margin-top:16px;padding-top:12px}.ka-mini-stats{display:flex;gap:20px;margin-top:15px}.ka-mini-stats strong{display:block;font-size:1.2rem}.ka-mini-stats span{font-size:.72rem;color:var(--text-muted,#64748b)}
+@media(max-width:1300px){.ka-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ka-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:850px){.ka-two{grid-template-columns:1fr}.ka-hero{align-items:flex-start}.ka-tabs a{padding:9px 12px}.ka-hero h2{font-size:1.15rem}}@media(max-width:560px){.ka-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ka-kpi{padding:13px;gap:8px}.ka-kpi-icon{width:29px;height:29px;flex-basis:29px}.ka-kpi strong{font-size:1.25rem}.ka-filters{grid-template-columns:1fr}.ka-categories{grid-template-columns:repeat(2,minmax(0,1fr))}.ka-filter-footer .ka-periods{margin-left:0}.ka-hero,.ka-card{padding:16px}.ka-section-head{align-items:flex-start;flex-wrap:wrap}}
+</style>
+@endpush
 @section('content')
-<div class="page-container">
-    <div class="page-header">
-        <div>
-            <h2 class="page-heading">Automatizaciones Kizeo</h2>
-            <p class="page-subheading">Reglas de guardado automático en SharePoint</p>
-        </div>
-        <a href="{{ route('kizeo-automations.create') }}" class="btn-premium">
-            <i class="bi bi-plus-circle"></i> Nueva regla
-        </a>
+@php
+    use App\Support\KizeoAutomationDisplay as Display;
+    $view=$filters['view'];
+    $date=fn($v)=>$v?\Carbon\Carbon::parse($v)->timezone('America/Santiago')->format('d/m/Y H:i'):'Sin registro';
+    $nav=fn($v,$extra=[])=>route('kizeo-automations.index',array_merge(\Illuminate\Support\Arr::only($filters,['q','form_id','category','from','to']),['view'=>$v],$extra));
+    $labels=['overview'=>'Resumen','records'=>'Guardados','rules'=>'Reglas','queue'=>'Cola','checks'=>'Comprobaciones'];
+    $statusOptions=match($view){'rules'=>['active'=>'Activas','paused'=>'Pausadas'],'queue'=>array_intersect_key(Display::STATUSES,array_flip(['queued','processing','retry','failed','recovered'])),'checks'=>array_intersect_key(Display::STATUSES,array_flip(['verified','missing','unverified'])),default=>array_intersect_key(Display::STATUSES,array_flip(['success','error','recovered','processing','stalled']))};
+    $latestCheck=$checks->first();
+    $hasActiveCheck=$latestCheck&&in_array($latestCheck->status,['queued','running']);
+@endphp
+<div class="page-container ka" data-monitor-poll="{{ $hasActiveCheck||$stats['queued']>0?'yes':'no' }}">
+    <div class="ka-hero">
+        <div><span class="ka-eyebrow">Integraciones · Kizeo / SharePoint</span><h2>Centro de automatizaciones</h2><p>Ubica cada registro, revisa sus intentos y comprueba que el PDF esté en la carpeta correcta.</p></div>
+        <div class="ka-actions"><form method="POST" action="{{ route('kizeo-automations.checks.store') }}">@csrf<button type="submit"><i class="bi bi-shield-check"></i> Comprobar últimos 7 días</button></form><a class="ka-secondary" href="{{ route('kizeo-automations.create') }}"><i class="bi bi-plus-circle"></i> Nueva regla</a></div>
     </div>
-
     @include('partials._alerts')
-
-    <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);">
-        <div class="glass-card stat-item">
-            <div class="stat-icon primary"><i class="bi bi-diagram-3-fill"></i></div>
-            <div class="stat-info"><h3>{{ $stats['rules'] }}</h3><p>Configurables</p></div>
+    <nav class="ka-card ka-tabs" aria-label="Vistas de automatizaciones">
+        @foreach($labels as $key=>$label)
+            <a href="{{ $nav($key) }}" @if($view===$key) aria-current="page" @endif>{{ $label }}@if($key==='queue'&&$stats['queued']+$stats['failed']>0)<span class="ka-tab-count">{{ $stats['queued']+$stats['failed'] }}</span>@endif</a>
+        @endforeach
+    </nav>
+    <form method="GET" action="{{ route('kizeo-automations.index') }}" class="ka-card" id="automation-filters">
+        <input type="hidden" name="view" value="{{ $view }}">
+        <div class="ka-filters">
+            <label>Buscar<input type="search" name="q" value="{{ $filters['q']??'' }}" placeholder="ID de registro, nombre, centro, archivo o carpeta" maxlength="160"></label>
+            <label>Categoría<select name="category"><option value="">Todas las categorías</option>@foreach(Display::CATEGORIES as $key=>$label)<option value="{{ $key }}" @selected(($filters['category']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
+            <label>Formulario<select name="form_id"><option value="">Todos los formularios</option>@foreach($forms as $id=>$form)<option value="{{ $id }}" @selected((string)($filters['form_id']??'')===(string)$id)>{{ $form['name'] }} · {{ $id }}</option>@endforeach</select></label>
+            <label>Estado<select name="status"><option value="">Todos los estados</option>@foreach($statusOptions as $key=>$label)<option value="{{ $key }}" @selected(($filters['status']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
+            @if(in_array($view,['overview','records']))
+                <label>Actividad de guardado desde<input type="date" name="from" value="{{ $filters['from']??'' }}"></label><label>Hasta<input type="date" name="to" value="{{ $filters['to']??'' }}"></label>
+            @endif
+            @if($view==='rules')
+                <label>Tipo de regla<select name="type"><option value="">Todos los tipos</option><option value="current" @selected(($filters['type']??'')==='current')>Archivo vigente PDR / SOP</option><option value="historical" @selected(($filters['type']??'')==='historical')>Reglas anteriores</option><option value="other" @selected(($filters['type']??'')==='other')>Otras automatizaciones</option></select></label>
+            @endif
+            @if($view==='checks')
+                <label>Revisión<select name="check_id">@forelse($checks as $check)<option value="{{ $check->id }}" @selected($selectedCheck?->id===$check->id)>#{{ $check->id }} · {{ $date($check->created_at) }} · {{ ['queued'=>'En cola','running'=>'En curso','completed'=>'Completa','partial'=>'Incompleta','failed'=>'Interrumpida'][$check->status]??$check->status }}</option>@empty<option>Sin revisiones todavía</option>@endforelse</select></label>
+            @endif
         </div>
-        <div class="glass-card stat-item">
-            <div class="stat-icon success"><i class="bi bi-toggle-on"></i></div>
-            <div class="stat-info"><h3>{{ $stats['active'] }}</h3><p>Config. activas</p></div>
+        <div class="ka-filter-footer"><button class="ka-button" type="submit"><i class="bi bi-funnel-fill"></i> Aplicar filtros</button><a class="ka-link" href="{{ route('kizeo-automations.index',['view'=>$view]) }}">Limpiar filtros</a>
+            @if(in_array($view,['overview','records']))<div class="ka-periods"><a class="ka-link" href="{{ $nav($view,['from'=>now('America/Santiago')->toDateString(),'to'=>now('America/Santiago')->toDateString()]) }}">Hoy</a><a class="ka-link" href="{{ $nav($view,['from'=>now('America/Santiago')->subDays(6)->toDateString(),'to'=>now('America/Santiago')->toDateString()]) }}">Últimos 7 días</a><a class="ka-link" href="{{ $nav($view,['from'=>'','to'=>'']) }}">Todo el historial</a></div>@endif
         </div>
-        <div class="glass-card stat-item">
-            <div class="stat-icon" style="background:rgba(14,165,233,0.15);color:#0284c7;"><i class="bi bi-code-square"></i></div>
-            <div class="stat-info"><h3>{{ $stats['legacy_active'] }}</h3><p>Legacy activas</p></div>
+        @if(in_array($view,['overview','records']))<p class="ka-note">El período filtra la última actividad de guardado de cada registro. Cada formulario + ID se cuenta una vez; los intentos anteriores se conservan en su detalle. Las horas se muestran en Chile.</p>@endif
+    </form>
+    @if($hasActiveCheck)
+        <div class="ka-card ka-alert"><strong class="ka-title"><i class="bi bi-arrow-repeat"></i> Comprobación #{{ $latestCheck->id }} {{ $latestCheck->status==='queued'?'en cola':'en curso' }}</strong><p class="ka-note">Se consulta Kizeo y SharePoint en segundo plano. La pantalla se actualizará mientras no estés editando filtros. Hasta terminar, la última revisión completa permanece disponible.</p></div>
+    @endif
+    @if(in_array($view,['overview','records']))
+        <div class="ka-kpis">
+            @foreach([['saved','Guardados','success','bi-file-earmark-check','#16a05a','#16a05a17'],['errors','Con error actual','error','bi-exclamation-triangle','#e6514d','#e6514d17'],['recovered','Recuperados','recovered','bi-arrow-counterclockwise','#8855da','#8855da17']] as [$key,$label,$state,$icon,$color,$tint])
+                <a class="ka-card ka-kpi" style="--accent:{{ $color }};--tint:{{ $tint }}" href="{{ $nav('records',['status'=>$state]) }}"><div class="ka-kpi-icon"><i class="bi {{ $icon }}"></i></div><div><strong>{{ number_format($stats[$key],0,',','.') }}</strong><span>{{ $label }}</span><small>Período y filtros</small></div></a>
+            @endforeach
+            <a class="ka-card ka-kpi" href="{{ $nav('queue') }}"><div class="ka-kpi-icon"><i class="bi bi-hourglass-split"></i></div><div><strong>{{ $stats['queued'] }}</strong><span>En cola / proceso</span><small>Ahora · todos los formularios</small></div></a>
+            <a class="ka-card ka-kpi" style="--accent:#13979c;--tint:#13979c17" href="{{ $nav('checks') }}"><div class="ka-kpi-icon"><i class="bi bi-shield-check"></i></div><div><strong>{{ $selectedCheck?->verified??'—' }}</strong><span>PDF confirmados</span><small>Última comprobación disponible</small></div></a>
+            <a class="ka-card ka-kpi" style="--accent:#f28b20;--tint:#f28b2017" href="{{ $nav('checks',['status'=>'missing']) }}"><div class="ka-kpi-icon"><i class="bi bi-file-earmark-x"></i></div><div><strong>{{ $selectedCheck?->missing??'—' }}</strong><span>Faltantes detectados</span><small>Última comprobación disponible</small></div></a>
         </div>
-        <div class="glass-card stat-item">
-            <div class="stat-icon" style="background:rgba(99,102,241,0.15);color:#6366f1;"><i class="bi bi-calendar-check"></i></div>
-            <div class="stat-info"><h3>{{ $stats['runs_today'] }}</h3><p>Ejecuciones hoy</p></div>
+    @endif
+    @if($view==='overview')
+        <div class="ka-two">
+            <section class="ka-card"><h3 class="ka-title">Guardados por categoría</h3><p class="ka-note">{{ $stats['records'] }} registros con actividad en la selección. Los recuperados están incluidos en guardados.</p><div class="ka-categories">
+                @foreach(Display::CATEGORIES as $key=>$label)<a class="ka-category" href="{{ $nav('records',['category'=>$key]) }}"><span>{{ $label }}</span><strong>{{ $categoryTotals[$key]??0 }}</strong><div class="ka-progress"><i style="width:{{ $stats['records']?round(($categoryTotals[$key]??0)/$stats['records']*100):0 }}%"></i></div></a>@endforeach
+            </div></section>
+            <section class="ka-card"><div class="ka-section-head"><h3 class="ka-title">Existencia real en SharePoint</h3><a class="ka-link" href="{{ $nav('checks') }}">Ver comprobación →</a></div>
+                @if($selectedCheck)
+                    <span class="ka-status {{ $selectedCheck->status==='completed'?'verified':'unverified' }}">{{ $selectedCheck->status==='completed'?'Comprobación completa':'Comprobación incompleta' }}</span><div class="ka-banner-number">{{ $selectedCheck->verified }} / {{ $selectedCheck->total }}</div><p class="ka-note">PDF confirmados · revisión del {{ $date($selectedCheck->finished_at) }}.</p><p class="ka-note">Alcance: {{ \Carbon\Carbon::parse($selectedCheck->from_date)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($selectedCheck->to_date)->format('d/m/Y') }}. Incluye asignaciones anteriores respondidas en el período, creadas desde noviembre.</p><div class="ka-mini-stats"><div><strong>{{ $selectedCheck->missing }}</strong><span>Faltantes</span></div><div><strong>{{ $selectedCheck->unverified }}</strong><span>Sin comprobar</span></div><div><strong>{{ $stats['failed'] }}</strong><span>Reintentos agotados</span></div></div>
+                @else<div class="ka-empty"><i class="bi bi-shield-exclamation"></i>Aún no hay una comprobación completa. Solicita la primera revisión con el botón superior.</div>@endif
+                <div class="ka-timeline"><p class="ka-note"><strong>Guardado correcto</strong> indica que SharePoint aceptó la subida. <strong>PDF confirmado</strong> requiere una consulta posterior del archivo. Un error recuperado conserva sus intentos anteriores.</p></div>
+            </section>
         </div>
-        <div class="glass-card stat-item">
-            <div class="stat-icon danger"><i class="bi bi-exclamation-triangle-fill"></i></div>
-            <div class="stat-info"><h3>{{ $stats['errors_today'] }}</h3><p>Errores hoy</p></div>
-        </div>
-    </div>
-
-    <div class="glass-card" style="margin-bottom:1.25rem;">
-        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--surface-border);">
-            <strong>Reglas configurables</strong>
-            <div style="font-size:.78rem;color:var(--text-muted);margin-top:.15rem;">Estas son las nuevas reglas creadas desde la plataforma.</div>
-        </div>
-        <div style="overflow-x:auto">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Regla</th>
-                        <th>Formulario</th>
-                        <th>Destino</th>
-                        <th>Estado</th>
-                        <th>Última ejecución</th>
-                        <th style="width:150px;">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($rules as $rule)
-                        @php $lastRun = $rule->latestRun; @endphp
-                        <tr>
-                            <td>
-                                <strong>{{ $rule->name }}</strong>
-                                <div style="font-size:.75rem;color:var(--text-muted)">Prioridad {{ $rule->priority }}</div>
-                            </td>
-                            <td>
-                                <code>{{ $rule->form_id }}</code>
-                                <div style="font-size:.75rem;color:var(--text-muted)">{{ $rule->form_name ?: 'Sin nombre' }}</div>
-                            </td>
-                            <td style="max-width:280px;">
-                                <div style="font-size:.82rem">{{ $rule->sharepoint_site ?: 'Sitio por defecto' }}</div>
-                                <code style="font-size:.72rem;white-space:normal;">{{ trim(($rule->sharepoint_folder ? $rule->sharepoint_folder.'/' : '').$rule->folder_template, '/') }}</code>
-                            </td>
-                            <td>
-                                @if($rule->enabled)
-                                    <span class="badge badge-success"><i class="bi bi-check-circle"></i> Activa</span>
-                                @else
-                                    <span class="badge badge-secondary"><i class="bi bi-pause-circle"></i> Pausada</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($lastRun)
-                                    <span class="badge {{ $lastRun->status === 'success' ? 'badge-success' : ($lastRun->status === 'error' ? 'badge-danger' : 'badge-secondary') }}">
-                                        {{ strtoupper($lastRun->status) }}
-                                    </span>
-                                    <div style="font-size:.75rem;color:var(--text-muted)">{{ $lastRun->created_at->format('d/m/Y H:i') }}</div>
-                                @else
-                                    <span style="color:var(--text-muted)">Sin ejecuciones</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div style="display:flex;gap:.35rem;align-items:center;">
-                                    <a href="{{ route('kizeo-automations.edit', $rule) }}" class="icon-btn" title="Editar">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                    <form method="POST" action="{{ route('kizeo-automations.toggle', $rule) }}">
-                                        @csrf @method('PATCH')
-                                        <button class="icon-btn" title="{{ $rule->enabled ? 'Pausar' : 'Activar' }}">
-                                            <i class="bi {{ $rule->enabled ? 'bi-pause-fill' : 'bi-play-fill' }}"></i>
-                                        </button>
-                                    </form>
-                                    @if($lastRun)
-                                        <form method="POST" action="{{ route('kizeo-automations.runs.retry', $lastRun) }}" onsubmit="return confirm('¿Reintentar el guardado de la última ejecución de esta regla?')">
-                                            @csrf
-                                            <button class="icon-btn" title="Reintentar última ejecución">
-                                                <i class="bi bi-arrow-clockwise"></i>
-                                            </button>
-                                        </form>
-                                    @endif
-                                    <form method="POST" action="{{ route('kizeo-automations.destroy', $rule) }}" onsubmit="return confirm('¿Eliminar esta regla?')">
-                                        @csrf @method('DELETE')
-                                        <button class="icon-btn" title="Eliminar">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">
-                                No hay reglas configuradas.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($rules->hasPages())
-            <div style="padding:16px;display:flex;justify-content:center;">
-                {{ $rules->links() }}
-            </div>
-        @endif
-    </div>
-
-    <div class="glass-card" style="margin-bottom:1.25rem;">
-        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--surface-border);">
-            <strong>Historial de ejecuciones configurables</strong>
-            <div style="font-size:.78rem;color:var(--text-muted);margin-top:.15rem;">Cada reintento crea una nueva ejecución para mantener trazabilidad del registro original.</div>
-        </div>
-        <div style="overflow-x:auto">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Regla</th>
-                        <th>Registro Kizeo</th>
-                        <th>Estado</th>
-                        <th>Resultado</th>
-                        <th style="width:90px;">Acción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($recentRuns as $run)
-                        @php
-                            $statusClass = match ($run->status) {
-                                'success' => 'badge-success',
-                                'error' => 'badge-danger',
-                                'processing' => 'badge-secondary',
-                                default => 'badge-secondary',
-                            };
-                            $isRetry = (bool) data_get($run->context, 'manual_retry');
-                            $retryOf = data_get($run->context, 'retry_of_run_id');
-                            $recordNumber = data_get($run->context, 'record_number') ?: data_get($run->context, 'form_unique_id');
-                        @endphp
-                        <tr>
-                            <td style="white-space:nowrap;">
-                                <strong>{{ $run->created_at->format('d/m/Y H:i') }}</strong>
-                                @if($isRetry)
-                                    <div style="font-size:.72rem;color:var(--text-muted)">Reintento de #{{ $retryOf }}</div>
-                                @endif
-                            </td>
-                            <td>
-                                <strong>{{ $run->rule?->name ?? 'Regla eliminada' }}</strong>
-                                <div style="font-size:.75rem;color:var(--text-muted)">{{ $run->rule?->form_name ?: 'Sin nombre formulario' }}</div>
-                            </td>
-                            <td>
-                                <code>{{ $run->form_id }}</code>
-                                <div style="font-size:.75rem;color:var(--text-muted)">
-                                    Data ID: <code>{{ $run->data_id }}</code>
-                                    @if($recordNumber)
-                                        · Registro {{ $recordNumber }}
-                                    @endif
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge {{ $statusClass }}">{{ strtoupper($run->status) }}</span>
-                            </td>
-                            <td style="max-width:520px;">
-                                @if($run->status === 'success')
-                                    <div style="font-size:.82rem;font-weight:600;">{{ $run->filename }}</div>
-                                    <code style="font-size:.72rem;white-space:normal;">{{ $run->sharepoint_path }}</code>
-                                @elseif($run->error_message)
-                                    <div style="font-size:.82rem;color:#dc2626;">{{ $run->error_message }}</div>
-                                @else
-                                    <span style="color:var(--text-muted)">Sin resultado registrado</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($run->rule)
-                                    <form method="POST" action="{{ route('kizeo-automations.runs.retry', $run) }}" onsubmit="return confirm('¿Reintentar este guardado en SharePoint?')">
-                                        @csrf
-                                        <button class="icon-btn" title="Reintentar guardado">
-                                            <i class="bi bi-arrow-clockwise"></i>
-                                        </button>
-                                    </form>
-                                @else
-                                    <span style="color:var(--text-muted);font-size:.75rem;">Sin regla</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">
-                                Aún no hay ejecuciones configurables.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($recentRuns->hasPages())
-            <div style="padding:16px;display:flex;justify-content:center;">
-                {{ $recentRuns->links() }}
-            </div>
-        @endif
-    </div>
-
-    <div class="glass-card">
-        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--surface-border);">
-            <strong>Automatizaciones vigentes legacy</strong>
-            <div style="font-size:.78rem;color:var(--text-muted);margin-top:.15rem;">Siguen funcionando desde el webhook actual. No están duplicadas como reglas configurables para evitar doble procesamiento.</div>
-        </div>
-        <div style="overflow-x:auto">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Automatización</th>
-                        <th>Form ID</th>
-                        <th>Destino</th>
-                        <th>Origen config</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($legacyAutomations as $legacy)
-                        <tr>
-                            <td><strong>{{ $legacy['name'] }}</strong></td>
-                            <td>
-                                @if($legacy['form_id'])
-                                    <code>{{ $legacy['form_id'] }}</code>
-                                @else
-                                    <span style="color:var(--text-muted)">Sin configurar</span>
-                                @endif
-                            </td>
-                            <td style="max-width:360px;">
-                                <code style="font-size:.72rem;white-space:normal;">{{ $legacy['destination'] }}</code>
-                            </td>
-                            <td><code style="font-size:.72rem;">{{ $legacy['source'] }}</code></td>
-                            <td>
-                                @if($legacy['active'])
-                                    <span class="badge badge-success"><i class="bi bi-check-circle"></i> Activa legacy</span>
-                                @else
-                                    <span class="badge badge-secondary"><i class="bi bi-dash-circle"></i> Inactiva</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+    @endif
+    @if(in_array($view,['overview','records']))
+        <section class="ka-card"><div class="ka-section-head"><div><h3 class="ka-title">{{ $view==='overview'?'Actividad reciente':'Guardados por registro' }}</h3><p class="ka-note">{{ $records->total() }} resultados. Abre los intentos para revisar errores y recuperaciones.</p></div>@if($view==='overview')<a class="ka-button light" href="{{ $nav('records') }}">Ver todos los guardados</a>@endif</div>
+            @include('kizeo_automations._records',['displayRecords'=>$view==='overview'?$records->take(6):$records])
+            @if($view==='records')@include('kizeo_automations._pager',['page'=>$records])@endif
+        </section>
+    @endif
+    @if($view==='rules')
+        <section class="ka-card"><div class="ka-section-head"><div><h3 class="ka-title">Reglas por categoría</h3><p class="ka-note">{{ $rules->count() }} reglas en la selección · {{ $stats['current_rules'] }} de archivo vigente en total. Las reglas anteriores conservan sus condiciones e historial.</p></div><a class="ka-link" href="{{ $nav('rules',['type'=>'current']) }}">Ver sólo archivo vigente</a></div>
+            @forelse($rules->groupBy('display_category') as $category=>$group)
+                <div class="ka-rule-group"><div class="ka-rule-heading"><h4>{{ Display::CATEGORIES[$category] }}</h4><span class="ka-status">{{ $group->count() }} reglas</span></div><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Regla y formulario</th><th>Tipo / estado</th><th>Carpeta y PDF</th><th>Último intento</th><th>Acciones</th></tr></thead><tbody>
+                    @foreach($group as $rule)<tr><td class="ka-form-label"><strong>{{ $rule->form_name?:$rule->name }}</strong><small>Formulario {{ $rule->form_id }} · regla #{{ $rule->id }}</small><small>{{ $rule->name }}</small></td><td><span class="ka-status {{ $rule->display_type==='current'?'success':'' }}">{{ ['current'=>'Archivo vigente','historical'=>'Regla anterior','other'=>'Otra automatización'][$rule->display_type] }}</span><small>{{ $rule->enabled?($rule->display_type==='historical'?'Activa con condición':'Activa'):'Pausada' }}</small></td><td class="ka-file"><strong>{{ $rule->sharepoint_folder?:'Carpeta por defecto' }}</strong><small>{{ $rule->sharepoint_site?:'Sitio por defecto' }} · {{ $rule->display_type==='current'?'Año → Mes → Centro':$rule->folder_template }}</small><small>{{ $rule->form_id==='973785'?'PDF genérico (excepción PDR)':($rule->export_id?'PDF personalizado · exportación '.$rule->export_id:'Personalizado disponible; genérico si no existe') }}</small><details><summary>Ver formato y condiciones</summary><p class="ka-note"><code>{{ $rule->filename_template }}</code></p>@foreach($rule->conditions??[] as $c)<p class="ka-note"><code>{{ $c['field']??'' }} {{ $c['operator']??'' }} {{ $c['value']??'' }}</code></p>@endforeach</details></td><td>@if($rule->latestRun)<span class="ka-status {{ $rule->latestRun->status }}">{{ Display::STATUSES[$rule->latestRun->status]??$rule->latestRun->status }}</span><small>{{ $date($rule->latestRun->created_at) }}</small>@else<span class="ka-note">Sin intentos registrados</span>@endif</td><td><a class="ka-button light" href="{{ route('kizeo-automations.edit',$rule) }}"><i class="bi bi-pencil-square"></i> Editar</a><details><summary>Más acciones</summary><form method="POST" action="{{ route('kizeo-automations.toggle',$rule) }}">@csrf @method('PATCH')<button class="ka-rule-toggle" type="submit">{{ $rule->enabled?'Pausar':'Activar' }}</button></form><form method="POST" action="{{ route('kizeo-automations.destroy',$rule) }}" onsubmit="return confirm('¿Eliminar esta regla? Se conservará el historial de ejecuciones.')">@csrf @method('DELETE')<button type="submit" class="ka-rule-toggle ka-danger-button">Eliminar regla</button></form></details></td></tr>@endforeach
+                </tbody></table></div></div>
+            @empty<div class="ka-empty"><i class="bi bi-funnel"></i>No hay reglas que coincidan con estos filtros.</div>@endforelse
+        </section>
+        <details class="ka-card"><summary class="ka-title">Flujos anteriores y configuración base</summary><p class="ka-note">La presencia de una configuración base no significa que esté procesando otro archivo. Los formularios PDR/SOP utilizan las reglas vigentes y su cola.</p><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Flujo</th><th>Formulario</th><th>Destino anterior</th><th>Uso actual</th></tr></thead><tbody>@foreach($legacyAutomations as $legacy)<tr><td>{{ $legacy['name'] }}</td><td>{{ $legacy['form_id']?:'Sin configurar' }}</td><td>{{ $legacy['destination'] }}</td><td>{{ !$legacy['active']?'Sin configurar':(\App\Support\PdrArchiveCatalog::supports((string)$legacy['form_id'])?'Gestionado por archivo vigente PDR/SOP':'Flujo base disponible según reglas') }}</td></tr>@endforeach</tbody></table></div></details>
+    @endif
+    @if($view==='queue')
+        <section class="ka-card"><h3 class="ka-title">Cola y reintentos</h3><p class="ka-note">Estado actual de los guardados PDR/SOP. Un trabajo en cola todavía no confirma que exista un PDF. Los reintentos agotados que luego se guardaron se identifican como recuperados. Se muestran hasta 100 trabajos por estado de origen.</p><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Formulario / registro</th><th>Estado</th><th>Intentos</th><th>Recibido / siguiente intento</th><th>Detalle y acción</th></tr></thead><tbody>
+            @forelse($queue as $job)<tr><td><strong>{{ $job['name'] }}</strong><small>{{ $job['form_id'] }} · registro {{ $job['data_id'] }}</small></td><td><span class="ka-status {{ $job['status'] }}">{{ Display::STATUSES[$job['status']] }}</span></td><td>{{ $job['attempts']??'Agotados' }}</td><td>{{ $date($job['created_at']) }}@if($job['available_at'])<small>Disponible: {{ $date($job['available_at']) }}</small>@endif</td><td class="ka-file">{{ $job['error'] }}@if($job['status']==='failed')<form method="POST" action="{{ route('kizeo-automations.records.retry') }}">@csrf<input type="hidden" name="form_id" value="{{ $job['form_id'] }}"><input type="hidden" name="data_id" value="{{ $job['data_id'] }}"><button class="ka-button light" type="submit">Solicitar nuevo intento</button></form>@endif</td></tr>
+            @empty<tr><td colspan="5"><div class="ka-empty"><i class="bi bi-check2-circle"></i>No hay trabajos en cola ni fallidos que coincidan con la selección.</div></td></tr>@endforelse
+        </tbody></table></div></section>
+    @endif
+    @if($view==='checks')
+        <section class="ka-card"><div class="ka-section-head"><div><h3 class="ka-title">Comprobación de archivos en SharePoint</h3><p class="ka-note">Consulta la existencia, el tamaño y el tipo PDF. No lee el contenido completo ni modifica archivos.</p></div></div>
+            @if($selectedCheck)
+                <p class="ka-note">Revisión #{{ $selectedCheck->id }} · del {{ \Carbon\Carbon::parse($selectedCheck->from_date)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($selectedCheck->to_date)->format('d/m/Y') }} · finalizada {{ $date($selectedCheck->finished_at) }}. Incluye registros creados o respondidos en ese período, con creación desde noviembre.</p>
+                <div class="ka-check-summary"><div class="ka-check-number"><strong>{{ $selectedCheck->verified }} / {{ $selectedCheck->total }}</strong><span>PDF confirmados</span></div><div class="ka-check-number"><strong>{{ $selectedCheck->missing }}</strong><span>Faltantes</span></div><div class="ka-check-number"><strong>{{ $selectedCheck->unverified }}</strong><span>Sin comprobar</span></div><span class="ka-status {{ $selectedCheck->status==='completed'?'verified':'unverified' }}">{{ ['queued'=>'En cola','running'=>'En curso','completed'=>'Revisión completa','partial'=>'Revisión incompleta','failed'=>'Interrumpida'][$selectedCheck->status]??$selectedCheck->status }}</span></div>
+                @if($selectedCheck->error)<div class="ka-card ka-alert warning"><p class="ka-note">{{ $selectedCheck->error }}</p></div>@endif
+                <p class="ka-note">{{ $checkItems->total() }} archivos coinciden con los filtros. Un resultado corresponde a la fecha de comprobación indicada; después de recuperar un faltante solicita otra comprobación.</p>
+                <div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Formulario / registro</th><th>Creación / actividad</th><th>Centro</th><th>Verificación</th><th>Archivo y antecedentes</th><th>Acción</th></tr></thead><tbody>
+                    @forelse($checkItems as $item)
+                        @php $metadata=json_decode($item->metadata??'{}',true); @endphp
+                        <tr><td class="ka-form-label"><strong>{{ $item->form_name }}</strong><small>{{ $item->form_id }} · registro {{ $item->data_id }}</small></td><td>{{ $date($item->source_created_at) }}<small>Actividad: {{ $item->activity_date?\Carbon\Carbon::parse($item->activity_date)->format('d/m/Y'):'Sin dato' }}</small></td><td>{{ $item->center?:'Sin centro identificado' }}</td><td><span class="ka-status {{ $item->status }}">{{ Display::STATUSES[$item->status] }}</span><small>{{ $date($item->checked_at) }}</small>@if($item->size)<small>{{ number_format($item->size/1024,1,',','.') }} KB</small>@endif</td><td class="ka-file"><strong>{{ basename($item->sharepoint_path??'') }}</strong><small>{{ $item->sharepoint_path }}</small>@if($item->error)<p class="ka-note ka-warning-text">{{ $item->error }}</p>@endif @if($metadata['incident_note']??null)<details><summary>Incidencia anterior</summary><p class="ka-note">{{ $metadata['incident_note'] }}</p></details>@elseif($metadata['prior_error']??false)<small>Tiene un error en el historial de intentos.</small>@endif</td><td><div class="ka-row-actions">@if($item->web_url&&parse_url($item->web_url,PHP_URL_HOST)===config('services.microsoft_graph.sharepoint_host','saepcl.sharepoint.com'))<a class="ka-button light" target="_blank" rel="noopener" href="{{ $item->web_url }}">Abrir PDF</a>@endif<a class="ka-link" href="{{ $nav('records',['q'=>$item->data_id,'from'=>'','to'=>'','form_id'=>$item->form_id]) }}">Ver intentos</a>@if($item->status==='missing')<form method="POST" action="{{ route('kizeo-automations.records.retry') }}">@csrf<input type="hidden" name="form_id" value="{{ $item->form_id }}"><input type="hidden" name="data_id" value="{{ $item->data_id }}"><button class="ka-button" type="submit">Recuperar PDF</button></form>@endif</div></td></tr>
+                    @empty<tr><td colspan="6"><div class="ka-empty"><i class="bi bi-search"></i>No hay archivos que coincidan con estos filtros.</div></td></tr>@endforelse
+                </tbody></table></div>@include('kizeo_automations._pager',['page'=>$checkItems])
+            @else<div class="ka-empty"><i class="bi bi-shield-check"></i>Aún no hay comprobaciones. Inicia una con el botón «Comprobar últimos 7 días».</div>@endif
+        </section>
+    @endif
 </div>
 @endsection
+@push('scripts')
+<script>
+(()=>{let editing=false;document.querySelectorAll('#automation-filters input,#automation-filters select').forEach(e=>e.addEventListener('input',()=>editing=true));if(document.querySelector('[data-monitor-poll="yes"]'))setInterval(()=>{if(!editing&&!document.hidden&&!['INPUT','SELECT'].includes(document.activeElement?.tagName))location.reload();},30000);})();
+</script>
+@endpush

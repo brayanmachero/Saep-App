@@ -60,6 +60,8 @@ class KizeoAutomationService
 
         $record = $this->resolveRecord($formId, $dataId, $payload);
         $context = $this->buildContext($formId, $dataId, $payload, $record);
+        $context['trigger_source']=!empty($payload['queued_archive'])?'automatic_queue':(!empty($payload['recovery_batch'])?'recovery':'webhook');
+        if(!empty($payload['recovery_batch']))$context['recovery_batch']=mb_substr((string)$payload['recovery_batch'],0,80);
         $result = [
             'has_rules' => true,
             'matched' => 0,
@@ -369,6 +371,7 @@ class KizeoAutomationService
             'form_unique_id' => (string) ($record['form_unique_id'] ?? $payload['data']['form_unique_id'] ?? $dataId),
             'form_name' => $formName,
             'record_id' => $dataId,
+            'source_created_at' => $record['create_time'] ?? null,
         ]);
 
         // Los formularios de investigación de eventos registran una fecha
@@ -820,7 +823,7 @@ class KizeoAutomationService
     private function compactContext(array $context): array
     {
         return collect($context)
-            ->only(['form_id', 'data_id', 'record_number', 'form_unique_id', 'form_name', 'fecha', 'anio', 'mes', 'mes_nombre'])
+            ->only(['form_id', 'data_id', 'record_number', 'form_unique_id', 'form_name', 'fecha', 'anio', 'mes', 'mes_nombre','pdr_fecha','pdr_cd','pdr_archive_version','source_created_at','trigger_source','recovery_batch'])
             ->all();
     }
 }

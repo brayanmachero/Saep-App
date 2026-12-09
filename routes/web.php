@@ -783,6 +783,9 @@ Route::middleware('auth')->group(function () {
         Route::put('configuraciones',   [ConfiguracionController::class, 'update'])->name('configuraciones.update');
         Route::get('kizeo-automations/lookup-form', [KizeoAutomationController::class, 'lookupForm'])
             ->name('kizeo-automations.lookup-form');
+        Route::post('kizeo-automations/checks', [KizeoAutomationController::class, 'startCheck'])->middleware('throttle:3,1')->name('kizeo-automations.checks.store');
+        Route::post('kizeo-automations/records/retry', [KizeoAutomationController::class, 'retryRecord'])->middleware('throttle:10,1')->name('kizeo-automations.records.retry');
+        Route::get('kizeo-automations/runs/{run}/open', [KizeoAutomationController::class, 'openRun'])->name('kizeo-automations.runs.open');
         Route::post('kizeo-automations/runs/{run}/retry', [KizeoAutomationController::class, 'retryRun'])
             ->name('kizeo-automations.runs.retry');
         Route::patch('kizeo-automations/{kizeoAutomation}/toggle', [KizeoAutomationController::class, 'toggle'])
