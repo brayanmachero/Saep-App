@@ -50,6 +50,8 @@ use App\Http\Controllers\ContratacionController;
 use App\Http\Controllers\ContratacionPublicoController;
 use App\Http\Controllers\GrafanaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PreventionPortalController;
+use App\Http\Controllers\PreventionPublicationController;
 
 // --- WEBHOOK KIZEO (público, sin auth ni CSRF) ---
 Route::post('/api/kizeo/webhook/{secret?}', [KizeoWebhookController::class, 'handle'])
@@ -76,6 +78,13 @@ Route::get('/api/reclutamiento/contratacion/documentos/{postulante}/{campo}', [R
     ->name('reclutamiento.contratacion.documento');
 
 // Auth (con throttle para prevenir fuerza bruta)
+Route::prefix('prevencion')->middleware(\App\Http\Middleware\PreventionVisitor::class)->group(function(){
+    Route::get('/',[PreventionPortalController::class,'index'])->name('prevention.public.index');
+    Route::get('publicacion/{post}',[PreventionPortalController::class,'show'])->name('prevention.public.show');
+    Route::get('archivos/{media}',[PreventionPortalController::class,'media'])->name('prevention.public.media');
+    Route::put('publicacion/{post}/me-gusta',[PreventionPortalController::class,'like'])->middleware('throttle:prevention-likes')->name('prevention.public.like');
+});
+
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -204,6 +213,18 @@ Route::middleware('auth')->group(function () {
     Route::middleware(['consentimiento', 'force.password'])->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::prefix('gestion/prevencion-publicaciones')->middleware('can:prevencion-publicaciones.ver')->group(function(){
+        Route::get('/',[PreventionPublicationController::class,'index'])->name('prevention.admin.index');
+        Route::get('nueva',[PreventionPublicationController::class,'create'])->middleware('can:prevencion-publicaciones.crear')->name('prevention.admin.create');
+        Route::post('/',[PreventionPublicationController::class,'store'])->middleware('can:prevencion-publicaciones.crear')->name('prevention.admin.store');
+        Route::get('categorias',[PreventionPublicationController::class,'categories'])->name('prevention.admin.categories');
+        Route::post('categorias',[PreventionPublicationController::class,'saveCategory'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.categories.store');
+        Route::put('categorias/{category}',[PreventionPublicationController::class,'saveCategory'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.categories.update');
+        Route::get('{post}/editar',[PreventionPublicationController::class,'edit'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.edit');
+        Route::put('{post}',[PreventionPublicationController::class,'update'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.update');
+        Route::get('{post}/vista-previa',[PreventionPortalController::class,'preview'])->name('prevention.admin.preview');
+        Route::post('{post}/archivar',[PreventionPublicationController::class,'archive'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.archive');
+    });
 
     Route::get('mi-revision-personal', [\App\Http\Controllers\PersonnelReviewController::class,'index'])->name('personnel-review.index');
     Route::post('mi-revision-personal/sincronizar-seleccionados',[\App\Http\Controllers\PersonnelReviewController::class,'syncSelected'])

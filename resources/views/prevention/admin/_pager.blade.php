@@ -1,0 +1,1 @@
+@if($page->hasPages())<nav class="pva-pager"><span>@if($page->previousPageUrl())<a class="pva-button" href="{{ $page->previousPageUrl() }}">← Anterior</a>@endif</span><span>{{ $page->firstItem() }}–{{ $page->lastItem() }} de {{ $page->total() }}</span><span>@if($page->nextPageUrl())<a class="pva-button" href="{{ $page->nextPageUrl() }}">Siguiente →</a>@endif</span></nav>@endif

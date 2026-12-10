@@ -1,0 +1,1 @@
+@if($page->hasPages())<nav class="pvp-pagination" aria-label="Paginación"><span>@if($page->previousPageUrl())<a href="{{ $page->previousPageUrl() }}">← Anteriores</a>@endif</span><span>Página {{ $page->currentPage() }} de {{ $page->lastPage() }}</span><span>@if($page->nextPageUrl())<a href="{{ $page->nextPageUrl() }}">Más publicaciones →</a>@endif</span></nav>@endif

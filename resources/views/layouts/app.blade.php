@@ -133,13 +133,16 @@
             @endif
 
             {{-- SST --}}
-            @if(auth()->user()->tieneAcceso('kizeo_analytics') || auth()->user()->tieneAcceso('charlas') || auth()->user()->tieneAcceso('carta_gantt') || auth()->user()->tieneAcceso('visitas_sst') || auth()->user()->tieneAcceso('auditorias_sst') || auth()->user()->tieneAcceso('accidentes_sst') || auth()->user()->tieneAcceso('ley_karin') || auth()->user()->tieneAcceso('ley_karin_denuncia') || auth()->user()->tieneAcceso('stop_dashboard') || auth()->user()->tieneAcceso('pdr_ccu_dashboard') || auth()->user()->tieneAcceso('pdr_inspecciones_dashboard'))
+            @if(auth()->user()->tieneAcceso('kizeo_analytics') || auth()->user()->tieneAcceso('charlas') || auth()->user()->tieneAcceso('carta_gantt') || auth()->user()->tieneAcceso('visitas_sst') || auth()->user()->tieneAcceso('auditorias_sst') || auth()->user()->tieneAcceso('accidentes_sst') || auth()->user()->tieneAcceso('ley_karin') || auth()->user()->tieneAcceso('ley_karin_denuncia') || auth()->user()->tieneAcceso('stop_dashboard') || auth()->user()->tieneAcceso('pdr_ccu_dashboard') || auth()->user()->tieneAcceso('pdr_inspecciones_dashboard') || \Illuminate\Support\Facades\Gate::allows('prevencion-publicaciones.ver'))
             <div class="nav-section" data-nav-section="sst">
                 <button type="button" class="nav-section-toggle" aria-expanded="false">
                     <span>Prevención SST</span>
                     <i class="bi bi-chevron-down"></i>
                 </button>
                 <div class="nav-section-items">
+                    @can('prevencion-publicaciones.ver')
+                    <a href="{{ route('prevention.admin.index') }}" class="nav-item {{ request()->routeIs('prevention.admin.*')?'active':'' }}"><i class="bi bi-newspaper"></i><span>Publicaciones Prevención</span></a>
+                    @endcan
                     @if(auth()->user()->tieneAcceso('kizeo_analytics') || auth()->user()->tieneAcceso('pdr_ccu_dashboard'))
                     <a href="{{ route('indicadores-pdr.index') }}" class="nav-item {{ \App\Support\PdrDashboardNavigation::isCurrent() ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i><span>Indicadores PDR / SOP</span></a>
                     @endif
