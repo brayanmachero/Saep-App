@@ -222,6 +222,8 @@ Route::middleware('auth')->group(function () {
         Route::put('categorias/{category}',[PreventionPublicationController::class,'saveCategory'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.categories.update');
         Route::get('{post}/editar',[PreventionPublicationController::class,'edit'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.edit');
         Route::put('{post}',[PreventionPublicationController::class,'update'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.update');
+        Route::delete('{post}',[PreventionPublicationController::class,'destroy'])->middleware('can:prevencion-publicaciones.eliminar')->name('prevention.admin.destroy');
+        Route::post('{post}/restaurar',[PreventionPublicationController::class,'restore'])->withTrashed()->middleware('can:prevencion-publicaciones.eliminar')->name('prevention.admin.restore');
         Route::get('{post}/vista-previa',[PreventionPortalController::class,'preview'])->name('prevention.admin.preview');
         Route::post('{post}/archivar',[PreventionPublicationController::class,'archive'])->middleware('can:prevencion-publicaciones.editar')->name('prevention.admin.archive');
     });

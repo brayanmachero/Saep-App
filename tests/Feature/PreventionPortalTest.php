@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\PreventionPortalAccess;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -245,8 +246,75 @@ class PreventionPortalTest extends TestCase
         $this->assertSame(0, $post->media()->count());
         $post->refresh()->update(['status' => 'published']);
         $this->withCredentials();
-        foreach (range(1,2) as $n) {
-            $this->withCookie('prevention_visitor',(string) Str::uuid())->putJson(route('prevention.public.like',$post),['liked' => true])->assertOk()->assertJson(['count' => $n]);
+        foreach (range(1, 2) as $n) {
+            $this->withCookie('prevention_visitor', (string) Str::uuid())->putJson(route('prevention.public.like', $post), ['liked' => true])->assertOk()->assertJson(['count' => $n]);
         }
+    }
+
+    public function test_published_post_can_be_deleted_and_restored_as_a_private_draft_with_its_files(): void
+    {
+        $this->oscar();
+        $post = $this->publication(['title' => 'Publicación que retiraremos']);
+        $file = $this->pdf($post);
+        $this->delete(route('prevention.admin.destroy', $post), ['version' => 1])->assertRedirect(route('prevention.admin.index'));
+        $deleted = PreventionPost::withTrashed()->findOrFail($post->id);
+        $this->assertTrue($deleted->trashed());
+        $this->assertSame(2, $deleted->version);
+        Storage::disk('local')->assertExists($file->path);
+        $this->get(route('prevention.admin.index'))->assertOk()->assertViewHas('posts', fn ($p) => $p->total() === 0);
+        $this->get(route('prevention.admin.index', ['status' => 'trash']))->assertOk()->assertSee($post->title)->assertSee('Recuperar borrador')->assertSee('Eliminada');
+        $this->get(route('prevention.public.show', $post))->assertNotFound();
+        $this->get(route('prevention.public.media', $file))->assertNotFound();
+        $this->get(route('prevention.admin.edit', $post))->assertNotFound();
+        $this->putJson(route('prevention.public.like', $post), ['liked' => true])->assertNotFound();
+        $this->get('/prevencion?vista=biblioteca')->assertOk()->assertViewHas('resources', fn ($r) => $r->total() === 0);
+        $this->post(route('prevention.admin.restore', $post), ['version' => $deleted->version])->assertRedirect(route('prevention.admin.index', ['status' => 'draft']));
+        $restored = $post->fresh();
+        $this->assertFalse($restored->trashed());
+        $this->assertSame('draft', $restored->status);
+        $this->assertSame(3, $restored->version);
+        $this->assertSame(1, $restored->media()->count());
+        $this->assertSame(['restored', 'deleted'], $restored->events()->pluck('action')->all());
+        $this->get(route('prevention.public.show', $restored))->assertNotFound();
+        $this->get(route('prevention.admin.index', ['status' => 'trash']))->assertOk()->assertSee('La papelera está vacía');
+        $this->get(route('prevention.admin.preview', $restored))->assertOk()->assertSee('data-pdf-url', false);
+        $this->get(route('prevention.public.media', $file))->assertOk();
+    }
+
+    public function test_deleted_posts_require_the_delete_permission_for_removal_and_recovery(): void
+    {
+        $this->oscar();
+        $post = $this->publication();
+        Gate::define('prevencion-publicaciones.eliminar', fn () => false);
+        $this->delete(route('prevention.admin.destroy', $post), ['version' => 1])->assertForbidden();
+        $this->assertFalse($post->fresh()->trashed());
+        $post->delete();
+        $this->post(route('prevention.admin.restore', $post), ['version' => 1])->assertForbidden();
+        $other = User::create(['name' => 'Otro', 'email' => 'otro@saep.cl', 'activo' => true]);
+        $this->actingAs($other)->get(route('prevention.admin.index', ['status' => 'trash']))->assertForbidden();
+    }
+
+    public function test_stale_delete_and_restore_do_not_change_the_latest_publication(): void
+    {
+        $this->oscar();
+        $post = $this->publication(['version' => 3]);
+        $this->delete(route('prevention.admin.destroy', $post), ['version' => 2])->assertSessionHasErrors('title');
+        $this->assertFalse($post->fresh()->trashed());
+        $post->delete();
+        $this->post(route('prevention.admin.restore', $post), ['version' => 2])->assertSessionHasErrors('title');
+        $this->assertTrue(PreventionPost::withTrashed()->find($post->id)->trashed());
+        $this->assertSame(0, $post->events()->count());
+    }
+
+    public function test_drafts_and_archived_posts_can_also_be_deleted_and_restore_wont_accept_an_active_post(): void
+    {
+        $this->oscar();
+        foreach (['draft', 'archived'] as $status) {
+            $post = $this->publication(['status' => $status]);
+            $this->post(route('prevention.admin.restore', $post), ['version' => 1])->assertNotFound();
+            $this->delete(route('prevention.admin.destroy', $post), ['version' => 1])->assertRedirect();
+            $this->assertTrue(PreventionPost::withTrashed()->find($post->id)->trashed());
+        }
+        $this->get(route('prevention.admin.index', ['status' => 'trash']))->assertOk()->assertViewHas('posts', fn ($p) => $p->total() === 2);
     }
 }

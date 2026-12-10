@@ -16,21 +16,25 @@ class PreventionPublicationController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['q' => 'nullable|string|max:120', 'category' => 'nullable|integer', 'status' => 'nullable|in:draft,published,archived', 'kind' => 'nullable|in:'.implode(',', array_keys(PreventionPost::KINDS))]);
+        $filters = $request->validate(['q' => 'nullable|string|max:120', 'category' => 'nullable|integer', 'status' => 'nullable|in:draft,published,archived,trash', 'kind' => 'nullable|in:'.implode(',', array_keys(PreventionPost::KINDS))]);
+        $trash = ($filters['status'] ?? '') === 'trash';
         $q = PreventionPost::with(['category', 'author', 'media'])->withCount('likes');
+        if ($trash) {
+            $q->onlyTrashed();
+        }
         if ($filters['q'] ?? null) {
             $s = '%'.$filters['q'].'%';
             $q->where(fn ($q) => $q->where('title', 'like', $s)->orWhere('body', 'like', $s));
         }
         foreach (['status' => 'status', 'kind' => 'kind', 'category' => 'category_id'] as $f => $field) {
-            if ($filters[$f] ?? null) {
+            if (($filters[$f] ?? null) && ! ($f === 'status' && $trash)) {
                 $q->where($field, $filters[$f]);
             }
         }
         $posts = $q->latest('updated_at')->paginate(15)->withQueryString();
-        $stats = ['published' => PreventionPost::published()->count(), 'draft' => PreventionPost::where('status', 'draft')->count(), 'archived' => PreventionPost::where('status', 'archived')->count(), 'likes' => DB::table('prevention_likes')->count()];
+        $stats = ['published' => PreventionPost::published()->count(), 'draft' => PreventionPost::where('status', 'draft')->count(), 'archived' => PreventionPost::where('status', 'archived')->count(), 'trash' => PreventionPost::onlyTrashed()->count(), 'likes' => DB::table('prevention_likes')->join('prevention_posts', 'prevention_posts.id', '=', 'prevention_likes.post_id')->whereNull('prevention_posts.deleted_at')->count()];
 
-        return response()->view('prevention.admin.index', compact('posts', 'stats', 'filters') + ['categories' => PreventionCategory::orderBy('position')->get()])->header('Cache-Control', 'private, no-store');
+        return response()->view('prevention.admin.index', compact('posts', 'stats', 'filters', 'trash') + ['categories' => PreventionCategory::orderBy('position')->get()])->header('Cache-Control', 'private, no-store');
     }
 
     public function create()
@@ -101,6 +105,43 @@ class PreventionPublicationController extends Controller
         });
 
         return redirect()->route('prevention.admin.index')->with('success', 'Publicación archivada. Ya no está disponible en el muro público ni en sus visores.');
+    }
+
+    public function destroy(Request $request, PreventionPost $post)
+    {
+        $data = $request->validate(['version' => 'required|integer|min:1']);
+        DB::transaction(function () use ($post, $request, $data) {
+            $fresh = PreventionPost::lockForUpdate()->findOrFail($post->id);
+            $this->assertVersion($fresh, $data['version']);
+            $fresh->events()->create(['actor_id' => $request->user()->id, 'action' => 'deleted', 'details' => ['previous_status' => $fresh->status]]);
+            $fresh->update(['updated_by' => $request->user()->id, 'version' => $fresh->version + 1]);
+            $fresh->delete();
+        });
+
+        return redirect()->route('prevention.admin.index')->with('success', 'Publicación eliminada. Ya no está visible y puedes recuperarla desde la papelera.');
+    }
+
+    public function restore(Request $request, PreventionPost $post)
+    {
+        abort_unless($post->trashed(), 404);
+        $data = $request->validate(['version' => 'required|integer|min:1']);
+        DB::transaction(function () use ($post, $request, $data) {
+            $fresh = PreventionPost::onlyTrashed()->lockForUpdate()->findOrFail($post->id);
+            $this->assertVersion($fresh, $data['version']);
+            // Recover as a draft: restoring never republishes content automatically.
+            $fresh->fill(['status' => 'draft', 'updated_by' => $request->user()->id, 'version' => $fresh->version + 1]);
+            $fresh->restore();
+            $fresh->events()->create(['actor_id' => $request->user()->id, 'action' => 'restored', 'details' => ['status' => 'draft']]);
+        });
+
+        return redirect()->route('prevention.admin.index', ['status' => 'draft'])->with('success', 'Publicación recuperada como borrador. Revísala antes de volver a publicarla.');
+    }
+
+    private function assertVersion(PreventionPost $post, int $version): void
+    {
+        if ($post->version !== $version) {
+            throw ValidationException::withMessages(['title' => 'La publicación cambió mientras la revisabas. Actualiza la página antes de eliminarla o recuperarla.']);
+        }
     }
 
     public function categories()
