@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title',$post->exists?'Editar publicación':'Nueva publicación')
+@section('title',($post->exists?'Editar publicación':'Nueva publicación').' · Publicaciones PDR')
 @include('prevention.admin._styles')
 @section('content')
-<div class="page-container pva"><header class="pva-hero"><div><span class="pva-eyebrow">Prevención SST · Editor de publicaciones</span><h2>{{ $post->exists?'Editar publicación':'Una nueva historia para compartir' }}</h2><p>El contenido y los archivos serán visibles sin iniciar sesión únicamente cuando publiques.</p></div><div class="pva-actions"><a class="pva-button secondary" href="{{ route('prevention.admin.index') }}">← Volver</a>@if($post->exists)<a class="pva-button" target="_blank" rel="noopener" href="{{ route('prevention.admin.preview',$post) }}"><i class="bi bi-eye"></i> Vista previa guardada</a>@endif</div></header>
+<div class="page-container pva"><header class="pva-hero"><div><span class="pva-eyebrow">Publicaciones PDR · Editor</span><h2>{{ $post->exists?'Editar publicación':'Una nueva historia para compartir' }}</h2><p>El contenido y los archivos serán visibles sin iniciar sesión únicamente cuando publiques.</p></div><div class="pva-actions"><a class="pva-button secondary" href="{{ route('prevention.admin.index') }}">← Volver</a>@if($post->exists)<a class="pva-button" target="_blank" rel="noopener" href="{{ route('prevention.admin.preview',$post) }}"><i class="bi bi-eye"></i> Vista previa guardada</a>@endif</div></header>
 @include('partials._alerts')
 @if($errors->any())<div class="pva-card"><strong class="pva-title">Revisa estos campos antes de continuar</strong><ul class="pva-error-list">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><p class="pva-note">Si seleccionaste archivos, vuelve a adjuntarlos antes de guardar.</p></div>@endif
 @if($post->status==='archived')<div class="pva-card pva-archived"><strong class="pva-title">Esta publicación está archivada</strong><p class="pva-note">Puedes editarla, guardarla como borrador o volver a publicarla cuando corresponda.</p></div>@endif

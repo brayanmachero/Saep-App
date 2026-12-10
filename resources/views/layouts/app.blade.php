@@ -141,7 +141,7 @@
                 </button>
                 <div class="nav-section-items">
                     @can('prevencion-publicaciones.ver')
-                    <a href="{{ route('prevention.admin.index') }}" class="nav-item {{ request()->routeIs('prevention.admin.*')?'active':'' }}"><i class="bi bi-newspaper"></i><span>Publicaciones Prevención</span></a>
+                    <a href="{{ route('prevention.admin.index') }}" class="nav-item {{ request()->routeIs('prevention.admin.*')?'active':'' }}"><i class="bi bi-newspaper"></i><span>Publicaciones PDR</span></a>
                     @endcan
                     @if(auth()->user()->tieneAcceso('kizeo_analytics') || auth()->user()->tieneAcceso('pdr_ccu_dashboard'))
                     <a href="{{ route('indicadores-pdr.index') }}" class="nav-item {{ \App\Support\PdrDashboardNavigation::isCurrent() ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i><span>Indicadores PDR / SOP</span></a>

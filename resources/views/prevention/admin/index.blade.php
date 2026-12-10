@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title','Publicaciones Prevención')
+@section('title','Publicaciones PDR')
 @include('prevention.admin._styles')
 @section('content')
 <div class="page-container pva">
     <header class="pva-hero">
-        <div><span class="pva-eyebrow">Prevención SST · Comunicación y comunidad</span><h2>Publicaciones de Prevención</h2><p>Prepara noticias, comunicados, imágenes, documentos y videos para el muro público de SAEP.</p></div>
+        <div><span class="pva-eyebrow">Prevención SST · Comunicación y comunidad</span><h2>Publicaciones PDR</h2><p>Prepara noticias, comunicados, imágenes, documentos y videos para el muro público de SAEP.</p></div>
         <div class="pva-actions">
             <a class="pva-button secondary" target="_blank" rel="noopener" href="{{ route('prevention.public.index') }}"><i class="bi bi-box-arrow-up-right"></i> Ver muro público</a>
             @can('prevencion-publicaciones.crear')
