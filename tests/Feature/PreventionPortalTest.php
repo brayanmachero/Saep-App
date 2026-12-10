@@ -84,6 +84,24 @@ class PreventionPortalTest extends TestCase
         $this->get(route('prevention.public.show', $draft))->assertNotFound();
     }
 
+    public function test_empty_library_renders_an_informative_card_without_template_source(): void
+    {
+        $this->get('/prevencion?vista=biblioteca')->assertOk()
+            ->assertSee('La biblioteca aún no tiene recursos')
+            ->assertSee('class="pvp-card pvp-empty"', false)
+            ->assertDontSee('@include', false);
+    }
+
+    public function test_library_with_no_filter_matches_renders_the_empty_card(): void
+    {
+        $this->pdf($this->publication(['title' => 'Material disponible']));
+        $this->get('/prevencion?vista=biblioteca&tipo=video')->assertOk()
+            ->assertViewHas('resources', fn ($r) => $r->total() === 0)
+            ->assertSee('No encontramos recursos con estos filtros')
+            ->assertSee('class="pvp-card pvp-empty"', false)
+            ->assertDontSee('@include', false);
+    }
+
     public function test_public_documents_are_inline_and_private_draft_or_archived_files_cannot_be_fetched(): void
     {
         $post = $this->publication(['status' => 'draft']);
