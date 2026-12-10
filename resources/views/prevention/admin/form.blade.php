@@ -7,7 +7,9 @@
 @if($errors->any())<div class="pva-card"><strong class="pva-title">Revisa estos campos antes de continuar</strong><ul class="pva-error-list">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><p class="pva-note">Si seleccionaste archivos, vuelve a adjuntarlos antes de guardar.</p></div>@endif
 @if($post->status==='archived')<div class="pva-card pva-archived"><strong class="pva-title">Esta publicación está archivada</strong><p class="pva-note">Puedes editarla, guardarla como borrador o volver a publicarla cuando corresponda.</p></div>@endif
 <form method="POST" action="{{ $post->exists?route('prevention.admin.update',$post):route('prevention.admin.store') }}" enctype="multipart/form-data" id="prevention-editor">@csrf @if($post->exists)@method('PUT')<input type="hidden" name="version" value="{{ $post->version }}">@endif
-<div class="pva-editor"><div class="pva-fields"><section class="pva-card pva-fields"><h3 class="pva-title">Contenido de la publicación</h3><label>Título<input name="title" class="pva-input-title" maxlength="180" required value="{{ old('title',$post->title) }}" placeholder="¿Qué vamos a compartir con nuestra comunidad?"></label><label>Resumen breve<textarea name="excerpt" rows="2" maxlength="320" placeholder="Una introducción para el muro de novedades">{{ old('excerpt',$post->excerpt) }}</textarea></label><label>Contenido<textarea name="body" rows="14" maxlength="50000" placeholder="Escribe la noticia, comunicado o mensaje del equipo. Puedes separar las ideas en párrafos.">{{ old('body',$post->body) }}</textarea></label><p class="pva-note">Se presenta como texto de lectura. Agrega las imágenes, documentos y videos en la sección de archivos.</p></section>
+<div class="pva-editor"><div class="pva-fields"><section class="pva-card pva-fields"><h3 class="pva-title">Contenido de la publicación</h3><label>Título<input name="title" class="pva-input-title" maxlength="180" required value="{{ old('title',$post->title) }}" placeholder="¿Qué vamos a compartir con nuestra comunidad?"></label><label>Resumen breve (texto simple para el muro)<textarea name="excerpt" rows="2" maxlength="320" placeholder="Una introducción para el muro de novedades">{{ old('excerpt',$post->excerpt) }}</textarea></label>
+@include('prevention.admin._rich-editor')
+</section>
 <section class="pva-card"><h3 class="pva-title">Documentos, imágenes y videos</h3><p class="pva-note">PDF para el visor · JPG, PNG, WebP y GIF · videos MP4 o WebM. Hasta 8 archivos por envío, 100 MB por archivo y 300 MB en total. Cada publicación puede conservar hasta 12 archivos.</p><div class="pva-upload" style="margin-top:15px">
     <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
     <strong class="pva-upload-title">Agrega material a tu publicación</strong>
@@ -47,5 +49,8 @@
 </div>
 @endsection
 @push('scripts')
+<script src="{{ asset('vendor/pdr-editor/quill.js') }}" defer></script>
+<script src="{{ asset('vendor/pdr-editor/purify.min.js') }}" defer></script>
+<script src="{{ asset('vendor/pdr-editor/marked.umd.js') }}" defer></script>
 <script src="{{ asset('js/prevention-admin.js') }}?v={{ filemtime(public_path('js/prevention-admin.js')) }}" defer></script>
 @endpush

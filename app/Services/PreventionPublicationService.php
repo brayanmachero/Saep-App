@@ -23,7 +23,7 @@ class PreventionPublicationService
                 }
                 $old = $fresh->status;
                 $creating = ! $fresh->exists;
-                $fresh->fill(collect($data)->only(['title', 'excerpt', 'body', 'kind', 'category_id', 'video_url', 'pinned'])->all());
+                $fresh->fill(collect($data)->only(['title', 'excerpt', 'body', 'body_html', 'kind', 'category_id', 'video_url', 'pinned'])->all());
                 $fresh->status = $intent === 'publish' ? 'published' : 'draft';
                 if ($creating) {
                     $fresh->slug = Str::slug($fresh->title).'-'.strtolower(Str::random(8));

@@ -9,6 +9,7 @@ use App\Models\PreventionMedia;
 use App\Models\PreventionPost;
 use App\Models\User;
 use App\Support\PreventionPortalAccess;
+use App\Support\PreventionPostBody;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +36,7 @@ class PreventionPortalTest extends TestCase
             $t->softDeletes();
         });
         (require database_path('migrations/2026_12_10_140000_create_prevention_publications.php'))->up();
+        (require database_path('migrations/2026_12_10_200000_add_rich_body_to_prevention_posts.php'))->up();
         Storage::fake('local');
         $this->withoutMiddleware([ForcePasswordChange::class, VerificarConsentimientoDatos::class]);
         $this->travelTo(now()->setTimezone('America/Santiago')->setDate(2026, 12, 10)->setTime(11, 0));
@@ -316,5 +318,65 @@ class PreventionPortalTest extends TestCase
             $this->assertTrue(PreventionPost::withTrashed()->find($post->id)->trashed());
         }
         $this->get(route('prevention.admin.index', ['status' => 'trash']))->assertOk()->assertViewHas('posts', fn ($p) => $p->total() === 2);
+    }
+
+    public function test_rich_body_and_emojis_survive_save_preview_and_public_reading(): void
+    {
+        $this->oscar();
+        $html = '<h2>📌 Importante</h2><p>Usa <strong>negrita</strong>, <em>cursiva</em> y <span style="background-color: rgb(255, 243, 176)">resaltado</span>. 🦺✅</p><ul><li>Primer punto</li><li>Segundo punto</li></ul><p><a href="https://saep.cl">Más información</a></p>';
+        $this->post(route('prevention.admin.store'), $this->data(['intent' => 'publish', 'body_format' => 'html', 'body_html' => $html, 'body' => 'texto provisional']))->assertRedirect();
+        $post = PreventionPost::firstOrFail();
+        $this->assertStringContainsString('<strong>negrita</strong>', $post->body_html);
+        $this->assertStringContainsString('background-color:#fff3b0', $post->body_html);
+        $this->assertStringContainsString('🦺✅', $post->body);
+        $this->assertStringNotContainsString('<strong>', $post->body);
+        $this->assertStringNotContainsString('texto provisional', $post->body);
+        $this->get(route('prevention.public.show', $post))->assertOk()->assertSee('<strong>negrita</strong>', false)->assertSee('<ul><li>Primer punto</li>', false)->assertSee('🦺✅')->assertSee('pdr-rich-text');
+        $this->get(route('prevention.admin.edit', $post))->assertOk()->assertSee('publication-body-editor', false)->assertSee('data-body-html', false)->assertSee('🦺✅');
+        $this->get('/prevencion?q=Importante')->assertOk()->assertViewHas('posts', fn ($p) => $p->total() === 1)->assertSee('<strong>negrita</strong>', false);
+    }
+
+    public function test_rich_body_removes_active_markup_unsafe_links_and_arbitrary_styles(): void
+    {
+        $this->oscar();
+        $html = '<p onclick="alert(1)">Texto ✅<strong onmouseover="alert(2)">válido</strong></p><script>alert(3)</script><svg onload="alert(4)"><text>svg</text></svg><img src="x" onerror="alert(5)"><iframe src="https://example.com"></iframe><p><a href="javascript:alert(6)">Enlace inseguro</a><span style="position:fixed;background-image:url(https://example.com);background-color:#fff3b0">Aviso</span></p>';
+        $this->post(route('prevention.admin.store'), $this->data(['body_format' => 'html', 'body_html' => $html]))->assertRedirect();
+        $post = PreventionPost::firstOrFail();
+        foreach (['onclick', 'onmouseover', '<script', '<svg', '<img', '<iframe', 'javascript:', 'position:', 'background-image', 'alert('] as $unsafe) {
+            $this->assertStringNotContainsString($unsafe, $post->body_html);
+        }
+        $this->assertStringContainsString('<strong>válido</strong>', $post->body_html);
+        $this->assertStringContainsString('background-color:#fff3b0', $post->body_html);
+        $this->assertStringContainsString('Enlace inseguro', $post->body);
+    }
+
+    public function test_empty_or_excessive_rich_body_is_validated_after_sanitizing(): void
+    {
+        $this->oscar();
+        $this->post(route('prevention.admin.store'), $this->data(['intent' => 'publish', 'body_format' => 'html', 'body_html' => '<p><br></p><script>alert(1)</script>', 'body' => 'contenido falso']))->assertSessionHasErrors('body');
+        $this->assertDatabaseCount('prevention_posts', 0);
+        $this->post(route('prevention.admin.store'), $this->data(['body_format' => 'html', 'body_html' => '<p>'.str_repeat('a', 50001).'</p>', 'body' => '']))->assertSessionHasErrors('body');
+        $this->assertDatabaseCount('prevention_posts', 0);
+    }
+
+    public function test_plain_text_updates_clear_stale_rich_content_and_public_render_is_defensive(): void
+    {
+        $this->oscar();
+        $post = $this->publication(['body_html' => '<p><strong>Texto anterior</strong><script>alert(1)</script></p>']);
+        $this->get(route('prevention.public.show', $post))->assertOk()->assertSee('<strong>Texto anterior</strong>', false)->assertDontSee('<script>alert(1)</script>', false);
+        $this->put(route('prevention.admin.update', $post), $this->data(['version' => 1, 'body' => 'Nuevo texto 🦺', 'body_format' => 'plain']))->assertRedirect();
+        $this->assertNull($post->fresh()->body_html);
+        $this->assertSame('Nuevo texto 🦺', $post->fresh()->body);
+    }
+
+    public function test_rich_feed_preview_keeps_emphasis_and_closes_truncated_markup(): void
+    {
+        $html = '<p><strong>Importante</strong>: '.str_repeat('contenido ', 60).'</p><p>Texto posterior</p>';
+        $preview = PreventionPostBody::preview($html, 50);
+        $this->assertStringContainsString('<strong>Importante</strong>', $preview);
+        $this->assertStringContainsString('…</p>', $preview);
+        $this->assertStringNotContainsString('Texto posterior', $preview);
+        $this->assertLessThanOrEqual(51, mb_strlen(PreventionPostBody::text($preview)));
+        $this->assertSame('<p>A B ✅</p>', PreventionPostBody::sanitize('<p>A&nbsp;B ✅</p>'));
     }
 }

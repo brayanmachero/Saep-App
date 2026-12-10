@@ -1,1 +1,1 @@
-@push('styles')<link rel="stylesheet" href="{{ asset('css/prevention-admin.css') }}?v={{ filemtime(public_path('css/prevention-admin.css')) }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('vendor/pdr-editor/quill.snow.css') }}"><link rel="stylesheet" href="{{ asset('css/prevention-rich-text.css') }}?v={{ filemtime(public_path('css/prevention-rich-text.css')) }}"><link rel="stylesheet" href="{{ asset('css/prevention-admin.css') }}?v={{ filemtime(public_path('css/prevention-admin.css')) }}">@endpush

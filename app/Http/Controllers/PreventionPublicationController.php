@@ -6,6 +6,7 @@ use App\Models\PreventionCategory;
 use App\Models\PreventionPost;
 use App\Services\PreventionPublicationService;
 use App\Support\PreventionPortalAccess;
+use App\Support\PreventionPostBody;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -67,13 +68,20 @@ class PreventionPublicationController extends Controller
     private function save(Request $request, PreventionPost $post, PreventionPublicationService $service)
     {
         $intent = $request->input('intent', 'draft');
-        $data = $request->validate(['title' => 'required|string|max:180', 'excerpt' => 'nullable|string|max:320', 'body' => 'nullable|string|max:50000', 'category_id' => ['required', 'integer', Rule::exists('prevention_categories', 'id')->where('enabled', true)], 'kind' => 'required|in:'.implode(',', array_keys(PreventionPost::KINDS)), 'pinned' => 'nullable|boolean', 'video_url' => 'nullable|url:https|max:600', 'intent' => 'nullable|in:draft,publish', 'version' => $post->exists ? 'required|integer|min:1' : 'nullable|integer',
+        $data = $request->validate(['title' => 'required|string|max:180', 'excerpt' => 'nullable|string|max:320', 'body' => 'nullable|string|max:50000', 'body_html' => 'nullable|string|max:150000', 'body_format' => 'nullable|in:plain,html', 'category_id' => ['required', 'integer', Rule::exists('prevention_categories', 'id')->where('enabled', true)], 'kind' => 'required|in:'.implode(',', array_keys(PreventionPost::KINDS)), 'pinned' => 'nullable|boolean', 'video_url' => 'nullable|url:https|max:600', 'intent' => 'nullable|in:draft,publish', 'version' => $post->exists ? 'required|integer|min:1' : 'nullable|integer',
             'cover' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240|dimensions:max_width=8000,max_height=8000',
             'files' => 'nullable|array|max:8', 'files.*' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,gif,mp4,webm|max:'.config('prevention_portal.max_file_kb'),
             'remove' => 'nullable|array', 'remove.*' => ['string', 'distinct', Rule::exists('prevention_media', 'id')->where('post_id', $post->id ?? 0)],
         ], [], ['title' => 'título', 'body' => 'contenido', 'category_id' => 'categoría', 'cover' => 'portada', 'files.*' => 'archivo', 'video_url' => 'enlace de video']);
         if (($data['video_url'] ?? null) && ! PreventionPortalAccess::videoEmbed($data['video_url'])) {
             throw ValidationException::withMessages(['video_url' => 'Usa un enlace HTTPS de YouTube o Vimeo.']);
+        }
+        $data['body_html'] = ($data['body_format'] ?? 'plain') === 'html' ? PreventionPostBody::sanitize($data['body_html'] ?? null) : null;
+        if (($data['body_format'] ?? 'plain') === 'html') {
+            $data['body'] = PreventionPostBody::text($data['body_html']);
+            if (mb_strlen($data['body']) > 50000) {
+                throw ValidationException::withMessages(['body' => 'El contenido puede tener hasta 50.000 caracteres.']);
+            }
         }
         $files = $request->file('files', []);
         $remove = $data['remove'] ?? [];
