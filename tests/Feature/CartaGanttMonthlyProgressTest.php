@@ -148,6 +148,28 @@ class CartaGanttMonthlyProgressTest extends TestCase
         $this->assertStringContainsString('prioridad=ALTA', $page->previousPageUrl());
     }
 
+    public function test_deadline_status_uses_calendar_days_and_the_next_seven_days_only(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->setTime(15, 30));
+        $this->activity->estado = 'PENDIENTE';
+
+        foreach ([
+            ['2026-12-13', true, false],
+            ['2026-12-14', false, true],
+            ['2026-12-21', false, true],
+            ['2026-12-22', false, false],
+            ['2027-01-08', false, false],
+        ] as [$fecha, $vencida, $porVencer]) {
+            $this->activity->fecha_fin = $fecha;
+            $this->assertSame($vencida, $this->activity->esta_vencida, $fecha);
+            $this->assertSame($porVencer, $this->activity->esta_por_vencer, $fecha);
+        }
+
+        $this->activity->fecha_fin = '2026-12-14';
+        $this->activity->estado = 'COMPLETADA';
+        $this->assertFalse($this->activity->esta_por_vencer);
+    }
+
     public function test_increasing_completed_target_preserves_one_execution_and_accepts_second(): void
     {
         $this->assertSame(200, $this->record()->status());

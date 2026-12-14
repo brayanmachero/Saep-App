@@ -155,15 +155,16 @@ class SstActividad extends Model
     public function getEstaVencidaAttribute(): bool
     {
         return $this->fecha_fin
-            && $this->fecha_fin->isPast()
+            && $this->fecha_fin->lt(today())
             && !in_array($this->estado, ['COMPLETADA', 'CANCELADA']);
     }
 
     public function getEstaPorVencerAttribute(): bool
     {
+        $hoy = today();
+
         return $this->fecha_fin
-            && $this->fecha_fin->isFuture()
-            && $this->fecha_fin->diffInDays(now()) <= 7
+            && $this->fecha_fin->betweenIncluded($hoy, $hoy->copy()->addDays(7))
             && !in_array($this->estado, ['COMPLETADA', 'CANCELADA']);
     }
 

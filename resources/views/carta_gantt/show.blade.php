@@ -2,11 +2,11 @@
 @section('title', $cartaGantt->nombre)
 @section('content')
 @php
-    $mesActual = (int) date('n');
-    $semanaActual = (int) date('W');
-    $diaActual = (int) date('j');
+    $hoy = today();
+    $mesActual = $hoy->month;
+    $diaActual = $hoy->day;
     $anioPrograma = (int) $cartaGantt->anio;
-    $anioActual = (int) date('Y');
+    $anioActual = $hoy->year;
     $vistaInicial = strtolower($cartaGantt->vista_inicial ?: 'ANUAL');
     $mesVistaInicial = (int) ($cartaGantt->mes_inicial ?: $mesActual);
     $tipoReporteInicial = in_array($vistaInicial, ['mensual', 'semanal'], true) ? 'mensual' : ($vistaInicial === 'semestral' ? 'semestral' : 'anual');
@@ -132,14 +132,6 @@
             <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.35rem;flex-wrap:wrap">
                 <h2 class="page-heading" style="margin:0">{{ $cartaGantt->nombre }}</h2>
                 <span class="badge {{ $cartaGantt->estadoBadge }}">{{ ucfirst(strtolower($cartaGantt->estado)) }}</span>
-                <div style="display:flex;align-items:center;gap:.4rem;margin-left:.25rem">
-                    <label for="mesFilterSelect" style="font-size:.82rem;color:#d3e2ee">Mes del resumen</label>
-                    <select id="mesFilterSelect" onchange="filterByMonth(this.value)" class="form-input" style="padding:.3rem .6rem;font-size:.8rem;min-width:auto;width:auto;border-radius:8px;font-weight:600" title="Mes usado para resumir avance, pendientes y reprogramaciones" aria-label="Filtrar resumen por mes">
-                        @for($m = 1; $m <= 12; $m++)
-                        <option value="{{ $m }}" {{ $m === $mesActual ? 'selected' : '' }}>{{ $mesesNombres[$m] }}</option>
-                        @endfor
-                    </select>
-                </div>
             </div>
             <div class="page-subheading" style="display:flex;align-items:center;gap:.75rem;font-size:.875rem;flex-wrap:wrap">
                 <span style="background:rgba(255,255,255,.1);padding:.2rem .6rem;border-radius:6px;font-weight:600;font-family:monospace;font-size:.78rem;border:1px solid var(--surface-border)">{{ $cartaGantt->codigo ?? '—' }}</span>
@@ -343,7 +335,7 @@
         <div class="sst-stat-card">
             <div class="sst-stat-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)"><i class="bi bi-calendar-check"></i></div>
             <div style="flex:1">
-                <div class="sst-stat-label" id="labelAvanceMes">Avance {{ $mesesNombres[$mesActual] }} <span class="sst-help-tooltip" title="Porcentaje de actividades completadas para el mes seleccionado." aria-label="Porcentaje de actividades completadas para el mes seleccionado.">?</span></div>
+                <div class="sst-stat-label" id="labelAvanceMes"><span data-progress-label>Avance {{ $mesesNombres[$mesVistaInicial] }}</span> <span class="sst-help-tooltip" title="Porcentaje de actividades completadas para el mes seleccionado." aria-label="Porcentaje de actividades completadas para el mes seleccionado.">?</span></div>
                 <div class="sst-stat-value" id="monthProgressNum">{{ $mesPct }}%</div>
                 <div class="sst-progress-track"><div class="sst-progress-fill" id="monthProgressBar" style="width:{{ min(100, $mesPct) }}%;background:linear-gradient(90deg,#8b5cf6,#a78bfa)"></div></div>
             </div>
@@ -377,8 +369,19 @@
     </div>
 
     {{-- ========== TOOLBAR: VISTA + LEYENDA ========== --}}
-    <div class="sst-toolbar" id="cronograma" style="scroll-margin-top:5rem">
-        <div class="sst-view-switcher">
+    <section class="sst-toolbar" id="cronograma" aria-labelledby="tituloCronograma">
+        <div class="sst-toolbar-title">
+            <h3 id="tituloCronograma">Cronograma {{ $anioPrograma }}</h3>
+            <div class="sst-period-select">
+                <label for="mesFilterSelect">Mes del resumen y filtros</label>
+                <select id="mesFilterSelect" onchange="filterByMonth(this.value)" class="form-input">
+                    @for($m = 1; $m <= 12; $m++)
+                        <option value="{{ $m }}" @selected($m === $mesVistaInicial)>{{ $mesesNombres[$m] }}</option>
+                    @endfor
+                </select>
+            </div>
+        </div>
+        <div class="sst-view-switcher" role="group" aria-label="Escala del cronograma">
             <button class="sst-view-btn {{ $vistaInicial === 'anual' ? 'active' : '' }}" aria-pressed="{{ $vistaInicial === 'anual' ? 'true' : 'false' }}" data-view="anual" onclick="switchView('anual')" title="Ver los 12 meses del año" aria-label="Ver los 12 meses del año">
                 <i class="bi bi-calendar3-range"></i> Anual
             </button>
@@ -393,42 +396,45 @@
             </button>
         </div>
 
-        {{-- Navegación período --}}
-        <div class="sst-period-nav" id="periodNav" style="display:none">
-            <button class="sst-icon-btn" onclick="navigatePeriod(-1)" title="Periodo anterior" aria-label="Periodo anterior"><i class="bi bi-chevron-left"></i></button>
-            <span id="periodLabel" style="font-weight:600;font-size:.85rem;min-width:150px;text-align:center"></span>
-            <button class="sst-icon-btn" onclick="navigatePeriod(1)" title="Periodo siguiente" aria-label="Periodo siguiente"><i class="bi bi-chevron-right"></i></button>
-            <button class="sst-btn sst-btn-sm sst-btn-outline" onclick="navigateToToday()" style="margin-left:.3rem" title="Volver al periodo actual" aria-label="Volver al periodo actual"><i class="bi bi-geo-alt"></i> Hoy</button>
+        <div class="sst-period-nav" id="periodNav" hidden>
+            <button type="button" class="sst-icon-btn" id="ganttPeriodPrev" onclick="navigatePeriod(-1)" aria-label="Periodo anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span id="periodLabel" class="sst-period-label" aria-live="polite"></span>
+            <button type="button" class="sst-icon-btn" id="ganttPeriodNext" onclick="navigatePeriod(1)" aria-label="Periodo siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            @if($anioPrograma === $anioActual)
+                <button type="button" class="sst-btn sst-btn-sm sst-btn-outline" onclick="navigateToToday()" aria-label="Volver al periodo actual"><i class="bi bi-geo-alt" aria-hidden="true"></i> Hoy</button>
+            @endif
         </div>
 
         <div class="sst-legend">
             <span><span class="gantt-cell gantt-plan" style="width:18px;height:18px;font-size:.55rem;cursor:default">○</span> Programado</span>
             <span><span class="gantt-cell gantt-done" style="width:18px;height:18px;font-size:.55rem;cursor:default">✓</span> Realizado</span>
             <span><span class="gantt-cell gantt-partial" style="width:18px;height:18px;font-size:.5rem;cursor:default">2/4</span> Parcial</span>
-            <span><span style="width:18px;height:18px;border-radius:4px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);display:inline-block"></span> Vencida</span>
+            <span><span class="gantt-cell gantt-overdue" style="width:18px;height:18px;font-size:.55rem;cursor:default" aria-hidden="true">!</span> Vencida</span>
         </div>
-    </div>
+    </section>
 
-    <div class="sst-activity-filter" aria-label="Filtros rápidos de actividades">
-        <div>
-            <div class="sst-activity-filter-title"><i class="bi bi-funnel"></i> Filtro rápido</div>
-            <div class="sst-activity-filter-help" id="activityFilterInfo">Mostrando todas las actividades del programa.</div>
+    <div class="sst-activity-filter" role="region" aria-label="Filtros de actividades">
+        <div class="sst-activity-search">
+            <label class="sst-activity-filter-title" for="ganttSearch"><i class="bi bi-search" aria-hidden="true"></i> Buscar actividad</label>
+            <input type="search" class="form-input" id="ganttSearch" placeholder="Actividad, categoría o responsable" oninput="applyActivityFilter()">
+            <div class="sst-activity-filter-help" id="activityFilterInfo" role="status"></div>
         </div>
         <div class="sst-activity-filter-buttons">
             <button type="button" class="sst-filter-btn active" aria-pressed="true" data-filter="all" onclick="setActivityFilter('all')">Todas <span data-filter-badge="all">0</span></button>
             <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="mine" onclick="setActivityFilter('mine')">Mi alcance <span data-filter-badge="mine">0</span></button>
-            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="pending" onclick="setActivityFilter('pending')">Pendientes mes <span data-filter-badge="pending">0</span></button>
-            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="overdue" onclick="setActivityFilter('overdue')">Vencidas <span data-filter-badge="overdue">0</span></button>
-            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="done" onclick="setActivityFilter('done')">Completadas mes <span data-filter-badge="done">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="pending" onclick="setActivityFilter('pending')">Pendientes del mes <span data-filter-badge="pending">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="partial" onclick="setActivityFilter('partial')">Parciales del mes <span data-filter-badge="partial">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="overdue" onclick="setActivityFilter('overdue')">Vencidas sin avance <span data-filter-badge="overdue">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="done" onclick="setActivityFilter('done')">Completadas del mes <span data-filter-badge="done">0</span></button>
         </div>
     </div>
     <div class="sst-filter-empty" id="activityFilterEmpty" style="display:none">
         <i class="bi bi-search"></i>
         <div>
             <strong>No hay actividades para este filtro.</strong>
-            <span>Cambia el mes o vuelve a ver todas las actividades del programa.</span>
+            <span>Ajusta la búsqueda o limpia los filtros para ver todas las actividades.</span>
         </div>
-        <button type="button" class="sst-btn sst-btn-sm sst-btn-outline" onclick="setActivityFilter('all')">Ver todas</button>
+        <button type="button" class="sst-btn sst-btn-sm sst-btn-outline" onclick="clearActivityFilters()">Limpiar filtros</button>
     </div>
 
     {{-- ========== VISTA ANUAL (por defecto) ========== --}}
@@ -453,7 +459,7 @@
                 <div class="sst-cat-icon"><i class="bi bi-folder2-open"></i></div>
                 <div>
                     <h3 class="sst-cat-title">{{ $categoria->nombre }}</h3>
-                    <span style="font-size:.72rem;color:var(--text-muted)" data-filter-count>{{ $catActs->count() }} actividades · {{ $catPct }}% avance</span>
+                    <span style="font-size:.72rem;color:var(--text-muted)" data-filter-count data-progress="{{ $catPct }}">{{ $catActs->count() }} actividades · {{ $catPct }}% avance</span>
                 </div>
                 <div class="sst-cat-progress"><div class="sst-cat-progress-fill" style="width:{{ min(100, $catPct) }}%"></div></div>
             </div>
@@ -511,7 +517,7 @@
         @endif
 
         {{-- Tabla Gantt Anual --}}
-        <div class="sst-table-wrap">
+        <div class="sst-table-wrap" tabindex="0" role="region" aria-label="Cronograma de {{ $categoria->nombre }}">
         <table class="sst-gantt">
             <thead><tr>
                 <th class="sst-th-sticky" style="min-width:220px">Actividad</th>
@@ -519,7 +525,7 @@
                 <th style="width:55px;text-align:center">Prior.</th>
                 <th style="width:70px;text-align:center">Estado</th>
                 @foreach(['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] as $idx => $mesNom)
-                <th class="sst-th-mes {{ ($idx + 1) === $mesActual ? 'sst-mes-actual' : '' }}">{{ $mesNom }}</th>
+                <th class="sst-th-mes {{ $anioPrograma === $anioActual && ($idx + 1) === $mesActual ? 'sst-mes-actual' : '' }}">{{ $mesNom }}</th>
                 @endforeach
                 <th class="sst-actions-sticky" style="width:92px" title="Acciones disponibles para cada actividad" aria-label="Acciones">Acc.</th>
             </tr></thead>
@@ -527,7 +533,7 @@
             @forelse($catActs as $act)
             @include('carta_gantt._activity_row', ['act' => $act, 'mesActual' => $mesActual])
             @empty
-            <tr><td colspan="17" style="padding:2rem;color:var(--text-muted);font-style:italic;text-align:center">
+            <tr><td class="sst-empty-row" colspan="17" style="padding:2rem;color:var(--text-muted);font-style:italic;text-align:center">
                 Sin actividades. @if($puedeCrear)<button class="sst-link" onclick="toggleAddActividad({{ $categoria->id }})">Agregar primera actividad</button>@endif
             </td></tr>
             @endforelse

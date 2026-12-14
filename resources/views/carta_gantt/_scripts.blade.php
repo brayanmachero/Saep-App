@@ -1,9 +1,9 @@
 {{-- Carta Gantt Scripts --}}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    updateStats();
-    applyActivityFilter();
     switchView(VISTA_INICIAL);
+    const linkedActivity = /^#actividad-(\d+)$/.exec(window.location.hash);
+    if (linkedActivity) scrollToActividad(Number(linkedActivity[1]));
 
     // CSV file input: toggle placeholder/file info
     const csvInput = document.getElementById('csvFileInput');
@@ -24,8 +24,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ============ CONSTANTS ============
 const ANIO = {{ $anioPrograma }};
-const ANIO_ACTUAL = new Date().getFullYear();
+const ANIO_ACTUAL = {{ $anioActual }};
 const MES_ACTUAL = {{ $mesActual }};
+const DIA_ACTUAL = {{ $diaActual }};
 const VISTA_INICIAL = @json($vistaInicial);
 const MES_INICIAL = {{ $mesVistaInicial }};
 const PUEDE_EDITAR = {{ ($puedeEditar ?? false) ? 'true' : 'false' }};
@@ -34,11 +35,14 @@ const USER_HAS_PROGRAM_SCOPE = {{ ($usuarioTieneAlcancePrograma ?? false) ? 'tru
 const MESES = @json($mesesNombres);
 const MESES_CORTO = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const actividadesData = @json($actividadesJson);
+const actividadesPorId = new Map(actividadesData.map(actividad => [Number(actividad.id), actividad]));
+const busquedaPorId = new Map(actividadesData.map(actividad => [Number(actividad.id),
+    normalizarBusqueda([actividad.nombre, actividad.categoria, actividad.responsable].filter(Boolean).join(' ')),
+]));
 
 let currentView = VISTA_INICIAL;
-let periodoSem = MES_ACTUAL <= 6 ? 1 : 2;
 let periodoMes = MES_INICIAL;
-let periodoSemana = 0;
+let periodoSemana = semanaInicial(periodoMes);
 let currentActivityFilter = 'all';
 let occurrenceModalContext = null;
 let occurrenceModalBusy = false;
@@ -57,13 +61,7 @@ function switchView(view) {
         button.setAttribute('aria-pressed', String(active));
     });
 
-    const periodNav = document.getElementById('periodNav');
-
-    if (view === 'anual') {
-        periodNav.style.display = 'none';
-    } else {
-        periodNav.style.display = 'flex';
-    }
+    document.getElementById('periodNav').hidden = view === 'anual';
 
     if (view === 'semanal') {
         periodoSemana = Math.min(periodoSemana, Math.max(0, buildSemanasCalendario(periodoMes).length - 1));
@@ -72,44 +70,59 @@ function switchView(view) {
     rebuildAllTables();
 }
 
+function semanaInicial(mes) {
+    return Math.max(0, buildSemanasCalendario(mes).findIndex(semana => semana.containsToday));
+}
+
+function setPeriodMonth(mes, semana = semanaInicial(mes)) {
+    periodoMes = mes;
+    periodoSemana = semana;
+}
+
 function goToMonthlyProgress(mes) {
-    periodoMes = Number(mes);
-    periodoSemana = 0;
-    selectedStatMonth = periodoMes;
-    const monthSelect = document.getElementById('mesFilterSelect');
-    if (monthSelect) monthSelect.value = String(periodoMes);
+    setPeriodMonth(Number(mes));
     switchView('mensual');
-    updateStats();
+    document.querySelector('[data-view="mensual"]').focus({ preventScroll: true });
 }
 
 function navigatePeriod(dir) {
     if (currentView === 'semestral') {
-        periodoSem = Math.max(1, Math.min(2, periodoSem + dir));
+        const mesDestino = periodoMes + dir * 6;
+        if (mesDestino >= 1 && mesDestino <= 12) setPeriodMonth(mesDestino);
     } else if (currentView === 'mensual') {
-        periodoMes = Math.max(1, Math.min(12, periodoMes + dir));
-        periodoSemana = 0;
+        setPeriodMonth(Math.max(1, Math.min(12, periodoMes + dir)));
     } else if (currentView === 'semanal') {
-        const semanas = buildSemanasCalendario(periodoMes);
-        if (dir > 0 && periodoSemana < semanas.length - 1) {
-            periodoSemana++;
-        } else if (dir < 0 && periodoSemana > 0) {
-            periodoSemana--;
+        const ultimaSemana = buildSemanasCalendario(periodoMes).length - 1;
+        if (periodoSemana + dir >= 0 && periodoSemana + dir <= ultimaSemana) {
+            periodoSemana += dir;
         } else if (dir > 0 && periodoMes < 12) {
-            periodoMes++;
-            periodoSemana = 0;
+            setPeriodMonth(periodoMes + 1, 0);
         } else if (dir < 0 && periodoMes > 1) {
-            periodoMes--;
-            periodoSemana = buildSemanasCalendario(periodoMes).length - 1;
+            const mesAnterior = periodoMes - 1;
+            setPeriodMonth(mesAnterior, buildSemanasCalendario(mesAnterior).length - 1);
         }
     }
     rebuildAllTables();
 }
 
 function navigateToToday() {
-    periodoSem = MES_ACTUAL <= 6 ? 1 : 2;
-    periodoMes = MES_ACTUAL;
-    periodoSemana = 0;
+    if (ANIO !== ANIO_ACTUAL) return;
+    setPeriodMonth(MES_ACTUAL);
     rebuildAllTables();
+}
+
+function updatePeriodControls() {
+    document.getElementById('mesFilterSelect').value = String(periodoMes);
+    const prev = document.getElementById('ganttPeriodPrev');
+    const next = document.getElementById('ganttPeriodNext');
+    if (currentView === 'semestral') {
+        prev.disabled = periodoMes <= 6;
+        next.disabled = periodoMes > 6;
+    } else {
+        prev.disabled = periodoMes === 1 && (currentView !== 'semanal' || periodoSemana === 0);
+        next.disabled = periodoMes === 12
+            && (currentView !== 'semanal' || periodoSemana === buildSemanasCalendario(12).length - 1);
+    }
 }
 
 // ============ REBUILD TABLE COLUMNS ============
@@ -121,7 +134,7 @@ function rebuildAllTables() {
         columns = buildAnualColumns();
     } else if (currentView === 'semestral') {
         columns = buildSemestralColumns();
-        label.textContent = 'Semestre ' + periodoSem + ' (' + MESES[columns[0].mes] + ' – ' + MESES[columns[columns.length-1].mes] + ')';
+        label.textContent = 'Semestre ' + (periodoMes <= 6 ? 1 : 2) + ' (' + MESES[columns[0].mes] + ' – ' + MESES[columns[columns.length-1].mes] + ')';
     } else if (currentView === 'mensual') {
         columns = buildMensualColumns(periodoMes);
         label.textContent = MESES[periodoMes] + ' ' + ANIO;
@@ -137,23 +150,25 @@ function rebuildAllTables() {
         rebuildTableRows(table, columns);
     });
 
+    updatePeriodControls();
+    updateStats();
     applyActivityFilter();
 }
 
 function buildAnualColumns() {
     const cols = [];
     for (let m = 1; m <= 12; m++) {
-        cols.push({ type: 'month', mes: m, label: MESES_CORTO[m], highlight: m === MES_ACTUAL });
+        cols.push({ type: 'month', mes: m, label: MESES_CORTO[m], highlight: m === periodoMes });
     }
     return cols;
 }
 
 function buildSemestralColumns() {
-    const start = periodoSem === 1 ? 1 : 7;
-    const end = periodoSem === 1 ? 6 : 12;
+    const start = periodoMes <= 6 ? 1 : 7;
+    const end = start + 5;
     const cols = [];
     for (let m = start; m <= end; m++) {
-        cols.push({ type: 'month', mes: m, label: MESES_CORTO[m], highlight: m === MES_ACTUAL });
+        cols.push({ type: 'month', mes: m, label: MESES_CORTO[m], highlight: m === periodoMes });
     }
     return cols;
 }
@@ -169,7 +184,6 @@ function buildMensualColumns(mes) {
 
 function buildSemanasCalendario(mes) {
     const lastDay = new Date(ANIO, mes, 0).getDate();
-    const today = new Date();
     const weeks = [];
     let start = 1;
     while (start <= lastDay) {
@@ -181,7 +195,7 @@ function buildSemanasCalendario(mes) {
             dayEnd: end,
             startKey: dateKey(ANIO, mes, start),
             endKey: dateKey(ANIO, mes, end),
-            containsToday: today.getFullYear() === ANIO && today.getMonth() + 1 === mes && today.getDate() >= start && today.getDate() <= end,
+            containsToday: ANIO === ANIO_ACTUAL && MES_ACTUAL === mes && DIA_ACTUAL >= start && DIA_ACTUAL <= end,
         });
         start = end + 1;
     }
@@ -203,7 +217,7 @@ function buildSemanalColumns(mes, semanaIndex) {
             type: 'day', mes, day: d, dow,
             dateKey: dateKey(ANIO, mes, d),
             label: dayNames[dow] + ' ' + d,
-            highlight: semana.containsToday && new Date().getDate() === d
+            highlight: semana.containsToday && DIA_ACTUAL === d
         });
     }
     return cols;
@@ -225,14 +239,13 @@ function rebuildTableHeaders(table, columns) {
         const th = document.createElement('th');
         th.className = 'sst-th-mes' + (col.highlight ? ' sst-mes-actual' : '');
         th.textContent = col.label;
-        th.style.fontSize = currentView === 'semanal' ? '.6rem' : '.7rem';
-        th.style.minWidth = currentView === 'semanal' ? '32px' : '38px';
+        th.scope = 'col';
         thead.insertBefore(th, actionsTh);
     });
 
     // Update colspan for planes de accion rows
     const totalCols = fixedCols + columns.length + 1;
-    table.closest('.sst-cat-card')?.querySelectorAll('.sst-planes-row td[colspan]').forEach(td => {
+    table.querySelectorAll('.sst-planes-row td[colspan], .sst-empty-row').forEach(td => {
         td.setAttribute('colspan', totalCols);
     });
 }
@@ -240,7 +253,7 @@ function rebuildTableHeaders(table, columns) {
 function rebuildTableRows(table, columns) {
     table.querySelectorAll('.sst-act-row').forEach(row => {
         const actId = parseInt(row.dataset.actividadId);
-        const actData = actividadesData.find(a => a.id === actId);
+        const actData = getActividadData(actId);
         if (!actData) return;
         updateMonthlyRowSummary(row, actData, columns[0]?.mes);
         const fixedCols = 4;
@@ -365,10 +378,12 @@ function buildMonthlyWeekControl(actData, seg, col, week) {
 
 function buildOccurrenceControl(actData, occurrences, done, total, target, col) {
     const complete = done === total;
+    const todayKey = dateKey(ANIO_ACTUAL, MES_ACTUAL, DIA_ACTUAL);
+    const overdue = occurrences.some(occurrence => !occurrence.realizado && occurrence.fecha_fin && occurrence.fecha_fin < todayKey);
     const el = document.createElement(PUEDE_EDITAR ? 'button' : 'span');
-    el.className = 'gantt-cell ' + (complete ? 'gantt-done' : (done > 0 ? 'gantt-partial' : 'gantt-plan'));
-    el.textContent = total > 1 ? done + '/' + total : (complete ? '✓' : '○');
-    el.title = actData.nombre + ': ' + done + '/' + total + ' fecha(s) realizadas.' + (PUEDE_EDITAR ? (total > 1 ? ' Clic para revisar cada fecha.' : ' Clic para actualizar.') : ' Solo lectura.');
+    el.className = 'gantt-cell ' + (complete ? 'gantt-done' : (done > 0 ? 'gantt-partial' : (overdue ? 'gantt-overdue' : 'gantt-plan')));
+    el.textContent = total > 1 ? done + '/' + total : (complete ? '✓' : overdue ? '!' : '○');
+    el.title = actData.nombre + ': ' + done + '/' + total + ' fecha(s) realizadas.' + (overdue ? ' Hay fechas vencidas.' : '') + (PUEDE_EDITAR ? (total > 1 ? ' Clic para revisar cada fecha.' : ' Clic para actualizar.') : ' Solo lectura.');
     el.setAttribute('aria-label', el.title);
     if (PUEDE_EDITAR) el.onclick = () => total > 1
         ? openOccurrenceModal(actData.id, occurrences, col.label)
@@ -452,8 +467,6 @@ async function resetOccurrencePeriod() {
         });
         actData.estado = data.estado || actData.estado;
         rebuildAllTables();
-        updateStats();
-        applyActivityFilter();
     } catch (error) {
         console.error(error);
         alert('No se pudo reiniciar el período. ' + error.message);
@@ -465,9 +478,12 @@ async function resetOccurrencePeriod() {
 
 function buildLegacyControl(actData, col, done, cantReal, cantProg) {
     const el = document.createElement(PUEDE_EDITAR ? 'button' : 'span');
-    el.className = 'gantt-cell ' + (done ? 'gantt-done' : (cantReal > 0 ? 'gantt-partial' : 'gantt-plan'));
-    el.textContent = cantReal > cantProg ? Math.round(cantReal / cantProg * 100) + '%' : (cantProg > 1 ? (done ? '✓' : cantReal + '/' + cantProg) : (done ? '✓' : '○'));
-    el.title = actData.nombre + ': ' + (done ? 'realizado' : 'programado') + '.' + (actData.periodicidad === 'MENSUAL' ? ' Clic para ver las semanas del mes.' : '');
+    const overdue = !done && isPastProgramMonth(col.mes);
+    const state = done ? 'realizado' : overdue ? 'vencido' : cantReal > 0 ? 'parcial' : 'programado';
+    el.className = 'gantt-cell ' + (done ? 'gantt-done' : (cantReal > 0 ? 'gantt-partial' : (overdue ? 'gantt-overdue' : 'gantt-plan')));
+    el.textContent = cantReal > cantProg ? Math.round(cantReal / cantProg * 100) + '%' : (cantProg > 1 ? (done ? '✓' : cantReal + '/' + cantProg) : (done ? '✓' : overdue ? '!' : '○'));
+    el.title = actData.nombre + ' · ' + col.label + ': ' + state + ', ' + cantReal + ' de ' + cantProg + ' ejecuciones.' + (actData.periodicidad === 'MENSUAL' ? ' Clic para ver las semanas del mes.' : '');
+    el.setAttribute('aria-label', el.title);
     if (PUEDE_EDITAR) el.onclick = () => actData.periodicidad === 'MENSUAL'
         ? goToMonthlyProgress(col.mes)
         : toggleSeguimiento(actData.id, col.mes, el);
@@ -487,11 +503,11 @@ function setActivityFilter(filter) {
 }
 
 function getSelectedActivityMonth() {
-    return parseInt(document.getElementById('mesFilterSelect')?.value || selectedStatMonth || MES_ACTUAL);
+    return periodoMes;
 }
 
 function getActividadData(actId) {
-    return actividadesData.find(a => parseInt(a.id) === parseInt(actId));
+    return actividadesPorId.get(Number(actId));
 }
 
 function getSeguimientoMes(actData, mes) {
@@ -523,6 +539,9 @@ function matchesFilter(actData, filter) {
     if (filter === 'pending') {
         return !!(seg?.programado && !seg?.realizado && parseInt(seg?.cantidad_realizada || 0) === 0);
     }
+    if (filter === 'partial') {
+        return !!(seg?.programado && !seg?.realizado && Number(seg.cantidad_realizada) > 0);
+    }
     if (filter === 'overdue') {
         return actividadTieneVencidos(actData);
     }
@@ -533,16 +552,18 @@ function matchesFilter(actData, filter) {
     return true;
 }
 
-function matchesActivityFilter(actData) {
-    return matchesFilter(actData, currentActivityFilter);
+function normalizarBusqueda(valor) {
+    return valor.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('es').trim();
 }
 
-function updateActivityFilterBadges() {
-    const filters = ['all', 'mine', 'pending', 'overdue', 'done'];
-    filters.forEach(filter => {
-        const count = actividadesData.filter(actData => matchesFilter(actData, filter)).length;
-        const badge = document.querySelector('[data-filter-badge="' + filter + '"]');
-        if (badge) badge.textContent = count;
+function clearActivityFilters() {
+    document.getElementById('ganttSearch').value = '';
+    setActivityFilter('all');
+}
+
+function updateActivityFilterBadges(actividades) {
+    document.querySelectorAll('[data-filter-badge]').forEach(badge => {
+        badge.textContent = actividades.filter(actividad => matchesFilter(actividad, badge.dataset.filterBadge)).length;
     });
 }
 
@@ -554,15 +575,18 @@ function closeActivityDetailRows(actId) {
 }
 
 function applyActivityFilter() {
-    updateActivityFilterBadges();
+    const terms = normalizarBusqueda(document.getElementById('ganttSearch').value).split(/\s+/).filter(Boolean);
+    const candidates = actividadesData.filter(actividad => terms.every(term => busquedaPorId.get(Number(actividad.id)).includes(term)));
+    updateActivityFilterBadges(candidates);
+    const visibleIds = new Set(candidates.filter(actividad => matchesFilter(actividad, currentActivityFilter)).map(actividad => Number(actividad.id)));
+    const isFiltered = terms.length > 0 || currentActivityFilter !== 'all';
 
     const rows = Array.from(document.querySelectorAll('.sst-act-row'));
     let visible = 0;
 
     rows.forEach(row => {
         const actId = parseInt(row.dataset.actividadId);
-        const actData = getActividadData(actId);
-        const show = matchesActivityFilter(actData);
+        const show = visibleIds.has(actId);
         row.style.display = show ? '' : 'none';
         if (show) visible++;
         else closeActivityDetailRows(actId);
@@ -572,26 +596,19 @@ function applyActivityFilter() {
         const cardRows = Array.from(card.querySelectorAll('.sst-act-row'));
         const visibleRows = cardRows.filter(row => row.style.display !== 'none');
         const count = card.querySelector('[data-filter-count]');
-        card.style.display = visibleRows.length > 0 ? '' : 'none';
+        card.style.display = !isFiltered || visibleRows.length > 0 ? '' : 'none';
         if (count) {
-            const pct = card.querySelector('.sst-cat-progress-fill')?.style.width || '0%';
-            const pctText = pct.replace('%', '') || '0';
-            count.textContent = currentActivityFilter === 'all'
-                ? cardRows.length + ' actividades · ' + pctText + '% avance'
-                : visibleRows.length + '/' + cardRows.length + ' visibles · ' + pctText + '% avance';
+            const progreso = count.dataset.progress || '0';
+            const actividades = isFiltered ? visibleRows.length + '/' + cardRows.length + ' visibles' : cardRows.length + ' actividades';
+            count.textContent = actividades + ' · ' + progreso + '% avance';
         }
     });
 
     const info = document.getElementById('activityFilterInfo');
     if (info) {
-        const labels = {
-            all: 'Mostrando todas las actividades del programa.',
-            mine: USER_HAS_PROGRAM_SCOPE ? 'Mostrando el alcance asignado a tu usuario en este programa.' : 'Mostrando solo actividades donde figuras como responsable.',
-            pending: 'Mostrando actividades pendientes del mes seleccionado.',
-            overdue: 'Mostrando actividades vencidas sin avance.',
-            done: 'Mostrando actividades completadas del mes seleccionado.'
-        };
-        info.textContent = (labels[currentActivityFilter] || labels.all) + ' ' + visible + ' de ' + rows.length + ' visibles.';
+        const usaMes = ['pending', 'partial', 'done'].includes(currentActivityFilter);
+        info.textContent = visible + ' de ' + rows.length + ' actividades visibles'
+            + (usaMes ? ' · ' + MESES[periodoMes] + ' ' + ANIO : '');
     }
 
     const empty = document.getElementById('activityFilterEmpty');
@@ -626,8 +643,6 @@ async function updateMonthlyWeekProgress(actId, mes, weekStart, direction, butto
     } finally {
         monthlyProgressBusy = false;
         rebuildAllTables();
-        updateStats();
-        applyActivityFilter();
     }
 }
 
@@ -642,7 +657,7 @@ function toggleSeguimiento(actId, mes, el) {
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(data => {
         // Update local data
-        const actData = actividadesData.find(a => a.id === actId);
+        const actData = getActividadData(actId);
         if (actData) {
             if (actData.seguimiento[mes]) {
                 actData.seguimiento[mes].realizado = data.realizado;
@@ -654,8 +669,6 @@ function toggleSeguimiento(actId, mes, el) {
         }
         // Rebuild the current view to reflect changes
         rebuildAllTables();
-        updateStats();
-        applyActivityFilter();
     })
     .catch(err => { console.error(err); alert('Error al actualizar seguimiento.'); })
     .finally(() => { el.style.opacity = '1'; el.style.pointerEvents = ''; });
@@ -684,8 +697,6 @@ function toggleOcurrencia(actId, occurrenceId, el) {
         }
         actData.estado = data.estado || actData.estado;
         rebuildAllTables();
-        updateStats();
-        applyActivityFilter();
         renderOccurrenceModal();
     })
     .catch(err => { console.error(err); alert('Error al actualizar la ocurrencia.'); })
@@ -712,18 +723,20 @@ function scrollToActividad(actId) {
     const row = document.querySelector('[data-actividad-id="' + actId + '"]');
     if (!row) return;
 
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (row.style.display === 'none') clearActivityFilters();
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    row.scrollIntoView({ behavior, block: 'center', inline: 'nearest' });
     row.classList.add('sst-row-focus');
     setTimeout(() => row.classList.remove('sst-row-focus'), 1800);
 }
 
 function openActividadComentarios(actId) {
+    scrollToActividad(actId);
     const row = document.getElementById('comentarios-' + actId);
     if (row && row.style.display === 'none') {
         toggleComentarios(actId);
     }
 
-    scrollToActividad(actId);
     setTimeout(() => {
         const target = document.getElementById('comentarios-' + actId);
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -815,7 +828,7 @@ function openEditModal(row) {
 // ============ DETAIL MODAL ============
 function openDetail(row) {
     const data = JSON.parse(row.dataset.act);
-    const act = actividadesData.find(a => a.id === data.id);
+    const act = getActividadData(data.id);
     if (!act) return;
 
     const priLabels = {ALTA:'Alta',MEDIA:'Media',BAJA:'Baja'};
@@ -874,15 +887,9 @@ function escHtml(str) {
 }
 
 // ============ STATS UPDATE ============
-let selectedStatMonth = MES_ACTUAL;
-
 function filterByMonth(mes) {
-    selectedStatMonth = parseInt(mes);
-    periodoMes = selectedStatMonth;
-    periodoSemana = 0;
-    if (currentView === 'mensual' || currentView === 'semanal') rebuildAllTables();
-    updateStats();
-    applyActivityFilter();
+    setPeriodMonth(Number(mes));
+    rebuildAllTables();
 }
 
 function updateStats() {
@@ -890,7 +897,7 @@ function updateStats() {
     let mesProgTotal = 0, mesRealTotal = 0;
     let completadas = 0, enProgreso = 0, vencidosMes = 0, pendientesMes = 0;
     let reprogMes = 0;
-    const mesFiltro = selectedStatMonth;
+    const mesFiltro = periodoMes;
 
     // Helper: get realized quantity
     // Recorded quantities are authoritative, including overachievement.
@@ -906,7 +913,7 @@ function updateStats() {
                 const cantReal = getCantReal(s, cantProg);
                 progTotal += cantProg;
                 realTotal += cantReal;
-                if (!s.realizado && (ANIO < ANIO_ACTUAL || (ANIO === ANIO_ACTUAL && m < mesFiltro))) { vencidosMes++; }
+                if (!s.realizado && isPastProgramMonth(m)) vencidosMes++;
                 // Selected month stats
                 if (m === mesFiltro) {
                     mesProgTotal += cantProg;
@@ -940,7 +947,7 @@ function updateStats() {
     const lblAvMes = document.getElementById('labelAvanceMes');
     if (mBar) mBar.style.width = Math.min(100, mesPct) + '%';
     if (mNum) mNum.textContent = mesPct + '%';
-    if (lblAvMes) lblAvMes.textContent = 'Avance ' + MESES[mesFiltro];
+    if (lblAvMes) lblAvMes.querySelector('[data-progress-label]').textContent = 'Avance ' + MESES[mesFiltro];
 
     // Stat cards
     const mesLabel = MESES_CORTO[mesFiltro];
@@ -968,7 +975,7 @@ function updateStats() {
         let catProg = 0, catReal = 0;
         card.querySelectorAll('.sst-act-row').forEach(row => {
             const actId = parseInt(row.dataset.actividadId);
-            const actData = actividadesData.find(a => a.id === actId);
+            const actData = getActividadData(actId);
             if (!actData) return;
             const cantProg = actData.cantidad_programada || 1;
             for (let m = 1; m <= 12; m++) {
@@ -985,6 +992,7 @@ function updateStats() {
         const catInfo = card.querySelector('[data-filter-count]');
         if (catInfo) {
             const count = card.querySelectorAll('.sst-act-row').length;
+            catInfo.dataset.progress = String(catPct);
             catInfo.textContent = count + ' actividades · ' + catPct + '% avance';
         }
     });
