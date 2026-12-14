@@ -39,6 +39,8 @@
             'descripcion' => $a->descripcion,
             'responsable' => $a->nombre_responsable,
             'responsable_id' => $a->responsable_id,
+            'responsable_vinculado' => (bool) $a->responsableUser,
+            'responsable_original' => $a->responsableUser ? null : $a->responsable,
             'categoria' => $a->categoria->nombre ?? '—',
             'prioridad' => $a->prioridad,
             'estado' => $a->estado,
@@ -137,7 +139,7 @@
                 <span style="background:rgba(255,255,255,.1);padding:.2rem .6rem;border-radius:6px;font-weight:600;font-family:monospace;font-size:.78rem;border:1px solid var(--surface-border)">{{ $cartaGantt->codigo ?? '—' }}</span>
                 <span><i class="bi bi-calendar3"></i> {{ $cartaGantt->anio }}</span>
                 @if($cartaGantt->centroCosto)<span><i class="bi bi-building"></i> {{ $cartaGantt->centroCosto->nombre }}</span>@endif
-                @if($cartaGantt->responsable)<span><i class="bi bi-person-fill"></i> {{ $cartaGantt->responsable->nombre_completo }}</span>@endif
+                @if($cartaGantt->responsable)<span><i class="bi bi-person-fill"></i> Responsable: {{ $cartaGantt->responsable->nombre_completo }}</span>@endif
                 @if($cartaGantt->asignados->isNotEmpty())
                 <span title="{{ $cartaGantt->asignados->pluck('email')->filter()->join(', ') }}">
                     <i class="bi bi-people-fill"></i>
@@ -165,6 +167,7 @@
             @endif
             @if($puedeAdministrarPrograma)
             <a href="{{ route('carta-gantt.edit', $cartaGantt) }}" class="sst-btn sst-btn-outline" title="Editar datos generales del programa" aria-label="Editar datos generales del programa"><i class="bi bi-pencil"></i> Editar</a>
+            <a href="{{ route('carta-gantt.edit', $cartaGantt) }}#asignacion" class="sst-btn sst-btn-outline"><i class="bi bi-people" aria-hidden="true"></i> Gestionar equipo</a>
             @endif
         </div>
     </div>
@@ -425,9 +428,48 @@
             <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="pending" onclick="setActivityFilter('pending')">Pendientes del mes <span data-filter-badge="pending">0</span></button>
             <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="partial" onclick="setActivityFilter('partial')">Parciales del mes <span data-filter-badge="partial">0</span></button>
             <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="overdue" onclick="setActivityFilter('overdue')">Vencidas sin avance <span data-filter-badge="overdue">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="unassigned" onclick="setActivityFilter('unassigned')">Sin responsable vinculado <span data-filter-badge="unassigned">0</span></button>
             <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="done" onclick="setActivityFilter('done')">Completadas del mes <span data-filter-badge="done">0</span></button>
         </div>
     </div>
+    @if($puedeAdministrarPrograma && $allActividades->isNotEmpty())
+        <div class="glass-card gantt-batch-bar">
+            <button type="button" class="sst-btn sst-btn-outline" id="ganttBatchToggle" aria-pressed="false">
+                <i class="bi bi-person-plus" aria-hidden="true"></i> Asignar responsable
+            </button>
+            <div class="gantt-batch-panel" id="ganttBatchPanel" hidden>
+                <strong id="ganttBatchCount" role="status"></strong>
+                <button type="button" class="sst-btn sst-btn-outline" id="ganttBatchVisible">Seleccionar visibles</button>
+                <button type="button" class="sst-btn sst-btn-primary" id="ganttBatchReview" disabled>Revisar selección</button>
+            </div>
+        </div>
+        <dialog id="ganttBatchDialog" class="gantt-dialog" aria-labelledby="ganttBatchHeading">
+            <form method="POST" action="{{ route('carta-gantt.actividades.asignar', $cartaGantt) }}">
+                @csrf
+                <div class="sst-modal-header">
+                    <h3 id="ganttBatchHeading" style="margin:0">Asignar responsable</h3>
+                    <button type="button" class="sst-icon-btn" onclick="this.closest('dialog').close()" aria-label="Cerrar asignación"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+                <div class="sst-modal-body">
+                    @include('carta_gantt._person_field', [
+                        'fieldId' => 'gantt-batch-owner',
+                        'label' => 'Responsable de las actividades',
+                        'usuarios' => $usuarios->where('activo', true),
+                        'required' => true,
+                        'help' => 'Esta persona quedará como responsable de cada actividad seleccionada.',
+                    ])
+                    <p id="ganttBatchTotal" class="gantt-field-help"></p>
+                    <ul class="gantt-review-list" id="ganttBatchNames"></ul>
+                    <div id="ganttBatchInputs" hidden></div>
+                </div>
+                <div class="gantt-dialog-footer">
+                    <button type="button" class="sst-btn sst-btn-outline" onclick="this.closest('dialog').close()">Volver a la selección</button>
+                    <button type="submit" class="sst-btn sst-btn-primary">Confirmar asignación</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
+
     <div class="sst-filter-empty" id="activityFilterEmpty" style="display:none">
         <i class="bi bi-search"></i>
         <div>
@@ -626,51 +668,72 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-{{-- ========== MODAL EDITAR ACTIVIDAD ========== --}}
-<div id="editModal" class="sst-modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
-    <div class="sst-modal" style="max-width:640px">
+@if($puedeGestionarActividades)
+<dialog id="editModal" class="gantt-dialog" aria-labelledby="ganttEditTitle">
+    <form id="editForm" method="POST">
+        @csrf @method('PUT')
         <div class="sst-modal-header">
-            <h3 style="margin:0;font-size:1rem;font-weight:700"><i class="bi bi-pencil-square"></i> Editar Actividad</h3>
-            <button onclick="document.getElementById('editModal').style.display='none'" class="sst-icon-btn" title="Cerrar edición" aria-label="Cerrar edición"><i class="bi bi-x-lg"></i></button>
+            <h3 id="ganttEditTitle" style="margin:0;font-size:1rem;font-weight:700">Editar actividad</h3>
+            <button type="button" onclick="this.closest('dialog').close()" class="sst-icon-btn" aria-label="Cerrar edición"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <div class="sst-modal-body">
-            <form id="editForm" method="POST">
-                @csrf @method('PUT')
-                <div class="sst-form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.85rem">
-                    <div class="form-group" style="margin:0;grid-column:1/-1"><label class="sst-label">Nombre *</label><input type="text" name="nombre" id="edit-nombre" required class="form-input"></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Responsable</label>
-                        <select name="responsable_id" id="edit-responsable" class="form-input"><option value="">— Sin asignar —</option>
-                            @foreach($usuarios as $u)<option value="{{ $u->id }}">{{ $u->name }} {{ $u->apellido_paterno ?? '' }}</option>@endforeach
-                        </select></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Prioridad</label>
-                        <select name="prioridad" id="edit-prioridad" class="form-input">@foreach(\App\Models\SstActividad::prioridadesMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Estado</label>
-                        <select name="estado" id="edit-estado" class="form-input">@foreach(\App\Models\SstActividad::estadosMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Periodicidad</label>
-                        <select name="periodicidad" id="edit-periodicidad" class="form-input"><option value="">— Ninguna —</option>@foreach(\App\Models\SstActividad::periodicidadesMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Cantidad <small style="text-transform:none;font-weight:400">(repeticiones/mes)</small></label><input type="number" name="cantidad_programada" id="edit-cantidad" class="form-input" value="1" min="1" max="999"></div>
-                    <div class="form-group" style="grid-column:1/-1;margin:0"><input type="hidden" name="permitir_exceder_meta" value="0"><label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem"><input type="checkbox" name="permitir_exceder_meta" value="1" id="edit-permitir-exceder-meta"> Permitir superar la meta mensual</label><small style="display:block;color:var(--text-muted);font-size:.72rem">En actividades mensuales permite sumar ejecuciones adicionales y mostrar un cumplimiento superior al 100%. Desactivarlo bloquea nuevas sumas al llegar a la meta; conserva lo ya registrado.</small></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Fecha inicio</label><input type="date" name="fecha_inicio" id="edit-fecha-inicio" class="form-input"></div>
-                    <div class="form-group" style="margin:0"><label class="sst-label">Fecha fin</label><input type="date" name="fecha_fin" id="edit-fecha-fin" class="form-input"></div>
-                    <div class="form-group" style="margin:0;grid-column:1/-1"><label class="sst-label">Descripción</label><textarea name="descripcion" id="edit-descripcion" class="form-input" rows="2" placeholder="Descripción o instrucciones..."></textarea></div>
-                </div>
-                <div style="margin-bottom:.85rem">
-                    <input type="hidden" name="has_meses_prog" value="1">
-                    <label class="sst-label" style="display:block;margin-bottom:.3rem">Meses Programados <small style="text-transform:none;font-weight:400">(marcar los meses donde se debe ejecutar)</small></label>
-                    <div id="edit-meses-grid" style="display:flex;gap:.35rem;flex-wrap:wrap">
-                        @foreach(['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] as $idx => $mesNom)
-                        <label class="sst-mes-check"><input type="checkbox" name="meses_prog[]" value="{{ $idx + 1 }}" id="edit-mes-{{ $idx + 1 }}"> {{ $mesNom }}</label>
-                        @endforeach
+            <div class="form-group">
+                <label for="edit-nombre">Nombre de la actividad</label>
+                <input type="text" name="nombre" id="edit-nombre" required class="form-input">
+            </div>
+            @include('carta_gantt._person_field', [
+                'fieldId' => 'edit-responsable',
+                'label' => 'Responsable de la actividad',
+                'emptyLabel' => 'Sin usuario vinculado',
+                'help' => 'Puedes vincular a una persona aunque la actividad ya esté en el cronograma.',
+            ])
+            <p class="gantt-field-help" id="ganttImportedOwner" hidden></p>
+            <details class="gantt-edit-details" id="ganttEditOther">
+                <summary>Estado, prioridad y descripción</summary>
+                <div class="form-grid-2">
+                    <div class="form-group"><label for="edit-prioridad">Prioridad</label>
+                        <select name="prioridad" id="edit-prioridad" class="form-input">@foreach(\App\Models\SstActividad::prioridadesMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>
+                    </div>
+                    <div class="form-group"><label for="edit-estado">Estado</label>
+                        <select name="estado" id="edit-estado" class="form-input">@foreach(\App\Models\SstActividad::estadosMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>
                     </div>
                 </div>
-                <div style="display:flex;gap:.5rem;justify-content:flex-end">
-                    <button type="button" class="sst-btn sst-btn-outline" onclick="document.getElementById('editModal').style.display='none'">Cancelar</button>
-                    <button type="submit" class="sst-btn sst-btn-primary"><i class="bi bi-check-lg"></i> Guardar Cambios</button>
+                <div class="form-group"><label for="edit-descripcion">Descripción</label>
+                    <textarea name="descripcion" id="edit-descripcion" class="form-input" rows="2"></textarea>
                 </div>
-            </form>
+            </details>
+            <details class="gantt-edit-details" id="ganttEditSchedule">
+                <summary>Fechas, frecuencia y metas</summary>
+                <div class="form-grid-2">
+                    <div class="form-group"><label for="edit-periodicidad">Periodicidad</label>
+                        <select name="periodicidad" id="edit-periodicidad" class="form-input"><option value="">Sin periodicidad</option>@foreach(\App\Models\SstActividad::periodicidadesMap() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>
+                    </div>
+                    <div class="form-group"><label for="edit-cantidad">Ejecuciones por mes</label>
+                        <input type="number" name="cantidad_programada" id="edit-cantidad" class="form-input" value="1" min="1" max="999">
+                    </div>
+                    <div class="form-group"><label for="edit-fecha-inicio">Fecha de inicio</label><input type="date" name="fecha_inicio" id="edit-fecha-inicio" class="form-input"></div>
+                    <div class="form-group"><label for="edit-fecha-fin">Fecha límite</label><input type="date" name="fecha_fin" id="edit-fecha-fin" class="form-input"></div>
+                </div>
+                <input type="hidden" name="permitir_exceder_meta" value="0">
+                <label class="gantt-field-help"><input type="checkbox" name="permitir_exceder_meta" value="1" id="edit-permitir-exceder-meta"> Permitir superar la meta en actividades mensuales</label>
+                <fieldset style="border:0;padding:.5rem 0 0;margin:0">
+                    <legend>Meses programados</legend>
+                    <input type="hidden" name="has_meses_prog" value="1">
+                    <div id="edit-meses-grid" style="display:flex;gap:.35rem;flex-wrap:wrap">
+                        @foreach(['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] as $idx => $mesNom)
+                            <label class="sst-mes-check"><input type="checkbox" name="meses_prog[]" value="{{ $idx + 1 }}" id="edit-mes-{{ $idx + 1 }}"> {{ $mesNom }}</label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            </details>
         </div>
-    </div>
-</div>
+        <div class="gantt-dialog-footer">
+            <button type="button" class="sst-btn sst-btn-outline" onclick="this.closest('dialog').close()">Cancelar</button>
+            <button type="submit" class="sst-btn sst-btn-primary">Guardar cambios</button>
+        </div>
+    </form>
+</dialog>
+@endif
 
 @if($puedeCrear)
 <div id="duplicateProgramModal" class="sst-modal-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="duplicateProgramTitle" onclick="if(event.target===this)this.style.display='none'">
@@ -933,5 +996,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </div>
 
 @include('carta_gantt._styles')
+@include('carta_gantt._assignment_ui')
 @include('carta_gantt._scripts', ['actividadesJson' => $actividadesJson, 'anioPrograma' => $anioPrograma, 'mesActual' => $mesActual, 'mesesNombres' => $mesesNombres])
+@include('carta_gantt._batch_assignment')
 @endsection

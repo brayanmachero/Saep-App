@@ -25,6 +25,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -887,6 +889,65 @@ class CartaGanttController extends Controller
         ], $request);
 
         return back()->with('success', 'Actividad actualizada.');
+    }
+
+    public function asignarResponsableActividades(Request $request, ProgramaSst $cartaGantt)
+    {
+        $this->abortUnlessCanAdministratePrograma($cartaGantt);
+
+        $data = $request->validate([
+            'actividad_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'actividad_ids.*' => ['required', 'integer', 'distinct'],
+            'responsable_id' => ['required', 'integer', Rule::exists('users', 'id')->where('activo', true)->withoutTrashed()],
+        ], [
+            'actividad_ids.required' => 'Selecciona al menos una actividad.',
+            'actividad_ids.max' => 'Selecciona hasta 500 actividades por asignación.',
+            'responsable_id.required' => 'Selecciona un responsable.',
+            'responsable_id.exists' => 'Selecciona una persona con cuenta activa.',
+        ]);
+
+        $responsable = User::where('activo', true)->findOrFail($data['responsable_id']);
+        $cambios = DB::transaction(function () use ($cartaGantt, $data, $responsable, $request) {
+            $actividades = SstActividad::whereKey($data['actividad_ids'])
+                ->whereHas('categoria', fn ($query) => $query->where('programa_id', $cartaGantt->id))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($actividades->count() !== count($data['actividad_ids'])) {
+                throw ValidationException::withMessages([
+                    'actividad_ids' => 'Alguna actividad ya no está disponible en este programa. Revisa la selección.',
+                ]);
+            }
+
+            $actualizadas = 0;
+            foreach ($actividades as $actividad) {
+                if ((int) $actividad->responsable_id === (int) $responsable->id) {
+                    continue;
+                }
+
+                $antes = ['id' => $actividad->responsable_id, 'nombre' => $actividad->responsable];
+                $actividad->update([
+                    'responsable_id' => $responsable->id,
+                    'responsable' => $responsable->nombre_completo ?: $responsable->name,
+                ]);
+
+                $this->registrarActividadLog($actividad, 'responsable_asignado', 'Responsable actualizado desde el cronograma.', [
+                    'responsable' => ['antes' => $antes, 'despues' => ['id' => $responsable->id, 'nombre' => $actividad->responsable]],
+                ], $request);
+                $actualizadas++;
+            }
+
+            return $actualizadas;
+        }, 3);
+
+        $mensaje = match ($cambios) {
+            0 => 'La selección ya tenía ese responsable.',
+            1 => 'Responsable actualizado en 1 actividad.',
+            default => "Responsable actualizado en {$cambios} actividades.",
+        };
+
+        return redirect()->to(route('carta-gantt.show', $cartaGantt) . '#cronograma')->with('success', $mensaje);
     }
 
     public function destroyActividad(SstActividad $actividad)

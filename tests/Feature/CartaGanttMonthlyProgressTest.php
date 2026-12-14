@@ -198,6 +198,67 @@ class CartaGanttMonthlyProgressTest extends TestCase
         $this->assertSame(2026, $controller->create($request)->getData()['anioSugerido']);
     }
 
+    public function test_batch_assignment_links_the_user_and_preserves_progress(): void
+    {
+        $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));
+        $program = $this->activity->categoria->programa;
+        $this->activity->update(['responsable' => 'OG']);
+        $this->activity->seguimiento()->update(['cantidad_realizada' => 1, 'realizado' => true]);
+        $other = $this->activity->categoria->actividades()->create(['nombre' => 'Otra actividad']);
+        $request = Request::create('/carta-gantt/'.$program->id.'/responsables', 'POST', [
+            'responsable_id' => 1, 'actividad_ids' => [$this->activity->id, $other->id],
+        ]);
+        $request->setLaravelSession($this->app['session']->driver());
+
+        $response = app(CartaGanttController::class)->asignarResponsableActividades($request, $program);
+
+        $this->assertStringEndsWith('#cronograma', $response->getTargetUrl());
+        $this->assertSame(1, $this->activity->fresh()->responsable_id);
+        $this->assertSame(1, $other->fresh()->responsable_id);
+        $this->assertSame(1, $this->activity->fresh()->seguimiento_por_mes[10]['cantidad_realizada']);
+        $this->assertTrue($this->activity->fresh()->seguimiento_por_mes[10]['programado']);
+        $this->assertSame(1, $this->activity->logs()->where('accion', 'responsable_asignado')->count());
+    }
+
+    public function test_team_members_cannot_run_program_wide_batch_assignment(): void
+    {
+        $program = $this->activity->categoria->programa;
+        $request = Request::create('/carta-gantt/'.$program->id.'/responsables', 'POST', [
+            'responsable_id' => 1, 'actividad_ids' => [$this->activity->id],
+        ]);
+
+        try {
+            app(CartaGanttController::class)->asignarResponsableActividades($request, $program);
+            $this->fail('Se aceptó la asignación sin permisos para administrar el programa.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertNull($this->activity->fresh()->responsable_id);
+    }
+
+    public function test_batch_assignment_rejects_a_selection_from_another_program_without_partial_changes(): void
+    {
+        $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));
+        $program = $this->activity->categoria->programa;
+        $externalProgram = ProgramaSst::create(['anio' => 2027, 'titulo' => 'Otro programa']);
+        $external = $externalProgram->categorias()->create(['nombre' => 'Otra categoría'])
+            ->actividades()->create(['nombre' => 'Actividad de otro programa']);
+        $request = Request::create('/carta-gantt/'.$program->id.'/responsables', 'POST', [
+            'responsable_id' => 1, 'actividad_ids' => [$this->activity->id, $external->id],
+        ]);
+
+        try {
+            app(CartaGanttController::class)->asignarResponsableActividades($request, $program);
+            $this->fail('La asignación aceptó una actividad de otro programa.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('actividad_ids', $exception->errors());
+        }
+
+        $this->assertNull($this->activity->fresh()->responsable_id);
+        $this->assertNull($external->fresh()->responsable_id);
+    }
+
     public function test_deadline_status_uses_calendar_days_and_the_next_seven_days_only(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 14)->setTime(15, 30));

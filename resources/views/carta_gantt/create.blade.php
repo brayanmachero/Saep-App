@@ -71,58 +71,15 @@
             </div>
         </div>
 
-        <div class="glass-card" style="margin-bottom:1.25rem;">
-            <h3 style="font-size:0.82rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:1.25rem;font-weight:700;">
-                <i class="bi bi-people-fill"></i> Asignación
-            </h3>
-            <div class="form-grid-2">
-                <div class="form-group">
-                    <label>Centro de Costo</label>
-                    <select name="centro_costo_id" class="form-input">
-                        <option value="">— Todos los centros —</option>
-                        @foreach($centros as $cc)
-                            <option value="{{ $cc->id }}" {{ old('centro_costo_id') == $cc->id ? 'selected' : '' }}>{{ $cc->nombre }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Responsable General</label>
-                    <select name="responsable_id" class="form-input">
-                        <option value="">— Sin asignar —</option>
-                        @foreach($usuarios as $u)
-                            <option value="{{ $u->id }}" {{ old('responsable_id') == $u->id ? 'selected' : '' }}>
-                                {{ $u->name }} {{ $u->apellido_paterno ?? '' }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-            @php $asignadosOld = collect(old('asignados', []))->map(fn($id) => (int) $id); @endphp
-            <div class="form-group" style="margin-top:1rem">
-                <label>Equipo asignado</label>
-                <div style="border:1px solid var(--surface-border);border-radius:10px;background:var(--surface-color);max-height:240px;overflow:auto;padding:.35rem">
-                    @foreach($usuarios as $u)
-                    <label style="display:flex;align-items:center;gap:.55rem;padding:.45rem .55rem;border-radius:8px;cursor:pointer">
-                        <input type="checkbox" name="asignados[]" value="{{ $u->id }}" {{ $asignadosOld->contains($u->id) ? 'checked' : '' }}>
-                        <span style="display:flex;flex-direction:column;line-height:1.2">
-                            <strong style="font-size:.82rem">{{ $u->nombre_completo ?: $u->name }}</strong>
-                            <small style="color:var(--text-muted);font-size:.72rem">{{ $u->email }}</small>
-                        </span>
-                    </label>
-                    @endforeach
-                </div>
-                <small style="color:var(--text-muted);display:block;margin-top:.35rem">
-                    Las personas seleccionadas podrán ver y trabajar esta Carta Gantt, sin acceder a las demás.
-                </small>
-            </div>
-        </div>
+        @include('carta_gantt._program_assignment')
 
         <div style="display:flex;gap:1rem;justify-content:flex-end;">
             <a href="{{ route('carta-gantt.index') }}" class="btn-ghost">Cancelar</a>
-            <button type="submit" class="btn-premium" onclick="this.disabled=true;this.form.submit();">
+            <button type="submit" class="btn-premium">
                 <i class="bi bi-check-lg"></i> Crear Programa
             </button>
         </div>
     </form>
 </div>
+@include('carta_gantt._assignment_ui')
 @endsection

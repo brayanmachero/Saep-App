@@ -460,6 +460,9 @@ Route::middleware('auth')->group(function () {
             ->middleware('modulo:carta_gantt,puede_crear');
         Route::put('carta-gantt/actividades/{actividad}',    [CartaGanttController::class, 'updateActividad'])
             ->name('carta-gantt.actividades.update');
+        Route::post('carta-gantt/{cartaGantt}/responsables', [CartaGanttController::class, 'asignarResponsableActividades'])
+            ->name('carta-gantt.actividades.asignar')
+            ->middleware('modulo:carta_gantt,puede_editar');
         Route::delete('carta-gantt/actividades/{actividad}', [CartaGanttController::class, 'destroyActividad'])
             ->name('carta-gantt.actividades.destroy')
             ->middleware('modulo:carta_gantt,puede_eliminar');

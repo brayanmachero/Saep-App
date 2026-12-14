@@ -532,6 +532,9 @@ function matchesFilter(actData, filter) {
     const mes = getSelectedActivityMonth();
     const seg = getSeguimientoMes(actData, mes);
 
+    if (filter === 'unassigned') {
+        return !actData.responsable_vinculado;
+    }
     if (filter === 'mine') {
         if (USER_HAS_PROGRAM_SCOPE) return true;
         return parseInt(actData.responsable_id || 0) === parseInt(CURRENT_USER_ID);
@@ -615,6 +618,7 @@ function applyActivityFilter() {
     if (empty) {
         empty.style.display = rows.length > 0 && visible === 0 ? 'flex' : 'none';
     }
+    document.dispatchEvent(new Event('gantt-filter-updated'));
 }
 
 // ============ SEGUIMIENTO AJAX ============
@@ -807,7 +811,15 @@ function openEditModal(row) {
     form.action = "{{ url('carta-gantt/actividades') }}/" + data.id;
     document.getElementById('edit-nombre').value = data.nombre || '';
     document.getElementById('edit-descripcion').value = data.descripcion || '';
-    document.getElementById('edit-responsable').value = data.responsable_id || '';
+    const actividad = getActividadData(data.id);
+    const responsable = document.getElementById('edit-responsable');
+    responsable.value = data.responsable_id || '';
+    responsable.closest('[data-person-field]').dispatchEvent(new Event('reset-person-search'));
+    const original = document.getElementById('ganttImportedOwner');
+    original.hidden = !actividad?.responsable_original;
+    original.textContent = actividad?.responsable_original ? 'Texto registrado: ' + actividad.responsable_original : '';
+    document.getElementById('ganttEditOther').open = false;
+    document.getElementById('ganttEditSchedule').open = false;
     document.getElementById('edit-prioridad').value = data.prioridad || 'MEDIA';
     document.getElementById('edit-estado').value = data.estado || 'PENDIENTE';
     document.getElementById('edit-periodicidad').value = data.periodicidad || '';
@@ -822,7 +834,13 @@ function openEditModal(row) {
         if (cb) cb.checked = data.meses_prog && data.meses_prog.includes(m);
     }
 
-    modal.style.display = 'flex';
+    modal.showModal();
+    modal.querySelector('.sst-modal-body').scrollTop = 0;
+    if (responsable.value) document.getElementById('edit-nombre').focus();
+    else {
+        const search = modal.querySelector('[data-person-query]:not([hidden])');
+        (search || responsable).focus();
+    }
 }
 
 // ============ DETAIL MODAL ============

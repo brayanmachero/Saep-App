@@ -28,6 +28,9 @@
     {{-- Nombre con acciones --}}
     <td class="sst-th-sticky" style="font-weight:600;font-size:.82rem">
         <div style="display:flex;align-items:center;gap:.35rem">
+            @if($puedeAdministrarPrograma)
+                <input type="checkbox" class="gantt-batch-select" value="{{ $act->id }}" aria-label="Seleccionar {{ $act->nombre }}" hidden>
+            @endif
             <button class="sst-icon-btn sst-icon-btn-xs" onclick="openDetail(this.closest('tr'))" title="Ver detalle de {{ $act->nombre }}" aria-label="Ver detalle de {{ $act->nombre }}">
                 <i class="bi bi-eye"></i>
             </button>
@@ -35,11 +38,14 @@
         </div>
     </td>
     {{-- Responsable --}}
-    <td style="font-size:.78rem;color:var(--text-muted);white-space:nowrap">
+    <td style="font-size:.78rem;color:var(--text-muted);min-width:105px">
         @if($act->responsableUser)
-            <span title="{{ $act->responsableUser->email }}">{{ Str::limit($act->nombre_responsable, 18) }}</span>
+            <span title="{{ $act->responsableUser->email }}">{{ $act->nombre_responsable }}</span>
         @else
-            <span style="opacity:.4">—</span>
+            <span class="gantt-owner-needed">{{ filled($act->responsable) ? 'Sin usuario vinculado' : 'Sin responsable' }}</span>
+            @if(filled($act->responsable))
+                <small class="gantt-owner-source">{{ $act->responsable }}</small>
+            @endif
         @endif
     </td>
     {{-- Prioridad --}}
