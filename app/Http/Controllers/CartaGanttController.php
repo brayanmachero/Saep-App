@@ -47,6 +47,11 @@ class CartaGanttController extends Controller
         ]);
         $this->scopeVisibleProgramas($query, $user);
 
+        $programasVisibles = ProgramaSst::query();
+        $this->scopeVisibleProgramas($programasVisibles, $user);
+        $anios = (clone $programasVisibles)->distinct()->orderByDesc('anio')->pluck('anio');
+        $anioTrabajo = (int) ((clone $programasVisibles)->whereIn('estado', ['ACTIVO', 'BORRADOR'])->max('anio') ?? $anios->first());
+
         if ($request->filled('anio')) {
             $query->where('anio', $request->anio);
         }
@@ -62,13 +67,18 @@ class CartaGanttController extends Controller
             $programa->setAttribute('resumen_operativo', $this->resumenOperativoPrograma($programa, $user, $puedeAccesoGlobal));
         });
 
-        $hoy = now()->startOfDay();
-        $actividadesFiltradas = $programas->flatMap(fn (ProgramaSst $programa) =>
+        $hayFiltros = $request->filled('anio') || $request->filled('estado') || $request->filled('centro_costo_id');
+        $anioAbierto = $programas->contains('anio', $anioTrabajo)
+            ? $anioTrabajo
+            : (int) $programas->first()?->anio;
+        $programasResumen = $hayFiltros ? $programas : $programas->where('anio', $anioAbierto);
+        $hoy = today();
+        $actividadesFiltradas = $programasResumen->flatMap(fn (ProgramaSst $programa) =>
             $programa->categorias->flatMap(fn (SstCategoria $categoria) => $categoria->actividades)
         );
         $stats = [
-            'total' => $programas->count(),
-            'activos' => $programas->where('estado', 'ACTIVO')->count(),
+            'total' => $programasResumen->count(),
+            'activos' => $programasResumen->where('estado', 'ACTIVO')->count(),
             'vencidas' => $actividadesFiltradas
                 ->whereNotIn('estado', ['COMPLETADA', 'CANCELADA'])
                 ->filter(fn (SstActividad $actividad) => $actividad->fecha_fin?->lt($hoy))
@@ -76,11 +86,10 @@ class CartaGanttController extends Controller
         ];
 
         $centros = CentroCosto::orderBy('nombre')->get();
-        $aniosQuery = ProgramaSst::query();
-        $this->scopeVisibleProgramas($aniosQuery, $user);
-        $anios = $aniosQuery->distinct()->orderByDesc('anio')->pluck('anio');
-
-        return view('carta_gantt.index', compact('programas', 'stats', 'centros', 'anios', 'puedeAccesoGlobal'));
+        return view('carta_gantt.index', compact(
+            'programas', 'stats', 'centros', 'anios', 'puedeAccesoGlobal',
+            'anioTrabajo', 'anioAbierto', 'hayFiltros'
+        ));
     }
 
     /**
@@ -96,8 +105,12 @@ class CartaGanttController extends Controller
             ->distinct()
             ->orderByDesc('anio')
             ->pluck('anio');
-        $anio = $request->integer('anio') ?: (int) now()->year;
         $estado = $request->input('estado', 'ACTIVO');
+        $anio = $request->integer('anio') ?: (int) (
+            ProgramaSst::when($estado !== '', fn ($query) => $query->where('estado', $estado))->max('anio')
+            ?? $anios->first()
+            ?? today()->year
+        );
 
         $programasDisponibles = ProgramaSst::with('responsable')
             ->where('anio', $anio)
@@ -326,13 +339,19 @@ class CartaGanttController extends Controller
         return view('carta_gantt.notificaciones', compact('logs', 'programas', 'stats', 'puedeAccesoGlobal'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         abort_unless(auth()->user()?->tieneAcceso('carta_gantt', 'puede_crear'), 403);
 
-        $centros  = CentroCosto::where('activo', true)->orderBy('nombre')->get();
+        $anioSolicitado = $request->integer('anio');
+        $hoy = today();
+        $anioSugerido = $anioSolicitado >= 2020 && $anioSolicitado <= 2099
+            ? $anioSolicitado
+            : min(2099, $hoy->month === 12 ? $hoy->year + 1 : $hoy->year);
+        $centros = CentroCosto::where('activo', true)->orderBy('nombre')->get();
         $usuarios = User::orderBy('name')->get();
-        return view('carta_gantt.create', compact('centros', 'usuarios'));
+
+        return view('carta_gantt.create', compact('centros', 'usuarios', 'anioSugerido'));
     }
 
     public function store(Request $request)

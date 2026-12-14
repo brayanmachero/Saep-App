@@ -32,6 +32,7 @@ class CartaGanttMonthlyProgressTest extends TestCase
         Schema::create('centros_costo', function (Blueprint $t) {
             $t->id();
             $t->string('nombre');
+            $t->boolean('activo')->default(true);
         });
         foreach ([
             '0001_01_01_000000_create_users_table.php',
@@ -146,6 +147,55 @@ class CartaGanttMonthlyProgressTest extends TestCase
         $this->assertSame(2, $page->currentPage());
         $this->assertSame(['Revisión 41', 'Revisión 42'], $page->getCollection()->pluck('nombre')->all());
         $this->assertStringContainsString('prioridad=ALTA', $page->previousPageUrl());
+    }
+
+    public function test_newest_visible_working_year_opens_and_an_older_year_can_still_be_selected(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());
+        $anterior = $this->activity->categoria->programa;
+        $anterior->update(['estado' => 'ACTIVO']);
+        ProgramaSst::create(['anio' => 2027, 'titulo' => 'Plan 2027', 'responsable_id' => 1, 'estado' => 'BORRADOR']);
+        ProgramaSst::create(['anio' => 2028, 'titulo' => 'Plan fuera del equipo', 'estado' => 'ACTIVO']);
+
+        $controller = app(CartaGanttController::class);
+        $request = Request::create('/carta-gantt');
+        $request->setUserResolver(fn () => $this->editor);
+        $view = $controller->index($request)->getData();
+        $this->assertSame(2027, $view['anioAbierto']);
+        $this->assertSame([2027, 2026], $view['anios']->all());
+        $this->assertSame(1, $view['stats']['total']);
+
+        $request->query->set('anio', '2026');
+        $historico = $controller->index($request)->getData();
+        $this->assertSame(2026, $historico['anioAbierto']);
+        $this->assertSame([$anterior->id], $historico['programas']->modelKeys());
+        $this->assertSame('ACTIVO', $anterior->fresh()->estado);
+    }
+
+    public function test_dashboard_defaults_to_the_latest_active_year_and_respects_an_explicit_year(): void
+    {
+        $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));
+        $this->activity->categoria->programa->update(['estado' => 'ACTIVO']);
+        ProgramaSst::create(['anio' => 2027, 'titulo' => 'Plan 2027', 'responsable_id' => 1, 'estado' => 'ACTIVO']);
+        ProgramaSst::create(['anio' => 2028, 'titulo' => 'Plan 2028', 'estado' => 'BORRADOR']);
+
+        $request = Request::create('/carta-gantt/dashboard');
+        $request->setUserResolver(fn () => $this->editor);
+        $controller = app(CartaGanttController::class);
+        $this->assertSame(2027, $controller->dashboard($request)->getData()['anio']);
+        $request->query->set('anio', '2026');
+        $this->assertSame(2026, $controller->dashboard($request)->getData()['anio']);
+    }
+
+    public function test_december_creation_suggests_next_year_and_keeps_an_explicit_year(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());
+        $controller = app(CartaGanttController::class);
+        $request = Request::create('/carta-gantt/create');
+
+        $this->assertSame(2027, $controller->create($request)->getData()['anioSugerido']);
+        $request->query->set('anio', '2026');
+        $this->assertSame(2026, $controller->create($request)->getData()['anioSugerido']);
     }
 
     public function test_deadline_status_uses_calendar_days_and_the_next_seven_days_only(): void

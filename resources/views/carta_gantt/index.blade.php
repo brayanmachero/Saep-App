@@ -2,6 +2,16 @@
 @section('title','Carta Gantt SST')
 @section('content')
 <style>
+.gantt-year{margin-bottom:1rem;overflow:hidden}
+.gantt-year-header{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;cursor:pointer;padding:.9rem 1rem;list-style:none;color:var(--text-main)}
+.gantt-year-header::-webkit-details-marker{display:none}
+.gantt-year-header:focus-visible{outline:2px solid var(--accent-color);outline-offset:-3px}
+.gantt-year-header:hover{background:var(--surface-color)}
+.gantt-year[open] > .gantt-year-header{border-bottom:1px solid var(--surface-border)}
+.gantt-year-chevron{margin-left:auto;color:var(--text-muted)}
+.gantt-year[open] .gantt-year-chevron{transform:rotate(180deg)}
+.gantt-year-count{font-size:.83rem;color:var(--text-muted)}
+.gantt-summary-scope{font-size:.85rem;font-weight:650;color:var(--text-muted);margin:0 0 .55rem}
 .gantt-program-link{font-weight:700;color:var(--text-main);text-underline-offset:.2rem}
 .gantt-row-title{display:flex;flex-direction:column;gap:.25rem}
 .gantt-row-role{display:inline-flex;align-items:center;gap:.25rem;color:var(--text-muted);font-size:.7rem;font-weight:600}
@@ -21,7 +31,7 @@
             <p class="page-subheading">Programas anuales de Seguridad y Salud en el Trabajo</p>
         </div>
         @if(auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
-        <a href="{{ route('carta-gantt.create') }}" class="btn-premium gantt-primary">
+        <a href="{{ route('carta-gantt.create', request()->filled('anio') ? ['anio' => request()->integer('anio')] : []) }}" class="btn-premium gantt-primary">
             <i class="bi bi-plus-lg"></i> Nuevo Programa
         </a>
         @endif
@@ -29,7 +39,13 @@
 
     @include('partials._alerts')
 
-    {{-- Stats --}}
+    <p class="gantt-summary-scope">
+        @if($hayFiltros)
+            Indicadores de los resultados filtrados
+        @elseif($anioAbierto)
+            Indicadores del año {{ $anioAbierto }}
+        @endif
+    </p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;">
         <div class="glass-card" style="padding:1rem 1.25rem;text-align:center;">
             <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:600;">Total Programas</div>
@@ -84,22 +100,30 @@
         </form>
     </div>
 
-    {{-- Tabla --}}
-    <div class="glass-card">
+    @forelse($programas->groupBy('anio') as $anio => $programasDelAnio)
+    <details class="glass-card gantt-year" data-program-year="{{ $anio }}" @if((int) $anio === $anioAbierto) open @endif>
+        <summary class="gantt-year-header">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <strong>{{ $anio }}</strong>
+            @if((int) $anio < $anioTrabajo)
+                <span class="badge secondary">Histórico</span>
+            @endif
+            <span class="gantt-year-count">{{ $programasDelAnio->count() }} {{ $programasDelAnio->count() === 1 ? 'programa' : 'programas' }}</span>
+            <i class="bi bi-chevron-down gantt-year-chevron" aria-hidden="true"></i>
+        </summary>
         <div class="glass-table-container">
-            <table class="glass-table">
+            <table class="glass-table" aria-label="Programas SST {{ $anio }}">
                 <thead><tr>
-                    <th>Código</th>
-                    <th>Nombre</th>
-                    <th>Año</th>
-                    <th>Centro Costo</th>
-                    <th>Responsable</th>
-                    <th>Avance</th>
-                    <th>Estado</th>
-                    <th style="width:120px;">Acciones</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Centro Costo</th>
+                    <th scope="col">Responsable</th>
+                    <th scope="col">Avance</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" style="width:120px;">Acciones</th>
                 </tr></thead>
                 <tbody>
-                @forelse($programas as $prog)
+                @foreach($programasDelAnio as $prog)
                 @php
                     $puedeAdministrarFila = ($puedeAccesoGlobal ?? false) || auth()->id() === $prog->creado_por;
                     $equipoAsignado = $prog->asignados->pluck('nombre_completo')->filter()->values();
@@ -141,7 +165,6 @@
                             </div>
                         </div>
                     </td>
-                    <td>{{ $prog->anio }}</td>
                     <td>{{ $prog->centroCosto->nombre ?? '—' }}</td>
                     <td>
                         <div>{{ $prog->responsable->nombre_completo ?? '—' }}</div>
@@ -177,21 +200,22 @@
                         </div>
                     </td>
                 </tr>
-                @empty
-                <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">
-                    @if(request()->filled('anio') || request()->filled('estado') || request()->filled('centro_costo_id'))
-                        No hay programas SST con estos filtros.
-                    @else
-                        No hay programas SST disponibles.
-                        @if(auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
-                            <a href="{{ route('carta-gantt.create') }}">Crear programa</a>
-                        @endif
-                    @endif
-                </td></tr>
-                @endforelse
+                @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
+    </details>
+    @empty
+        <div class="glass-card" style="text-align:center;padding:2rem;color:var(--text-muted)">
+            @if($hayFiltros)
+                No hay programas SST con estos filtros.
+            @else
+                No hay programas SST disponibles.
+                @if(auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
+                    <a href="{{ route('carta-gantt.create') }}">Crear programa</a>
+                @endif
+            @endif
+        </div>
+    @endforelse
 </div>
 @endsection

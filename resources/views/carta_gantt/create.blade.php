@@ -22,8 +22,8 @@
             </h3>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label>Año *</label>
-                    <input type="number" name="anio" value="{{ old('anio', date('Y')) }}"
+                    <label for="gantt-create-anio">Año *</label>
+                    <input type="number" id="gantt-create-anio" name="anio" value="{{ old('anio', $anioSugerido) }}"
                            class="form-input @error('anio') is-invalid @enderror" min="2020" max="2099" required>
                     @error('anio') <span class="error-msg">{{ $message }}</span> @enderror
                 </div>
@@ -61,7 +61,7 @@
                 <label>Nombre del Programa *</label>
                 <input type="text" name="nombre" value="{{ old('nombre') }}"
                        class="form-input @error('nombre') is-invalid @enderror"
-                       placeholder="Ej: Programa Anual de SST 2026" required>
+                       placeholder="Ej: Programa Anual de SST {{ old('anio', $anioSugerido) }}" required>
                 @error('nombre') <span class="error-msg">{{ $message }}</span> @enderror
             </div>
             <div class="form-group">
