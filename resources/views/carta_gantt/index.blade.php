@@ -2,6 +2,7 @@
 @section('title','Carta Gantt SST')
 @section('content')
 <style>
+.gantt-program-link{font-weight:700;color:var(--text-main);text-underline-offset:.2rem}
 .gantt-row-title{display:flex;flex-direction:column;gap:.25rem}
 .gantt-row-role{display:inline-flex;align-items:center;gap:.25rem;color:var(--text-muted);font-size:.7rem;font-weight:600}
 .gantt-row-insights{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-top:.2rem}
@@ -12,28 +13,18 @@
 @media(max-width:768px){.gantt-row-insights{gap:.25rem}.gantt-row-chip{font-size:.62rem}}
 </style>
 <div class="page-container">
+    @include('carta_gantt._navigation')
 
-    <div class="page-header">
+    <div class="page-header gantt-hero">
         <div>
-            <h2 class="page-heading"><i class="bi bi-calendar3" style="color:var(--primary-color)"></i> Carta Gantt SST</h2>
+            <h2 class="page-heading"><i class="bi bi-calendar3" aria-hidden="true"></i> Carta Gantt SST</h2>
             <p class="page-subheading">Programas anuales de Seguridad y Salud en el Trabajo</p>
         </div>
         @if(auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
-        <a href="{{ route('carta-gantt.create') }}" class="btn-premium">
+        <a href="{{ route('carta-gantt.create') }}" class="btn-premium gantt-primary">
             <i class="bi bi-plus-lg"></i> Nuevo Programa
         </a>
         @endif
-        @if($puedeAccesoGlobal ?? false)
-        <a href="{{ route('carta-gantt.dashboard') }}" class="btn-ghost">
-            <i class="bi bi-bar-chart-line"></i> Dashboard ejecutivo
-        </a>
-        @endif
-        <a href="{{ route('carta-gantt.mis-tareas') }}" class="btn-ghost">
-            <i class="bi bi-list-task"></i> Mis tareas
-        </a>
-        <a href="{{ route('carta-gantt.notificaciones') }}" class="btn-ghost">
-            <i class="bi bi-envelope-check"></i> Notificaciones
-        </a>
     </div>
 
     @include('partials._alerts')
@@ -49,17 +40,17 @@
             <div style="font-size:1.8rem;font-weight:700;color:#16a34a;">{{ $stats['activos'] }}</div>
         </div>
         <div class="glass-card" style="padding:1rem 1.25rem;text-align:center;">
-            <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:600;">Act. Vencidas</div>
+            <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:600;">Actividades con fecha vencida</div>
             <div style="font-size:1.8rem;font-weight:700;color:{{ $stats['vencidas'] > 0 ? '#dc2626' : '#16a34a' }};">{{ $stats['vencidas'] }}</div>
         </div>
     </div>
 
     {{-- Filtros --}}
     <div class="glass-card" style="margin-bottom:1.5rem;">
-        <form method="GET" action="{{ route('carta-gantt.index') }}" class="filter-form">
+        <form method="GET" action="{{ route('carta-gantt.index') }}" class="gantt-filter">
             <div class="filter-group">
-                <label>Año</label>
-                <select name="anio" class="form-input" onchange="this.form.submit()">
+                <label for="gantt-programs-anio">Año</label>
+                <select id="gantt-programs-anio" name="anio" class="form-input">
                     <option value="">Todos</option>
                     @foreach($anios as $a)
                         <option value="{{ $a }}" {{ request('anio') == $a ? 'selected' : '' }}>{{ $a }}</option>
@@ -67,8 +58,8 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Estado</label>
-                <select name="estado" class="form-input" onchange="this.form.submit()">
+                <label for="gantt-programs-estado">Estado</label>
+                <select id="gantt-programs-estado" name="estado" class="form-input">
                     <option value="">Todos</option>
                     <option value="ACTIVO" {{ request('estado') === 'ACTIVO' ? 'selected' : '' }}>Activo</option>
                     <option value="BORRADOR" {{ request('estado') === 'BORRADOR' ? 'selected' : '' }}>Borrador</option>
@@ -76,17 +67,20 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Centro de Costo</label>
-                <select name="centro_costo_id" class="form-input" onchange="this.form.submit()">
+                <label for="gantt-programs-centro_costo_id">Centro de Costo</label>
+                <select id="gantt-programs-centro_costo_id" name="centro_costo_id" class="form-input">
                     <option value="">Todos</option>
                     @foreach($centros as $cc)
                         <option value="{{ $cc->id }}" {{ request('centro_costo_id') == $cc->id ? 'selected' : '' }}>{{ $cc->nombre }}</option>
                     @endforeach
                 </select>
             </div>
-            @if(request()->hasAny(['anio','estado','centro_costo_id']))
-                <a href="{{ route('carta-gantt.index') }}" class="btn-ghost" style="align-self:flex-end;"><i class="bi bi-x-lg"></i> Limpiar</a>
-            @endif
+            <div class="gantt-filter-actions">
+                <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+                @if(request()->filled('anio') || request()->filled('estado') || request()->filled('centro_costo_id'))
+                    <a href="{{ route('carta-gantt.index') }}" class="btn-ghost">Limpiar</a>
+                @endif
+            </div>
         </form>
     </div>
 
@@ -110,12 +104,13 @@
                     $puedeAdministrarFila = ($puedeAccesoGlobal ?? false) || auth()->id() === $prog->creado_por;
                     $equipoAsignado = $prog->asignados->pluck('nombre_completo')->filter()->values();
                     $resumenOperativo = $prog->resumen_operativo ?? [];
+                    $avance = $prog->porcentajeRealizado;
                 @endphp
                 <tr>
                     <td><code style="background:var(--surface-bg);padding:.15rem .4rem;border-radius:4px;font-size:.8rem;font-weight:600;">{{ $prog->codigo ?? '—' }}</code></td>
                     <td>
                         <div class="gantt-row-title">
-                            <strong>{{ $prog->nombre }}</strong>
+                            <a class="gantt-program-link" href="{{ route('carta-gantt.show', $prog) }}">{{ $prog->nombre }}</a>
                             @if(!empty($resumenOperativo['rol']))
                             <span class="gantt-row-role"><i class="bi bi-person-check"></i> Mi rol: {{ $resumenOperativo['rol'] }}</span>
                             @endif
@@ -125,7 +120,7 @@
                                 </span>
                                 @if(($resumenOperativo['vencidas'] ?? 0) > 0)
                                 <span class="gantt-row-chip is-danger" title="Actividades programadas en meses anteriores sin avance">
-                                    <i class="bi bi-exclamation-triangle"></i> Vencidas: {{ $resumenOperativo['vencidas'] }}
+                                    <i class="bi bi-exclamation-triangle"></i> Meses vencidos: {{ $resumenOperativo['vencidas'] }}
                                 </span>
                                 @endif
                                 @if(($resumenOperativo['pendientes_mes'] ?? 0) > 0)
@@ -160,16 +155,16 @@
                     <td>
                         <div style="display:flex;align-items:center;gap:.5rem;">
                             <div style="flex:1;background:#e5e7eb;border-radius:9999px;height:8px;min-width:80px;">
-                                <div style="width:{{ $prog->porcentajeRealizado }}%;background:linear-gradient(90deg,var(--primary-color),var(--accent-color,#f97316));height:8px;border-radius:9999px;transition:width .3s;"></div>
+                                <div style="width:{{ min(100, $avance) }}%;background:linear-gradient(90deg,var(--primary-color),var(--accent-color,#f97316));height:8px;border-radius:9999px;transition:width .3s;"></div>
                             </div>
-                            <span style="font-size:.8rem;font-weight:600;min-width:35px;">{{ $prog->porcentajeRealizado }}%</span>
+                            <span style="font-size:.8rem;font-weight:600;min-width:35px;">{{ $avance }}%</span>
                         </div>
                     </td>
                     <td><span class="badge {{ $prog->estadoBadge }}">{{ ucfirst(strtolower($prog->estado)) }}</span></td>
                     <td>
                         <div style="display:flex;gap:.35rem;">
-                            <a href="{{ route('carta-gantt.show', $prog) }}" class="icon-btn" title="Ver Gantt"><i class="bi bi-grid-3x3-gap-fill"></i></a>
-                            <a href="{{ route('carta-gantt.show', $prog) }}?reporte=1" class="icon-btn" title="Elegir formato del reporte PDF"><i class="bi bi-file-earmark-pdf-fill"></i></a>
+                            <a href="{{ route('carta-gantt.show', $prog) }}" class="icon-btn" title="Ver Gantt" aria-label="Abrir cronograma de {{ $prog->nombre }}"><i class="bi bi-grid-3x3-gap-fill"></i></a>
+                            <a href="{{ route('carta-gantt.show', $prog) }}?reporte=1" class="icon-btn" title="Elegir formato del reporte PDF" aria-label="Reporte PDF de {{ $prog->nombre }}"><i class="bi bi-file-earmark-pdf-fill"></i></a>
                             @if($puedeAdministrarFila && auth()->user()->tieneAcceso('carta_gantt', 'puede_editar'))
                             <a href="{{ route('carta-gantt.edit', $prog) }}" class="icon-btn" title="Editar"><i class="bi bi-pencil-fill"></i></a>
                             @endif
@@ -184,7 +179,14 @@
                 </tr>
                 @empty
                 <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">
-                    No hay programas SST. <a href="{{ route('carta-gantt.create') }}">Crear el primero</a>
+                    @if(request()->filled('anio') || request()->filled('estado') || request()->filled('centro_costo_id'))
+                        No hay programas SST con estos filtros.
+                    @else
+                        No hay programas SST disponibles.
+                        @if(auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
+                            <a href="{{ route('carta-gantt.create') }}">Crear programa</a>
+                        @endif
+                    @endif
                 </td></tr>
                 @endforelse
                 </tbody>

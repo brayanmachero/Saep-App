@@ -6,7 +6,6 @@
 .gantt-task-kpi{padding:.9rem 1rem;text-align:left}
 .gantt-task-kpi span{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);font-weight:800}
 .gantt-task-kpi strong{display:block;font-size:1.6rem;line-height:1.1;margin-top:.25rem}
-.gantt-task-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(140px,1fr)) auto;gap:.65rem;align-items:end}
 .gantt-task-state{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.25rem .55rem;font-size:.7rem;font-weight:800;white-space:nowrap}
 .gantt-task-state.danger{background:rgba(239,68,68,.12);color:#b91c1c}
 .gantt-task-state.warning{background:rgba(245,158,11,.12);color:#b45309}
@@ -27,19 +26,14 @@
 .gantt-modal-head strong{font-size:.95rem}
 .gantt-modal-body{padding:1rem 1.1rem}
 .gantt-modal-foot{display:flex;justify-content:flex-end;gap:.5rem;padding:0 1.1rem 1.1rem}
-@media(max-width:1100px){.gantt-task-filter{grid-template-columns:1fr 1fr}.gantt-task-filter .btn-premium,.gantt-task-filter .btn-ghost{width:100%;justify-content:center}}
-@media(max-width:720px){.gantt-task-filter{grid-template-columns:1fr}.gantt-task-actions{justify-content:flex-start}.glass-table-container{overflow:auto}}
 </style>
 
 <div class="page-container">
-    <div class="page-header">
+    @include('carta_gantt._navigation')
+    <div class="page-header gantt-hero">
         <div>
-            <h2 class="page-heading"><i class="bi bi-list-task" style="color:var(--primary-color)"></i> Mis tareas Carta Gantt</h2>
+            <h2 class="page-heading"><i class="bi bi-list-task" aria-hidden="true"></i> Mis tareas Carta Gantt</h2>
             <p class="page-subheading">Actividades pendientes, vencidas y próximas a vencer según tu alcance operativo.</p>
-        </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            <a href="{{ route('carta-gantt.notificaciones') }}" class="btn-ghost"><i class="bi bi-envelope-check"></i> Notificaciones</a>
-            <a href="{{ route('carta-gantt.index') }}" class="btn-ghost"><i class="bi bi-arrow-left"></i> Programas</a>
         </div>
     </div>
 
@@ -65,14 +59,14 @@
     </div>
 
     <div class="glass-card" style="margin-bottom:1rem;">
-        <form method="GET" action="{{ route('carta-gantt.mis-tareas') }}" class="gantt-task-filter">
+        <form method="GET" action="{{ route('carta-gantt.mis-tareas') }}" class="gantt-filter">
             <div class="filter-group">
-                <label>Buscar</label>
-                <input type="text" name="buscar" value="{{ request('buscar') }}" class="form-input" placeholder="Actividad, programa, responsable...">
+                <label for="gantt-task-buscar">Buscar</label>
+                <input type="text" id="gantt-task-buscar" name="buscar" value="{{ request('buscar') }}" class="form-input" placeholder="Actividad, programa, responsable...">
             </div>
             <div class="filter-group">
-                <label>Estado operativo</label>
-                <select name="estado_operativo" class="form-input">
+                <label for="gantt-task-estado_operativo">Estado operativo</label>
+                <select id="gantt-task-estado_operativo" name="estado_operativo" class="form-input">
                     <option value="">Todos</option>
                     <option value="vencida" {{ request('estado_operativo') === 'vencida' ? 'selected' : '' }}>Vencidas</option>
                     <option value="proxima" {{ request('estado_operativo') === 'proxima' ? 'selected' : '' }}>Por vencer</option>
@@ -82,8 +76,8 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Programa</label>
-                <select name="programa_id" class="form-input">
+                <label for="gantt-task-programa_id">Programa</label>
+                <select id="gantt-task-programa_id" name="programa_id" class="form-input">
                     <option value="">Todos</option>
                     @foreach($programas as $programa)
                         <option value="{{ $programa->id }}" {{ request('programa_id') == $programa->id ? 'selected' : '' }}>
@@ -94,8 +88,8 @@
             </div>
             @if($puedeAccesoGlobal)
             <div class="filter-group">
-                <label>Responsable</label>
-                <select name="responsable_id" class="form-input">
+                <label for="gantt-task-responsable_id">Responsable</label>
+                <select id="gantt-task-responsable_id" name="responsable_id" class="form-input">
                     <option value="">Todos</option>
                     @foreach($responsables as $responsable)
                         <option value="{{ $responsable->id }}" {{ request('responsable_id') == $responsable->id ? 'selected' : '' }}>{{ $responsable->nombre_completo }}</option>
@@ -104,26 +98,28 @@
             </div>
             @else
             <div class="filter-group">
-                <label>Alcance</label>
-                <select name="alcance" class="form-input">
+                <label for="gantt-task-alcance">Alcance</label>
+                <select id="gantt-task-alcance" name="alcance" class="form-input">
                     <option value="">Todo mi alcance</option>
                     <option value="responsable" {{ request('alcance') === 'responsable' ? 'selected' : '' }}>Solo responsable directo</option>
                 </select>
             </div>
             @endif
             <div class="filter-group">
-                <label>Prioridad</label>
-                <select name="prioridad" class="form-input">
+                <label for="gantt-task-prioridad">Prioridad</label>
+                <select id="gantt-task-prioridad" name="prioridad" class="form-input">
                     <option value="">Todas</option>
                     <option value="ALTA" {{ request('prioridad') === 'ALTA' ? 'selected' : '' }}>Alta</option>
                     <option value="MEDIA" {{ request('prioridad') === 'MEDIA' ? 'selected' : '' }}>Media</option>
                     <option value="BAJA" {{ request('prioridad') === 'BAJA' ? 'selected' : '' }}>Baja</option>
                 </select>
             </div>
-            <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
-            @if(request()->query())
-                <a href="{{ route('carta-gantt.mis-tareas') }}" class="btn-ghost"><i class="bi bi-x-lg"></i> Limpiar</a>
-            @endif
+            <div class="gantt-filter-actions">
+                <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+                @if(collect(request()->except('page'))->filter(fn ($value) => filled($value))->isNotEmpty())
+                    <a href="{{ route('carta-gantt.mis-tareas') }}" class="btn-ghost"><i class="bi bi-x-lg"></i> Limpiar</a>
+                @endif
+            </div>
         </form>
     </div>
 
@@ -152,9 +148,9 @@
                         $puedeGestionar = (bool) $actividad->puede_gestionar;
                         $mesActual = (int) now()->format('n');
                         $seguimientoMesActual = $actividad->seguimiento->firstWhere('mes', $mesActual);
-                        $puedeAvanzarMes = $puedeGestionar && $seguimientoMesActual && $seguimientoMesActual->programado && !$seguimientoMesActual->realizado;
+                        $puedeAvanzarMes = $puedeGestionar && !$actividad->usaSeguimientoPorOcurrencia() && $seguimientoMesActual && $seguimientoMesActual->programado && !$seguimientoMesActual->realizado;
                         $mesesVencidos = collect($estado['meses_vencidos'] ?? [])->map(fn($mes) => (int) $mes)->values();
-                        $ultimoLog = $actividad->logs->first();
+                        $ultimoLog = $actividad->ultimoLog;
                     @endphp
                     <tr>
                         <td>
@@ -232,6 +228,11 @@
                 </tbody>
             </table>
         </div>
+        @if($actividades->hasPages())
+            <div style="padding:1rem">
+                {{ $actividades->links() }}
+            </div>
+        @endif
     </div>
 </div>
 
@@ -274,12 +275,12 @@
             <div class="gantt-modal-body" style="display:grid;gap:.75rem">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.65rem">
                     <div class="filter-group">
-                        <label>Mes original</label>
-                        <select name="mes_original" id="reprogramMesOriginal" required class="form-input"></select>
+                        <label for="gantt-task-mes_original">Mes original</label>
+                        <select id="gantt-task-mes_original" name="mes_original" id="reprogramMesOriginal" required class="form-input"></select>
                     </div>
                     <div class="filter-group">
-                        <label>Mes nuevo</label>
-                        <select name="mes_nuevo" id="reprogramMesNuevo" required class="form-input"></select>
+                        <label for="gantt-task-mes_nuevo">Mes nuevo</label>
+                        <select id="gantt-task-mes_nuevo" name="mes_nuevo" id="reprogramMesNuevo" required class="form-input"></select>
                     </div>
                 </div>
                 <div class="filter-group">

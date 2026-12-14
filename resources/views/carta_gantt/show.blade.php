@@ -124,15 +124,16 @@
     })->sortByDesc(fn($item) => $item['log']->created_at?->timestamp ?? 0)->take(6)->values();
 @endphp
 <div class="page-container">
+    @include('carta_gantt._navigation')
 
     {{-- ========== HEADER ========== --}}
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+    <div class="gantt-hero">
         <div>
             <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.35rem;flex-wrap:wrap">
                 <h2 class="page-heading" style="margin:0">{{ $cartaGantt->nombre }}</h2>
                 <span class="badge {{ $cartaGantt->estadoBadge }}">{{ ucfirst(strtolower($cartaGantt->estado)) }}</span>
                 <div style="display:flex;align-items:center;gap:.4rem;margin-left:.25rem">
-                    <i class="bi bi-funnel-fill" style="font-size:.8rem;color:var(--text-muted)"></i>
+                    <label for="mesFilterSelect" style="font-size:.82rem;color:#d3e2ee">Mes del resumen</label>
                     <select id="mesFilterSelect" onchange="filterByMonth(this.value)" class="form-input" style="padding:.3rem .6rem;font-size:.8rem;min-width:auto;width:auto;border-radius:8px;font-weight:600" title="Mes usado para resumir avance, pendientes y reprogramaciones" aria-label="Filtrar resumen por mes">
                         @for($m = 1; $m <= 12; $m++)
                         <option value="{{ $m }}" {{ $m === $mesActual ? 'selected' : '' }}>{{ $mesesNombres[$m] }}</option>
@@ -140,8 +141,8 @@
                     </select>
                 </div>
             </div>
-            <div style="display:flex;align-items:center;gap:.75rem;font-size:.82rem;color:var(--text-muted);flex-wrap:wrap">
-                <span style="background:var(--surface-color);padding:.2rem .6rem;border-radius:6px;font-weight:600;font-family:monospace;font-size:.78rem;border:1px solid var(--surface-border)">{{ $cartaGantt->codigo ?? '—' }}</span>
+            <div class="page-subheading" style="display:flex;align-items:center;gap:.75rem;font-size:.875rem;flex-wrap:wrap">
+                <span style="background:rgba(255,255,255,.1);padding:.2rem .6rem;border-radius:6px;font-weight:600;font-family:monospace;font-size:.78rem;border:1px solid var(--surface-border)">{{ $cartaGantt->codigo ?? '—' }}</span>
                 <span><i class="bi bi-calendar3"></i> {{ $cartaGantt->anio }}</span>
                 @if($cartaGantt->centroCosto)<span><i class="bi bi-building"></i> {{ $cartaGantt->centroCosto->nombre }}</span>@endif
                 @if($cartaGantt->responsable)<span><i class="bi bi-person-fill"></i> {{ $cartaGantt->responsable->nombre_completo }}</span>@endif
@@ -153,9 +154,9 @@
                 @endif
             </div>
         </div>
-        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-            <a href="{{ route('carta-gantt.mis-tareas') }}" class="sst-btn sst-btn-outline" title="Ver mis actividades pendientes en Carta Gantt">
-                <i class="bi bi-list-task"></i> Mis tareas
+        <div class="gantt-hero-actions">
+            <a href="#cronograma" class="sst-btn sst-btn-outline gantt-primary">
+                <i class="bi bi-calendar-week" aria-hidden="true"></i> Ir al cronograma
             </a>
             <button type="button" class="sst-btn sst-btn-outline" onclick="document.getElementById('pdfReportModal').style.display='flex'" title="Elegir periodo y descargar reporte PDF" aria-label="Configurar reporte PDF del programa">
                 <i class="bi bi-file-earmark-pdf"></i> Reporte PDF
@@ -173,7 +174,6 @@
             @if($puedeAdministrarPrograma)
             <a href="{{ route('carta-gantt.edit', $cartaGantt) }}" class="sst-btn sst-btn-outline" title="Editar datos generales del programa" aria-label="Editar datos generales del programa"><i class="bi bi-pencil"></i> Editar</a>
             @endif
-            <a href="{{ route('carta-gantt.index') }}" class="sst-btn sst-btn-outline" title="Volver al listado de programas" aria-label="Volver al listado de programas"><i class="bi bi-arrow-left"></i> Volver</a>
         </div>
     </div>
 
@@ -192,14 +192,14 @@
     @endif
 
     @if(!$puedeAdministrarPrograma && $puedeGestionarActividades && $accionesAsignado->count())
-    <div class="sst-quick-actions" id="quick-actions-panel">
-        <div class="sst-quick-actions-head">
-            <div>
-                <div class="sst-quick-actions-title"><i class="bi bi-lightning-charge-fill"></i> Acciones rápidas</div>
-                <div class="sst-quick-actions-subtitle">Atajos para cerrar pendientes sin buscar iconos pequeños en la tabla.</div>
-            </div>
-            <span class="sst-quick-actions-count">{{ $accionesAsignado->count() }} por revisar</span>
-        </div>
+    <details class="sst-quick-actions gantt-panel" id="quick-actions-panel">
+        <summary class="sst-quick-actions-head">
+            <span>
+                <span class="sst-quick-actions-title"><i class="bi bi-lightning-charge-fill"></i> Acciones rápidas</span>
+                <span class="sst-quick-actions-subtitle">Atajos para cerrar pendientes sin buscar iconos pequeños en la tabla.</span>
+            </span>
+            <span class="sst-quick-actions-count">{{ $accionesAsignado->count() }} por revisar <i class="bi bi-chevron-down gantt-disclosure-icon" aria-hidden="true"></i></span>
+        </summary>
         <div class="sst-quick-actions-grid">
             @foreach($accionesAsignado as $accion)
             <div class="sst-quick-card sst-quick-card-{{ $accion['tipo'] }}">
@@ -227,18 +227,18 @@
             </div>
             @endforeach
         </div>
-    </div>
+    </details>
     @endif
 
     @if($puedeGestionarActividades && $movimientosRecientes->count())
-    <div class="sst-recent-activity">
-        <div class="sst-recent-activity-head">
-            <div>
-                <div class="sst-recent-activity-title"><i class="bi bi-clock-history"></i> Últimos movimientos del equipo</div>
-                <div class="sst-recent-activity-subtitle">Registro rápido de avances, comentarios, planes y reprogramaciones realizadas por usuario.</div>
-            </div>
-            <span class="sst-recent-activity-count">{{ $movimientosRecientes->count() }} recientes</span>
-        </div>
+    <details class="sst-recent-activity gantt-panel">
+        <summary class="sst-recent-activity-head">
+            <span>
+                <span class="sst-recent-activity-title"><i class="bi bi-clock-history"></i> Últimos movimientos del equipo</span>
+                <span class="sst-recent-activity-subtitle">Registro rápido de avances, comentarios, planes y reprogramaciones realizadas por usuario.</span>
+            </span>
+            <span class="sst-recent-activity-count">{{ $movimientosRecientes->count() }} recientes <i class="bi bi-chevron-down gantt-disclosure-icon" aria-hidden="true"></i></span>
+        </summary>
         <div class="sst-recent-activity-list">
             @foreach($movimientosRecientes as $item)
             @php
@@ -255,7 +255,7 @@
             </button>
             @endforeach
         </div>
-    </div>
+    </details>
     @endif
 
     @if($puedeAdministrarPrograma && $cartaGantt->logs->count())
@@ -377,18 +377,18 @@
     </div>
 
     {{-- ========== TOOLBAR: VISTA + LEYENDA ========== --}}
-    <div class="sst-toolbar">
+    <div class="sst-toolbar" id="cronograma" style="scroll-margin-top:5rem">
         <div class="sst-view-switcher">
-            <button class="sst-view-btn {{ $vistaInicial === 'anual' ? 'active' : '' }}" data-view="anual" onclick="switchView('anual')" title="Ver los 12 meses del año" aria-label="Ver los 12 meses del año">
+            <button class="sst-view-btn {{ $vistaInicial === 'anual' ? 'active' : '' }}" aria-pressed="{{ $vistaInicial === 'anual' ? 'true' : 'false' }}" data-view="anual" onclick="switchView('anual')" title="Ver los 12 meses del año" aria-label="Ver los 12 meses del año">
                 <i class="bi bi-calendar3-range"></i> Anual
             </button>
-            <button class="sst-view-btn {{ $vistaInicial === 'semestral' ? 'active' : '' }}" data-view="semestral" onclick="switchView('semestral')" title="Ver el semestre seleccionado" aria-label="Ver el semestre seleccionado">
+            <button class="sst-view-btn {{ $vistaInicial === 'semestral' ? 'active' : '' }}" aria-pressed="{{ $vistaInicial === 'semestral' ? 'true' : 'false' }}" data-view="semestral" onclick="switchView('semestral')" title="Ver el semestre seleccionado" aria-label="Ver el semestre seleccionado">
                 <i class="bi bi-calendar3-event"></i> Semestre
             </button>
-            <button class="sst-view-btn {{ $vistaInicial === 'mensual' ? 'active' : '' }}" data-view="mensual" onclick="switchView('mensual')" title="Ver solo el mes seleccionado" aria-label="Ver solo el mes seleccionado">
+            <button class="sst-view-btn {{ $vistaInicial === 'mensual' ? 'active' : '' }}" aria-pressed="{{ $vistaInicial === 'mensual' ? 'true' : 'false' }}" data-view="mensual" onclick="switchView('mensual')" title="Ver solo el mes seleccionado" aria-label="Ver solo el mes seleccionado">
                 <i class="bi bi-calendar-month"></i> Mes
             </button>
-            <button class="sst-view-btn {{ $vistaInicial === 'semanal' ? 'active' : '' }}" data-view="semanal" onclick="switchView('semanal')" title="Ver semanas del mes seleccionado" aria-label="Ver semanas del mes seleccionado">
+            <button class="sst-view-btn {{ $vistaInicial === 'semanal' ? 'active' : '' }}" aria-pressed="{{ $vistaInicial === 'semanal' ? 'true' : 'false' }}" data-view="semanal" onclick="switchView('semanal')" title="Ver semanas del mes seleccionado" aria-label="Ver semanas del mes seleccionado">
                 <i class="bi bi-calendar-week"></i> Semana
             </button>
         </div>
@@ -415,11 +415,11 @@
             <div class="sst-activity-filter-help" id="activityFilterInfo">Mostrando todas las actividades del programa.</div>
         </div>
         <div class="sst-activity-filter-buttons">
-            <button type="button" class="sst-filter-btn active" data-filter="all" onclick="setActivityFilter('all')">Todas <span data-filter-badge="all">0</span></button>
-            <button type="button" class="sst-filter-btn" data-filter="mine" onclick="setActivityFilter('mine')">Mi alcance <span data-filter-badge="mine">0</span></button>
-            <button type="button" class="sst-filter-btn" data-filter="pending" onclick="setActivityFilter('pending')">Pendientes mes <span data-filter-badge="pending">0</span></button>
-            <button type="button" class="sst-filter-btn" data-filter="overdue" onclick="setActivityFilter('overdue')">Vencidas <span data-filter-badge="overdue">0</span></button>
-            <button type="button" class="sst-filter-btn" data-filter="done" onclick="setActivityFilter('done')">Completadas mes <span data-filter-badge="done">0</span></button>
+            <button type="button" class="sst-filter-btn active" aria-pressed="true" data-filter="all" onclick="setActivityFilter('all')">Todas <span data-filter-badge="all">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="mine" onclick="setActivityFilter('mine')">Mi alcance <span data-filter-badge="mine">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="pending" onclick="setActivityFilter('pending')">Pendientes mes <span data-filter-badge="pending">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="overdue" onclick="setActivityFilter('overdue')">Vencidas <span data-filter-badge="overdue">0</span></button>
+            <button type="button" class="sst-filter-btn" aria-pressed="false" data-filter="done" onclick="setActivityFilter('done')">Completadas mes <span data-filter-badge="done">0</span></button>
         </div>
     </div>
     <div class="sst-filter-empty" id="activityFilterEmpty" style="display:none">

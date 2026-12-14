@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\CartaGanttController;
 use App\Models\ProgramaSst;
+use App\Models\Rol;
 use App\Models\SstActividad;
 use App\Models\User;
 use App\Services\CartaGanttPdfReportData;
@@ -28,7 +29,10 @@ class CartaGanttMonthlyProgressTest extends TestCase
         config(['database.default' => 'gantt_monthly_test', 'database.connections.gantt_monthly_test' => [
             'driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true,
         ]]);
-        Schema::create('centros_costo', fn (Blueprint $t) => $t->id());
+        Schema::create('centros_costo', function (Blueprint $t) {
+            $t->id();
+            $t->string('nombre');
+        });
         foreach ([
             '0001_01_01_000000_create_users_table.php',
             '2026_03_23_193042_create_carta_gantt_tables.php',
@@ -81,6 +85,67 @@ class CartaGanttMonthlyProgressTest extends TestCase
         ]);
         $request->setUserResolver(fn () => $this->editor);
         app(CartaGanttController::class)->updateActividad($request, $this->activity->fresh());
+    }
+
+    public function test_dashboard_uses_weekly_occurrences_like_the_program_and_annual_report(): void
+    {
+        $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));
+        $program = $this->activity->categoria->programa;
+        $program->update(['estado' => 'ACTIVO']);
+        $this->activity->update(['periodicidad' => 'SEMANAL', 'cantidad_programada' => 9]);
+        $this->activity->sincronizarOcurrencias();
+        $this->activity->ocurrencias()->whereDate('fecha_programada', '2026-10-01')->update(['realizado' => true]);
+        $this->activity->seguimiento()->update(['cantidad_realizada' => 3]);
+
+        $request = Request::create('/carta-gantt/dashboard', 'GET', ['anio' => 2026]);
+        $request->setUserResolver(fn () => $this->editor);
+        $resumen = app(CartaGanttController::class)->dashboard($request)->getData()['dashboard']['resumen'];
+        $report = (new CartaGanttPdfReportData)->build($program->fresh(), 'anual');
+
+        $this->assertSame(5.0, $resumen['planificado']);
+        $this->assertSame(1.0, $resumen['real']);
+        $this->assertSame(20.0, $resumen['real_porcentaje']);
+        $this->assertSame(20, $program->porcentaje_realizado);
+        $this->assertSame(20, $report['pct']);
+    }
+
+    public function test_program_cards_follow_the_filtered_programs(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());
+        $program = $this->activity->categoria->programa;
+        $program->update(['estado' => 'CERRADO']);
+        ProgramaSst::create(['anio' => 2026, 'titulo' => 'Activo', 'responsable_id' => 1, 'estado' => 'ACTIVO']);
+
+        $request = Request::create('/carta-gantt', 'GET', ['estado' => 'CERRADO']);
+        $request->setUserResolver(fn () => $this->editor);
+        $view = app(CartaGanttController::class)->index($request)->getData();
+
+        $this->assertSame([$program->id], $view['programas']->modelKeys());
+        $this->assertSame(['total' => 1, 'activos' => 0, 'vencidas' => 1], $view['stats']);
+    }
+
+    public function test_tasks_paginate_after_filtering_and_keep_counts_and_query(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 14)->startOfDay());
+        $category = $this->activity->categoria;
+        for ($i = 1; $i <= 42; $i++) {
+            $category->actividades()->create([
+                'nombre' => 'Revisión ' . $i, 'prioridad' => 'ALTA', 'fecha_fin' => '2026-10-13',
+            ]);
+        }
+
+        $request = Request::create('/carta-gantt/mis-tareas', 'GET', ['prioridad' => 'ALTA', 'page' => 2]);
+        $request->setUserResolver(fn () => $this->editor);
+        $this->app->instance('request', $request);
+        $view = app(CartaGanttController::class)->misTareas($request)->getData();
+        $page = $view['actividades'];
+
+        $this->assertSame(42, $view['stats']['total']);
+        $this->assertSame(42, $view['stats']['vencidas']);
+        $this->assertSame(42, $page->total());
+        $this->assertSame(2, $page->currentPage());
+        $this->assertSame(['Revisión 41', 'Revisión 42'], $page->getCollection()->pluck('nombre')->all());
+        $this->assertStringContainsString('prioridad=ALTA', $page->previousPageUrl());
     }
 
     public function test_increasing_completed_target_preserves_one_execution_and_accepts_second(): void

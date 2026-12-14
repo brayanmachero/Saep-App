@@ -21,6 +21,7 @@ use App\Mail\SstActividadAlertaMail;
 use App\Notifications\AppNotification;
 use App\Services\CartaGanttPdfReportData;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -61,19 +62,17 @@ class CartaGanttController extends Controller
             $programa->setAttribute('resumen_operativo', $this->resumenOperativoPrograma($programa, $user, $puedeAccesoGlobal));
         });
 
-        $programasVisibles = ProgramaSst::query();
-        $this->scopeVisibleProgramas($programasVisibles, $user);
-
-        $actividadesVisibles = SstActividad::whereHas('categoria.programa', function ($q) use ($user) {
-            $this->scopeVisibleProgramas($q, $user);
-        });
-
+        $hoy = now()->startOfDay();
+        $actividadesFiltradas = $programas->flatMap(fn (ProgramaSst $programa) =>
+            $programa->categorias->flatMap(fn (SstCategoria $categoria) => $categoria->actividades)
+        );
         $stats = [
-            'total'   => (clone $programasVisibles)->count(),
-            'activos' => (clone $programasVisibles)->where('estado', 'ACTIVO')->count(),
-            'vencidas' => (clone $actividadesVisibles)->where('fecha_fin', '<', now())
-                            ->where('estado', '!=', 'COMPLETADA')
-                            ->where('estado', '!=', 'CANCELADA')->count(),
+            'total' => $programas->count(),
+            'activos' => $programas->where('estado', 'ACTIVO')->count(),
+            'vencidas' => $actividadesFiltradas
+                ->whereNotIn('estado', ['COMPLETADA', 'CANCELADA'])
+                ->filter(fn (SstActividad $actividad) => $actividad->fecha_fin?->lt($hoy))
+                ->count(),
         ];
 
         $centros = CentroCosto::orderBy('nombre')->get();
@@ -115,6 +114,7 @@ class CartaGanttController extends Controller
             'responsable',
             'categorias.actividades.responsableUser',
             'categorias.actividades.seguimiento',
+            'categorias.actividades.ocurrencias',
         ])->where('anio', $anio);
 
         if ($estado !== '') {
@@ -155,12 +155,9 @@ class CartaGanttController extends Controller
         $programas = $programasQuery->get();
 
         $actividadesQuery = SstActividad::with([
-            'categoria.programa.responsable',
-            'categoria.programa.asignados',
+            'categoria.programa',
             'responsableUser',
             'seguimiento',
-            'comentarios',
-            'logs.usuario',
         ])->whereNotIn('estado', ['COMPLETADA', 'CANCELADA'])
             ->whereHas('categoria.programa', function ($q) use ($user) {
                 $this->scopeVisibleProgramas($q, $user);
@@ -181,7 +178,6 @@ class CartaGanttController extends Controller
         $actividades = $actividadesQuery->get()
             ->map(function (SstActividad $actividad) {
                 $actividad->setAttribute('estado_operativo', $this->estadoOperativoActividad($actividad));
-                $actividad->setAttribute('puede_gestionar', $this->canManageActividadStructure($actividad));
                 return $actividad;
             });
 
@@ -215,12 +211,12 @@ class CartaGanttController extends Controller
         $prioridadOrden = ['vencida' => 1, 'proxima' => 2, 'pendiente_mes' => 3, 'parcial_mes' => 4, 'al_dia' => 5];
         $actividades = $actividades
             ->sortBy(function (SstActividad $actividad) use ($prioridadOrden) {
-                return sprintf(
-                    '%02d|%020d|%s',
+                return [
                     $prioridadOrden[$actividad->estado_operativo['clave'] ?? 'al_dia'] ?? 99,
-                    optional($actividad->fecha_fin)->timestamp ?? PHP_INT_MAX,
-                    $actividad->categoria?->programa?->titulo ?? ''
-                );
+                    $actividad->fecha_fin?->timestamp ?? PHP_INT_MAX,
+                    $actividad->categoria?->programa?->titulo ?? '',
+                    $actividad->id,
+                ];
             })
             ->values();
 
@@ -240,6 +236,17 @@ class CartaGanttController extends Controller
                 ->pluck('responsable_id');
             $responsables = User::whereIn('id', $responsableIds)->orderBy('name')->get();
         }
+
+        $porPagina = 40;
+        $pagina = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($stats['total'] / $porPagina)));
+        $tareasPagina = $actividades->forPage($pagina, $porPagina)->values();
+        $tareasPagina->loadMissing(['categoria.programa.asignados', 'ultimoLog']);
+        $tareasPagina->each(function (SstActividad $actividad) {
+            $actividad->setAttribute('puede_gestionar', $this->canManageActividadStructure($actividad));
+        });
+        $actividades = (new LengthAwarePaginator($tareasPagina, $stats['total'], $porPagina, $pagina, [
+            'path' => $request->url(),
+        ]))->appends($request->query());
 
         return view('carta_gantt.mis_tareas', compact(
             'actividades',
@@ -391,7 +398,10 @@ class CartaGanttController extends Controller
         $puedeGestionarActividades = $puedeEditar;
         $puedeEliminarEstructura = $puedeEliminar;
 
+        $puedeAccesoGlobal = $this->canAccessAllProgramas(auth()->user());
+
         return view('carta_gantt.show', compact(
+            'puedeAccesoGlobal',
             'cartaGantt',
             'usuarios',
             'puedeCrear',
@@ -1479,15 +1489,14 @@ class CartaGanttController extends Controller
                         $porResponsable[$responsableClave]['programas'] = [];
                     }
 
-                    $cantidadProgramada = max(1, (int) ($actividad->cantidad_programada ?? 1));
-                    foreach ($actividad->seguimiento as $seguimiento) {
-                        if (!$seguimiento->programado) {
+                    foreach ($actividad->seguimiento_por_mes as $mes => $seguimiento) {
+                        if (!$seguimiento['programado']) {
                             continue;
                         }
 
-                        $mes = (int) $seguimiento->mes;
+                        $cantidadProgramada = max(1, (int) $seguimiento['cantidad_programada']);
                         $factorEsperado = $this->factorEsperadoDashboard($anio, $mes, $fechaCorte);
-                        $cantidadReal = max(0, (int) $seguimiento->cantidad_realizada);
+                        $cantidadReal = max(0, (int) $seguimiento['cantidad_realizada']);
 
                         $this->acumularMetricasDashboard($resumen, $mes, $cantidadProgramada, $cantidadReal, $factorEsperado);
                         $this->acumularMetricasDashboard($metricasPrograma, $mes, $cantidadProgramada, $cantidadReal, $factorEsperado);

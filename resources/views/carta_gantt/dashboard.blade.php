@@ -24,11 +24,6 @@
 @endphp
 
 <style>
-.gantt-exec-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}
-.gantt-exec-header-actions{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:flex-end}
-.gantt-exec-eyebrow{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--primary-color);font-weight:800;margin-bottom:.4rem}
-.gantt-exec-filter{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.5fr) minmax(220px,1.5fr) minmax(150px,.75fr) auto;gap:.7rem;align-items:end;margin-bottom:1rem}
-.gantt-exec-filter .btn-premium{height:42px;justify-content:center}
 .gantt-exec-note{display:flex;align-items:flex-start;gap:.65rem;border:1px solid rgba(79,70,229,.17);border-left:3px solid var(--primary-color);border-radius:10px;background:rgba(79,70,229,.045);padding:.75rem .9rem;margin-bottom:1.15rem;color:var(--text-color)}
 .gantt-exec-note i{color:var(--primary-color);font-size:1rem;margin-top:.08rem}
 .gantt-exec-note strong{font-size:.8rem;display:block;margin-bottom:.12rem}.gantt-exec-note span{font-size:.75rem;color:var(--text-muted);line-height:1.45}
@@ -48,38 +43,34 @@
 .gantt-exec-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.22rem .5rem;font-size:.66rem;font-weight:800;white-space:nowrap}.gantt-exec-badge.is-ok{background:rgba(16,185,129,.11);color:#047857}.gantt-exec-badge.is-risk{background:rgba(245,158,11,.13);color:#a16207}.gantt-exec-badge.is-critical{background:rgba(194,65,12,.11);color:#c2410c}.gantt-exec-badge.is-neutral{background:rgba(100,116,139,.11);color:#475569}
 .gantt-exec-breach{font-size:.78rem;font-weight:800;color:#b45309}.gantt-exec-muted{font-size:.72rem;color:var(--text-muted)}
 .gantt-exec-empty{text-align:center;padding:2.8rem 1rem;color:var(--text-muted)}.gantt-exec-empty i{font-size:1.5rem;display:block;margin-bottom:.55rem;color:var(--primary-color)}
-@media(max-width:1080px){.gantt-exec-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.gantt-exec-filter .btn-premium{width:100%}.gantt-exec-grid{grid-template-columns:1fr}.gantt-exec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.gantt-exec-header{flex-direction:column}.gantt-exec-header-actions{justify-content:flex-start}.gantt-exec-filter,.gantt-exec-kpis{grid-template-columns:1fr}.gantt-exec-kpi{min-height:96px}.gantt-exec-card,.gantt-exec-table-card{padding:.9rem}.gantt-exec-note{padding:.7rem}.gantt-exec-chart{min-width:580px}.gantt-exec-chart-wrap{overflow-x:auto;padding-bottom:.25rem}}
+@media(max-width:1080px){.gantt-exec-grid{grid-template-columns:minmax(0,1fr)}.gantt-exec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.gantt-exec-kpis{grid-template-columns:1fr}.gantt-exec-kpi{min-height:96px}.gantt-exec-card,.gantt-exec-table-card{padding:.9rem}.gantt-exec-note{padding:.7rem}.gantt-exec-chart{min-width:580px}.gantt-exec-chart-wrap{overflow-x:auto;padding-bottom:.25rem}}
 </style>
 
 <div class="page-container">
-    <div class="gantt-exec-header">
+    @include('carta_gantt._navigation', ['puedeAccesoGlobal' => true])
+    <div class="gantt-hero">
         <div>
-            <div class="gantt-exec-eyebrow">Coordinación SST</div>
-            <h2 class="page-heading"><i class="bi bi-bar-chart-line" style="color:var(--primary-color)"></i> Dashboard ejecutivo Carta Gantt</h2>
+            <h2 class="page-heading"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Dashboard ejecutivo Carta Gantt</h2>
             <p class="page-subheading">Cumplimiento real frente a la carga que debía estar ejecutada a la fecha.</p>
-        </div>
-        <div class="gantt-exec-header-actions">
-            <a href="{{ route('carta-gantt.index') }}" class="btn-ghost"><i class="bi bi-calendar3"></i> Ver programas</a>
-            <a href="{{ route('carta-gantt.mis-tareas') }}" class="btn-ghost"><i class="bi bi-list-task"></i> Mis tareas</a>
         </div>
     </div>
 
     @include('partials._alerts')
 
-    <div class="glass-card" style="padding:1rem 1.05rem">
-        <form method="GET" action="{{ route('carta-gantt.dashboard') }}" class="gantt-exec-filter">
+    <div class="glass-card" style="margin-bottom:1rem">
+        <form method="GET" action="{{ route('carta-gantt.dashboard') }}" class="gantt-filter">
             <div class="filter-group">
-                <label>Año</label>
-                <select class="form-input" name="anio">
+                <label for="gantt-exec-anio">Año</label>
+                <select class="form-input" id="gantt-exec-anio" name="anio">
                     @foreach($anios as $opcionAnio)
                         <option value="{{ $opcionAnio }}" @selected((int) $opcionAnio === (int) $anio)>{{ $opcionAnio }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="filter-group">
-                <label>Carta Gantt</label>
-                <select class="form-input" name="programa_id">
+                <label for="gantt-exec-programa_id">Carta Gantt</label>
+                <select class="form-input" id="gantt-exec-programa_id" name="programa_id">
                     <option value="">Todas las cartas del año</option>
                     @foreach($programasDisponibles as $programaDisponible)
                         <option value="{{ $programaDisponible->id }}" @selected(request('programa_id') == $programaDisponible->id)>
@@ -89,8 +80,8 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Responsable de la Gantt</label>
-                <select class="form-input" name="responsable_gantt_id">
+                <label for="gantt-exec-responsable_gantt_id">Responsable de la Gantt</label>
+                <select class="form-input" id="gantt-exec-responsable_gantt_id" name="responsable_gantt_id">
                     <option value="">Todos los responsables</option>
                     @foreach($responsablesGantt as $responsable)
                         <option value="{{ $responsable->id }}" @selected(request('responsable_gantt_id') == $responsable->id)>{{ $responsable->nombre_completo }}</option>
@@ -98,15 +89,20 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Estado</label>
-                <select class="form-input" name="estado">
+                <label for="gantt-exec-estado">Estado</label>
+                <select class="form-input" id="gantt-exec-estado" name="estado">
                     <option value="ACTIVO" @selected($estado === 'ACTIVO')>Activas</option>
                     <option value="BORRADOR" @selected($estado === 'BORRADOR')>Borradores</option>
                     <option value="CERRADO" @selected($estado === 'CERRADO')>Cerradas</option>
                     <option value="" @selected($estado === '')>Todos los estados</option>
                 </select>
             </div>
-            <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+            <div class="gantt-filter-actions">
+                <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+                @if(request()->query())
+                    <a href="{{ route('carta-gantt.dashboard') }}" class="btn-ghost">Limpiar</a>
+                @endif
+            </div>
         </form>
     </div>
 
@@ -114,7 +110,7 @@
         <i class="bi bi-info-circle"></i>
         <div>
             <strong>Meta calculada desde el plan real</strong>
-            <span>La meta no es fija: pondera cada actividad por su cantidad y por el mes en que fue programada. Los meses cerrados cuentan completos y {{ $fechaCorte->translatedFormat('F') }} se prorratea al día {{ $fechaCorte->day }}.</span>
+            <span>La meta no es fija: pondera cada actividad por su cantidad y por el mes en que fue programada. Los meses cerrados cuentan completos y {{ $fechaCorte->copy()->locale('es')->translatedFormat('F') }} se prorratea al día {{ $fechaCorte->day }}.</span>
         </div>
     </div>
 

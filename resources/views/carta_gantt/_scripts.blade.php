@@ -51,8 +51,11 @@ function isPastProgramMonth(mes) {
 // ============ VIEW SWITCHING (expand/collapse columns) ============
 function switchView(view) {
     currentView = view;
-    document.querySelectorAll('.sst-view-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector('[data-view="'+view+'"]').classList.add('active');
+    document.querySelectorAll('.sst-view-btn').forEach(button => {
+        const active = button.dataset.view === view;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
 
     const periodNav = document.getElementById('periodNav');
 
@@ -476,7 +479,9 @@ function buildLegacyControl(actData, col, done, cantReal, cantProg) {
 function setActivityFilter(filter) {
     currentActivityFilter = filter;
     document.querySelectorAll('.sst-filter-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.filter === filter);
+        const active = btn.dataset.filter === filter;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
     });
     applyActivityFilter();
 }

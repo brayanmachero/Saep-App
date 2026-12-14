@@ -6,26 +6,20 @@
 .gantt-notif-kpi{padding:.9rem 1rem}
 .gantt-notif-kpi span{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);font-weight:800}
 .gantt-notif-kpi strong{display:block;font-size:1.55rem;line-height:1.1;margin-top:.25rem}
-.gantt-notif-filter{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr)) auto;gap:.65rem;align-items:end}
 .gantt-notif-type{display:inline-flex;align-items:center;gap:.3rem;border-radius:999px;padding:.22rem .55rem;font-size:.68rem;font-weight:800;white-space:nowrap}
 .gantt-notif-type.vencida{background:rgba(239,68,68,.12);color:#b91c1c}
 .gantt-notif-type.vencimiento{background:rgba(245,158,11,.12);color:#b45309}
 .gantt-notif-type.recordatorio{background:rgba(79,70,229,.12);color:#4338ca}
 .gantt-notif-type.seguimiento_pendiente{background:rgba(234,88,12,.12);color:#c2410c}
 .gantt-notif-type.asignacion{background:rgba(37,99,235,.12);color:#1d4ed8}
-@media(max-width:1100px){.gantt-notif-filter{grid-template-columns:1fr 1fr}}
-@media(max-width:720px){.gantt-notif-filter{grid-template-columns:1fr}.glass-table-container{overflow:auto}}
 </style>
 
 <div class="page-container">
-    <div class="page-header">
+    @include('carta_gantt._navigation')
+    <div class="page-header gantt-hero">
         <div>
-            <h2 class="page-heading"><i class="bi bi-envelope-check" style="color:var(--primary-color)"></i> Notificaciones Carta Gantt</h2>
+            <h2 class="page-heading"><i class="bi bi-envelope-check" aria-hidden="true"></i> Notificaciones Carta Gantt</h2>
             <p class="page-subheading">Auditoría de avisos enviados por asignación, vencimiento, resumen diario y seguimiento.</p>
-        </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            <a href="{{ route('carta-gantt.mis-tareas') }}" class="btn-ghost"><i class="bi bi-list-task"></i> Mis tareas</a>
-            <a href="{{ route('carta-gantt.index') }}" class="btn-ghost"><i class="bi bi-arrow-left"></i> Programas</a>
         </div>
     </div>
 
@@ -51,10 +45,10 @@
     </div>
 
     <div class="glass-card" style="margin-bottom:1rem;">
-        <form method="GET" action="{{ route('carta-gantt.notificaciones') }}" class="gantt-notif-filter">
+        <form method="GET" action="{{ route('carta-gantt.notificaciones') }}" class="gantt-filter">
             <div class="filter-group">
-                <label>Tipo</label>
-                <select name="tipo" class="form-input">
+                <label for="gantt-notice-tipo">Tipo</label>
+                <select id="gantt-notice-tipo" name="tipo" class="form-input">
                     <option value="">Todos</option>
                     <option value="asignacion" {{ request('tipo') === 'asignacion' ? 'selected' : '' }}>Asignación</option>
                     <option value="vencimiento" {{ request('tipo') === 'vencimiento' ? 'selected' : '' }}>Por vencer</option>
@@ -64,8 +58,8 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Programa</label>
-                <select name="programa_id" class="form-input">
+                <label for="gantt-notice-programa_id">Programa</label>
+                <select id="gantt-notice-programa_id" name="programa_id" class="form-input">
                     <option value="">Todos</option>
                     @foreach($programas as $programa)
                         <option value="{{ $programa->id }}" {{ request('programa_id') == $programa->id ? 'selected' : '' }}>
@@ -75,21 +69,23 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>Email</label>
-                <input type="text" name="email" value="{{ request('email') }}" class="form-input" placeholder="destinatario@saep.cl">
+                <label for="gantt-notice-email">Email</label>
+                <input type="text" id="gantt-notice-email" name="email" value="{{ request('email') }}" class="form-input" placeholder="destinatario@saep.cl">
             </div>
             <div class="filter-group">
-                <label>Desde</label>
-                <input type="date" name="desde" value="{{ request('desde') }}" class="form-input">
+                <label for="gantt-notice-desde">Desde</label>
+                <input type="date" id="gantt-notice-desde" name="desde" value="{{ request('desde') }}" class="form-input">
             </div>
             <div class="filter-group">
-                <label>Hasta</label>
-                <input type="date" name="hasta" value="{{ request('hasta') }}" class="form-input">
+                <label for="gantt-notice-hasta">Hasta</label>
+                <input type="date" id="gantt-notice-hasta" name="hasta" value="{{ request('hasta') }}" class="form-input">
             </div>
-            <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
-            @if(request()->query())
-                <a href="{{ route('carta-gantt.notificaciones') }}" class="btn-ghost"><i class="bi bi-x-lg"></i> Limpiar</a>
-            @endif
+            <div class="gantt-filter-actions">
+                <button class="btn-premium" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+                @if(collect(request()->except('page'))->filter(fn ($value) => filled($value))->isNotEmpty())
+                    <a href="{{ route('carta-gantt.notificaciones') }}" class="btn-ghost"><i class="bi bi-x-lg"></i> Limpiar</a>
+                @endif
+            </div>
         </form>
     </div>
 

@@ -117,6 +117,14 @@ class SstActividad extends Model
     public function comentarios() { return $this->hasMany(SstActividadComentario::class, 'actividad_id')->latest(); }
     public function logs() { return $this->hasMany(SstActividadLog::class, 'actividad_id')->latest(); }
 
+    public function ultimoLog()
+    {
+        return $this->hasOne(SstActividadLog::class, 'actividad_id')->ofMany([
+            'created_at' => 'max',
+            'id' => 'max',
+        ]);
+    }
+
     // === Accessors ===
     public function getNombreResponsableAttribute(): string
     {
