@@ -371,6 +371,7 @@ class CartaGanttController extends Controller
             'mes_inicial'     => 'nullable|integer|min:1|max:12',
             'asignados'       => 'nullable|array',
             'asignados.*'     => 'integer|exists:users,id',
+            'siguiente'       => 'nullable|in:importar',
         ]);
 
         $programa = ProgramaSst::create([
@@ -391,7 +392,12 @@ class CartaGanttController extends Controller
             'equipo_asignado' => $asignacion['despues'] ?? [],
         ], $request);
 
-        return redirect()->route('carta-gantt.show', $programa)
+        $destino = ['cartaGantt' => $programa];
+        if ($request->input('siguiente') === 'importar') {
+            $destino['importar'] = 1;
+        }
+
+        return redirect()->route('carta-gantt.show', $destino)
             ->with('success', "Programa SST creado — Código: {$programa->codigo}");
     }
 

@@ -181,6 +181,18 @@
 
     @include('partials._alerts')
 
+    @if($puedeCrear && $cartaGantt->estado !== 'CERRADO' && $allActividades->isEmpty())
+        <section class="glass-card gantt-import-result" aria-labelledby="gantt-import-empty-title">
+            <div>
+                <h3 id="gantt-import-empty-title">Carga las primeras actividades</h3>
+                <p>Puedes importar un CSV o agregarlas manualmente desde el cronograma.</p>
+            </div>
+            <button type="button" class="sst-btn sst-btn-primary" onclick="document.getElementById('importModal').showModal()">
+                <i class="bi bi-cloud-upload" aria-hidden="true"></i> Importar CSV
+            </button>
+        </section>
+    @endif
+
     @if($result = session('gantt_import_summary'))
         <section class="glass-card gantt-import-result" aria-labelledby="gantt-import-summary-title">
             <div>

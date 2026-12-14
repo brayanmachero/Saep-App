@@ -58,6 +58,9 @@ body.dark-mode .gantt-owner-needed{color:#fcd34d}
 .gantt-hero .gantt-more-options .sst-btn-outline:hover{background:var(--bg-color)}
 @media(max-width:680px){.gantt-more-options{inset:auto auto auto 0}}
 .gantt-dialog-footer button:disabled{opacity:.48;cursor:default;box-shadow:none}
+.gantt-create-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem}
+.gantt-create-actions p{flex:1 1 230px;margin:0}
+.gantt-create-actions>div{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
 </style>
 <script>
 (() => {

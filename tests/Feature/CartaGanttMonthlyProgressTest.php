@@ -199,6 +199,32 @@ class CartaGanttMonthlyProgressTest extends TestCase
         $this->assertSame(2026, $controller->create($request)->getData()['anioSugerido']);
     }
 
+    public function test_new_program_can_open_the_csv_importer_immediately_or_use_the_standard_redirect(): void
+    {
+        $controller = app(CartaGanttController::class);
+
+        foreach (['Plan con CSV' => ['siguiente' => 'importar'], 'Plan manual' => []] as $title => $action) {
+            $request = Request::create('/carta-gantt', 'POST', $action + [
+                'anio' => 2027,
+                'nombre' => $title,
+                'estado' => 'BORRADOR',
+                'vista_inicial' => 'ANUAL',
+            ]);
+            $request->setUserResolver(fn () => $this->editor);
+
+            $response = $controller->store($request);
+
+            $program = ProgramaSst::where('titulo', $title)->firstOrFail();
+            $destination = ['cartaGantt' => $program];
+            if ($action !== []) {
+                $destination['importar'] = 1;
+            }
+
+            $this->assertSame(route('carta-gantt.show', $destination), $response->getTargetUrl());
+            $this->assertSame(0, $program->categorias()->count());
+        }
+    }
+
     public function test_import_reports_skipped_rows_and_unlinked_responsible_with_their_original_positions(): void
     {
         $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));

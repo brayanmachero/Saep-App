@@ -12,6 +12,7 @@
 .gantt-year[open] .gantt-year-chevron{transform:rotate(180deg)}
 .gantt-year-count{font-size:.83rem;color:var(--text-muted)}
 .gantt-summary-scope{font-size:.85rem;font-weight:650;color:var(--text-muted);margin:0 0 .55rem}
+.gantt-program-import{color:var(--text-main);font-size:.8rem;font-weight:650;width:fit-content;text-underline-offset:.2rem}
 .gantt-program-link{font-weight:700;color:var(--text-main);text-underline-offset:.2rem}
 .gantt-row-title{display:flex;flex-direction:column;gap:.25rem}
 .gantt-row-role{display:inline-flex;align-items:center;gap:.25rem;color:var(--text-muted);font-size:.7rem;font-weight:600}
@@ -141,6 +142,11 @@
                     <td role="cell" class="gantt-card-title">
                         <div class="gantt-row-title">
                             <a class="gantt-program-link" href="{{ route('carta-gantt.show', $prog) }}">{{ $prog->nombre }}</a>
+                            @if($puedeAdministrarFila && $prog->estado !== 'CERRADO' && ($resumenOperativo['total_actividades'] ?? 0) === 0 && auth()->user()->tieneAcceso('carta_gantt', 'puede_crear'))
+                                <a class="gantt-program-import" href="{{ route('carta-gantt.show', ['cartaGantt' => $prog, 'importar' => 1]) }}">
+                                    <i class="bi bi-cloud-upload" aria-hidden="true"></i> Importar CSV
+                                </a>
+                            @endif
                             @if(!empty($resumenOperativo['rol']))
                             <span class="gantt-row-role"><i class="bi bi-person-check"></i> Mi rol: {{ $resumenOperativo['rol'] }}</span>
                             @endif

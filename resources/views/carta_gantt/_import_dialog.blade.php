@@ -75,5 +75,12 @@
         }
     });
     checkFile();
+
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('importar') === '1') {
+        url.searchParams.delete('importar');
+        window.history.replaceState(window.history.state, '', url);
+        form.closest('dialog').showModal();
+    }
 })();
 </script>

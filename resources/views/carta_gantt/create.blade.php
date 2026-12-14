@@ -73,11 +73,13 @@
 
         @include('carta_gantt._program_assignment')
 
-        <div style="display:flex;gap:1rem;justify-content:flex-end;">
-            <a href="{{ route('carta-gantt.index') }}" class="btn-ghost">Cancelar</a>
-            <button type="submit" class="btn-premium">
-                <i class="bi bi-check-lg"></i> Crear Programa
-            </button>
+        <div class="glass-card gantt-create-actions">
+            <p class="gantt-field-help">Si ya tienes el archivo de actividades, puedes abrir el importador justo después de guardar el programa.</p>
+            <div>
+                <a href="{{ route('carta-gantt.index') }}" class="btn-ghost">Cancelar</a>
+                <button type="submit" class="btn-ghost"><i class="bi bi-check-lg" aria-hidden="true"></i> Crear programa</button>
+                <button type="submit" class="btn-premium" name="siguiente" value="importar"><i class="bi bi-cloud-upload" aria-hidden="true"></i> Crear y abrir importador CSV</button>
+            </div>
         </div>
     </form>
 </div>
