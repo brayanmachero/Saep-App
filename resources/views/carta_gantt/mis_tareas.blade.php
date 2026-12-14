@@ -12,7 +12,7 @@
 .gantt-task-state.info{background:rgba(59,130,246,.12);color:#1d4ed8}
 .gantt-task-state.success{background:rgba(16,185,129,.12);color:#047857}
 .gantt-task-name{display:flex;flex-direction:column;gap:.2rem;min-width:220px}
-.gantt-task-name strong{font-size:.84rem;color:var(--text-main)}
+.gantt-task-title{font-size:.88rem;font-weight:750;color:var(--text-main);text-underline-offset:.2rem}
 .gantt-task-name small{font-size:.7rem;color:var(--text-muted);line-height:1.35}
 .gantt-task-muted{font-size:.72rem;color:var(--text-muted)}
 .gantt-task-actions{display:flex;gap:.35rem;justify-content:flex-end;flex-wrap:wrap}
@@ -41,7 +41,7 @@
 
     <div class="gantt-task-kpis">
         <div class="glass-card gantt-task-kpi">
-            <span>Total visible</span>
+            <span>Tareas encontradas</span>
             <strong style="color:var(--primary-color)">{{ $stats['total'] }}</strong>
         </div>
         <div class="glass-card gantt-task-kpi">
@@ -58,7 +58,13 @@
         </div>
     </div>
 
-    <div class="glass-card" style="margin-bottom:1rem;">
+    <details class="glass-card gantt-list-filters" style="margin-bottom:1rem" data-gantt-list-filters open>
+        <summary><i class="bi bi-funnel" aria-hidden="true"></i> Filtros
+            @php $filtrosActivos = collect(request()->except('page'))->filter(fn ($valor) => filled($valor))->count(); @endphp
+            @if($filtrosActivos > 0)
+                <span>{{ $filtrosActivos === 1 ? '1 activo' : $filtrosActivos.' activos' }}</span>
+            @endif
+        </summary>
         <form method="GET" action="{{ route('carta-gantt.mis-tareas') }}" class="gantt-filter">
             <div class="filter-group">
                 <label for="gantt-task-buscar">Buscar</label>
@@ -121,24 +127,24 @@
                 @endif
             </div>
         </form>
-    </div>
+    </details>
 
     <div class="glass-card">
-        <div class="glass-table-container">
-            <table class="glass-table">
-                <thead>
-                    <tr>
-                        <th>Estado</th>
-                        <th>Actividad</th>
-                        <th>Programa</th>
-                        <th>Responsable</th>
-                        <th>Prioridad</th>
-                        <th>Fecha límite</th>
-                        <th>Avance mes</th>
-                        <th style="width:260px;text-align:right">Acciones</th>
+        <div class="glass-table-container gantt-card-list-wrap">
+            <table class="glass-table gantt-card-list" role="table" aria-label="Actividades pendientes">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Estado</th>
+                        <th scope="col" role="columnheader">Actividad</th>
+                        <th scope="col" role="columnheader">Programa</th>
+                        <th scope="col" role="columnheader">Responsable</th>
+                        <th scope="col" role="columnheader">Prioridad</th>
+                        <th scope="col" role="columnheader">Fecha límite</th>
+                        <th scope="col" role="columnheader">Avance mes</th>
+                        <th scope="col" role="columnheader" style="width:260px;text-align:right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @forelse($actividades as $actividad)
                     @php
                         $estado = $actividad->estado_operativo;
@@ -152,41 +158,43 @@
                         $mesesVencidos = collect($estado['meses_vencidos'] ?? [])->map(fn($mes) => (int) $mes)->values();
                         $ultimoLog = $actividad->ultimoLog;
                     @endphp
-                    <tr>
-                        <td>
+                    <tr role="row">
+                        <td role="cell" data-label="Estado">
                             <span class="gantt-task-state {{ $estado['badge'] }}">
                                 <i class="bi {{ $estado['icono'] }}"></i> {{ $estado['label'] }}
                             </span>
                             <div class="gantt-task-muted" style="margin-top:.25rem">{{ $estado['detalle'] }}</div>
                         </td>
-                        <td>
+                        <td role="cell" class="gantt-card-title">
                             <div class="gantt-task-name">
-                                <strong>{{ $actividad->nombre }}</strong>
+                                <a href="{{ $showUrl }}" class="gantt-task-title">{{ $actividad->nombre }}</a>
                                 <small>{{ $actividad->categoria?->nombre ?? 'Sin categoría' }}</small>
                             </div>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Programa" class="gantt-card-full">
                             <div style="font-size:.8rem;font-weight:700">{{ $programa?->nombre ?? '—' }}</div>
                             <div class="gantt-task-muted">{{ $programa?->codigo ?? '—' }} · {{ $programa?->anio ?? '—' }}</div>
                         </td>
-                        <td>
-                            <div style="font-size:.78rem;font-weight:700">{{ $actividad->responsableUser?->nombre_completo ?? $actividad->responsable ?? '—' }}</div>
-                            @if($actividad->responsableUser?->email)
+                        <td role="cell" data-label="Responsable" class="gantt-card-full">
+                            @if($actividad->responsableUser)
+                                <div style="font-size:.78rem;font-weight:700">{{ $actividad->responsableUser->nombre_completo }}</div>
                                 <div class="gantt-task-muted">{{ $actividad->responsableUser->email }}</div>
+                            @else
+                                <div class="gantt-task-muted">{{ $actividad->responsable ? $actividad->responsable . ' · sin usuario vinculado' : 'Sin responsable' }}</div>
                             @endif
                         </td>
-                        <td>
+                        <td role="cell" data-label="Prioridad">
                             <span style="display:inline-flex;background:{{ $prioridadColor }}20;color:{{ $prioridadColor }};border-radius:999px;padding:.2rem .55rem;font-size:.7rem;font-weight:800">
                                 {{ ucfirst(strtolower($actividad->prioridad ?? 'media')) }}
                             </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Fecha límite de la actividad">
                             <div style="font-size:.8rem;font-weight:700">{{ $actividad->fecha_fin?->format('d/m/Y') ?? 'Sin fecha' }}</div>
                             @if($estado['dias'] !== null)
                                 <div class="gantt-task-muted">{{ $estado['dias'] < 0 ? abs($estado['dias']) . ' día(s) vencida' : $estado['dias'] . ' día(s)' }}</div>
                             @endif
                         </td>
-                        <td>
+                        <td role="cell" data-label="Avance del mes" class="gantt-card-full">
                             <span class="gantt-task-muted">{{ $estado['avance_mes'] ?? 'Sin pendiente mensual' }}</span>
                             @if($ultimoLog)
                                 <div class="gantt-task-muted" title="{{ $ultimoLog->resumen }}">
@@ -194,7 +202,7 @@
                                 </div>
                             @endif
                         </td>
-                        <td>
+                        <td role="cell" class="gantt-card-full">
                             <div class="gantt-task-actions">
                                 @if($puedeAvanzarMes)
                                     <button type="button" class="gantt-task-action-btn is-primary" onclick="quickAdvance({{ $actividad->id }}, {{ $mesActual }}, this)">
@@ -219,8 +227,8 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="8" style="text-align:center;padding:2.5rem;color:var(--text-muted)">
+                    <tr role="row">
+                        <td role="cell" class="gantt-card-full" colspan="8" style="text-align:center;padding:2.5rem;color:var(--text-muted)">
                             No hay tareas con estos filtros.
                         </td>
                     </tr>

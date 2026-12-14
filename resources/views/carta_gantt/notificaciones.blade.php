@@ -44,7 +44,13 @@
         </div>
     </div>
 
-    <div class="glass-card" style="margin-bottom:1rem;">
+    <details class="glass-card gantt-list-filters" style="margin-bottom:1rem" data-gantt-list-filters open>
+        <summary><i class="bi bi-funnel" aria-hidden="true"></i> Filtros
+            @php $filtrosActivos = collect(request()->except('page'))->filter(fn ($valor) => filled($valor))->count(); @endphp
+            @if($filtrosActivos > 0)
+                <span>{{ $filtrosActivos === 1 ? '1 activo' : $filtrosActivos.' activos' }}</span>
+            @endif
+        </summary>
         <form method="GET" action="{{ route('carta-gantt.notificaciones') }}" class="gantt-filter">
             <div class="filter-group">
                 <label for="gantt-notice-tipo">Tipo</label>
@@ -87,24 +93,24 @@
                 @endif
             </div>
         </form>
-    </div>
+    </details>
 
     <div class="glass-card">
-        <div class="glass-table-container">
-            <table class="glass-table">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Tipo</th>
-                        <th>Destinatario</th>
-                        <th>Rol</th>
-                        <th>Actividad</th>
-                        <th>Programa</th>
-                        <th>Mes</th>
-                        <th style="width:90px;text-align:right">Acción</th>
+        <div class="glass-table-container gantt-card-list-wrap">
+            <table class="glass-table gantt-card-list" role="table" aria-label="Historial de notificaciones">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Fecha</th>
+                        <th scope="col" role="columnheader">Tipo</th>
+                        <th scope="col" role="columnheader">Destinatario</th>
+                        <th scope="col" role="columnheader">Rol</th>
+                        <th scope="col" role="columnheader">Actividad</th>
+                        <th scope="col" role="columnheader">Programa</th>
+                        <th scope="col" role="columnheader">Mes</th>
+                        <th scope="col" role="columnheader" style="width:90px;text-align:right">Acción</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @forelse($logs as $log)
                     @php
                         $actividad = $log->actividad;
@@ -117,29 +123,29 @@
                             'seguimiento_pendiente' => 'Seguimiento',
                         ];
                     @endphp
-                    <tr>
-                        <td>
+                    <tr role="row">
+                        <td role="cell" data-label="Fecha">
                             <div style="font-size:.78rem;font-weight:700">{{ $log->created_at?->format('d/m/Y') }}</div>
                             <div style="font-size:.7rem;color:var(--text-muted)">{{ $log->created_at?->format('H:i') }}</div>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Tipo">
                             <span class="gantt-notif-type {{ $log->tipo }}">{{ $tipoLabels[$log->tipo] ?? $log->tipo }}</span>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Destinatario" class="gantt-card-full">
                             <div style="font-size:.78rem;font-weight:700">{{ $log->user?->nombre_completo ?? 'Sin usuario' }}</div>
                             <div style="font-size:.7rem;color:var(--text-muted)">{{ $log->email }}</div>
                         </td>
-                        <td>{{ ucfirst($log->rol_destinatario ?? '—') }}</td>
-                        <td>
+                        <td role="cell" data-label="Rol">{{ ucfirst($log->rol_destinatario ?? '—') }}</td>
+                        <td role="cell" class="gantt-card-title">
                             <div style="font-size:.8rem;font-weight:700">{{ $actividad?->nombre ?? 'Actividad eliminada' }}</div>
                             <div style="font-size:.7rem;color:var(--text-muted)">{{ $actividad?->responsableUser?->nombre_completo ?? $actividad?->responsable ?? '—' }}</div>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Programa" class="gantt-card-full">
                             <div style="font-size:.78rem;font-weight:700">{{ $programa?->nombre ?? '—' }}</div>
                             <div style="font-size:.7rem;color:var(--text-muted)">{{ $programa?->codigo ?? '—' }}</div>
                         </td>
-                        <td>{{ $log->mes ?? '—' }}</td>
-                        <td style="text-align:right">
+                        <td role="cell" data-label="Mes">{{ $log->mes ?? '—' }}</td>
+                        <td role="cell" class="gantt-card-full" style="text-align:right">
                             @if($programa)
                                 <a href="{{ route('carta-gantt.show', $programa) }}{{ $actividad ? '#actividad-' . $actividad->id : '' }}" class="icon-btn" title="Abrir actividad"><i class="bi bi-eye"></i></a>
                             @else
@@ -148,8 +154,8 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="8" style="text-align:center;padding:2.5rem;color:var(--text-muted)">
+                    <tr role="row">
+                        <td role="cell" class="gantt-card-full" colspan="8" style="text-align:center;padding:2.5rem;color:var(--text-muted)">
                             No hay notificaciones con estos filtros.
                         </td>
                     </tr>

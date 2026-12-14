@@ -36,6 +36,28 @@ body.dark-mode .gantt-owner-needed{color:#fcd34d}
 .gantt-batch-bar strong{margin-right:auto;font-size:.875rem}
 .gantt-review-list{margin:.4rem 0 .85rem;padding-left:1.4rem;max-height:11rem;overflow:auto;font-size:.82rem}
 .gantt-review-list small{display:block;color:var(--text-muted)}
+#ganttImportTitle,#pdfReportModalTitle{margin:0;font-size:1.05rem}
+#importModal .sst-modal-header p,#pdfReportModal .sst-modal-header p{margin:.25rem 0 0;color:var(--text-muted);font-size:.83rem}
+.gantt-file-input{width:100%;min-width:0;overflow:hidden;white-space:normal}
+.gantt-file-input::file-selector-button{border:1px solid var(--surface-border);background:var(--surface-color);color:var(--text-main);border-radius:7px;padding:.45rem .6rem;margin-right:.6rem;cursor:pointer;font:inherit}
+.gantt-import-note{border:1px solid var(--surface-border);border-left:3px solid #f97316;border-radius:8px;padding:.65rem .75rem;font-size:.83rem;color:var(--text-main);margin:.75rem 0 0}
+.gantt-import-note i{margin-right:.25rem;color:var(--accent-color)}
+.gantt-csv-fields{margin:.55rem 0;font-size:.83rem}
+.gantt-csv-fields dt{font-weight:650}
+.gantt-csv-fields dd{margin:0 0 .55rem;color:var(--text-muted)}
+.gantt-import-result{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.75rem;margin:0 0 1rem;padding:1rem;border-left:3px solid var(--accent-color)}
+.gantt-import-result h3{font-size:1rem;margin:0 0 .3rem}
+.gantt-import-result p,.gantt-import-result details{font-size:.85rem;margin:0;color:var(--text-muted)}
+.gantt-import-result details{margin-top:.45rem}
+.gantt-import-result summary{cursor:pointer;font-weight:700}
+ .gantt-more-actions{position:relative}
+.gantt-more-actions summary{cursor:pointer;list-style:none}
+.gantt-more-actions summary::-webkit-details-marker{display:none}
+.gantt-more-options{position:absolute;z-index:5;inset:auto 0 auto auto;min-width:max-content;display:grid;gap:.3rem;padding:.4rem;margin-top:.3rem;background:var(--surface-color);border:1px solid var(--surface-border);border-radius:10px;box-shadow:var(--shadow-md)}
+.gantt-hero .gantt-more-options .sst-btn-outline{color:var(--text-main);background:var(--surface-color);border-color:transparent;justify-content:flex-start;text-decoration:none}
+.gantt-hero .gantt-more-options .sst-btn-outline:hover{background:var(--bg-color)}
+@media(max-width:680px){.gantt-more-options{inset:auto auto auto 0}}
+.gantt-dialog-footer button:disabled{opacity:.48;cursor:default;box-shadow:none}
 </style>
 <script>
 (() => {

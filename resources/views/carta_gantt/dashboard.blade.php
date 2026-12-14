@@ -6,12 +6,12 @@
     $resumen = $dashboard['resumen'];
     $serie = $dashboard['serie_mensual'];
     $maximoGrafico = max(1, (float) $serie->max('esperado_acumulado'), (float) $serie->max('real_acumulado'));
-    $pasoX = $serie->count() > 1 ? 650 / ($serie->count() - 1) : 650;
+    $pasoX = $serie->count() > 1 ? 625 / ($serie->count() - 1) : 625;
     $puntosEsperado = $serie->map(function (array $fila, int $indice) use ($pasoX, $maximoGrafico) {
-        return round(35 + ($indice * $pasoX), 1) . ',' . round(178 - (($fila['esperado_acumulado'] / $maximoGrafico) * 132), 1);
+        return round(60 + ($indice * $pasoX), 1) . ',' . round(178 - (($fila['esperado_acumulado'] / $maximoGrafico) * 132), 1);
     })->join(' ');
     $puntosReal = $serie->map(function (array $fila, int $indice) use ($pasoX, $maximoGrafico) {
-        return round(35 + ($indice * $pasoX), 1) . ',' . round(178 - (($fila['real_acumulado'] / $maximoGrafico) * 132), 1);
+        return round(60 + ($indice * $pasoX), 1) . ',' . round(178 - (($fila['real_acumulado'] / $maximoGrafico) * 132), 1);
     })->join(' ');
     $estados = [
         'al_dia' => ['texto' => 'Al día', 'clase' => 'is-ok'],
@@ -44,7 +44,8 @@
 .gantt-exec-breach{font-size:.78rem;font-weight:800;color:#b45309}.gantt-exec-muted{font-size:.72rem;color:var(--text-muted)}
 .gantt-exec-empty{text-align:center;padding:2.8rem 1rem;color:var(--text-muted)}.gantt-exec-empty i{font-size:1.5rem;display:block;margin-bottom:.55rem;color:var(--primary-color)}
 @media(max-width:1080px){.gantt-exec-grid{grid-template-columns:minmax(0,1fr)}.gantt-exec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.gantt-exec-kpis{grid-template-columns:1fr}.gantt-exec-kpi{min-height:96px}.gantt-exec-card,.gantt-exec-table-card{padding:.9rem}.gantt-exec-note{padding:.7rem}.gantt-exec-chart{min-width:580px}.gantt-exec-chart-wrap{overflow-x:auto;padding-bottom:.25rem}}
+@media(max-width:680px){.gantt-exec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.gantt-exec-kpi{min-height:100px;padding:.7rem}.gantt-exec-kpi-value{font-size:1.45rem}.gantt-exec-card,.gantt-exec-table-card{padding:.9rem}.gantt-exec-note{padding:.7rem}.gantt-exec-chart{min-width:580px}.gantt-exec-chart-wrap{overflow-x:auto;padding-bottom:.25rem}}
+.gantt-exec-values{margin-top:.7rem}.gantt-exec-values summary{cursor:pointer;font-size:.85rem;font-weight:650}.gantt-exec-values .glass-table-container{margin-top:.5rem}
 </style>
 
 <div class="page-container">
@@ -148,20 +149,41 @@
                 <span class="gantt-exec-badge {{ $estados[$resumen['estado']]['clase'] }}">{{ $estados[$resumen['estado']]['texto'] }}</span>
             </div>
             <div class="gantt-exec-legend"><span><i class="expected"></i>Meta acumulada</span><span><i class="real"></i>Avance acumulado</span></div>
-            <div class="gantt-exec-chart-wrap">
+            <div class="gantt-exec-chart-wrap" tabindex="0" role="region" aria-label="Gráfico desplazable de avance acumulado">
                 <svg class="gantt-exec-chart" viewBox="0 0 720 215" role="img" aria-label="Gráfico de avance real versus meta acumulada">
-                    <line class="gantt-exec-chart-grid" x1="35" y1="46" x2="685" y2="46"></line>
-                    <line class="gantt-exec-chart-grid" x1="35" y1="112" x2="685" y2="112"></line>
-                    <line class="gantt-exec-chart-grid" x1="35" y1="178" x2="685" y2="178"></line>
+                    <line class="gantt-exec-chart-grid" x1="60" y1="46" x2="685" y2="46"></line>
+                    <line class="gantt-exec-chart-grid" x1="60" y1="112" x2="685" y2="112"></line>
+                    <line class="gantt-exec-chart-grid" x1="60" y1="178" x2="685" y2="178"></line>
+                    @foreach([46 => $maximoGrafico, 112 => $maximoGrafico / 2, 178 => 0] as $y => $valor)
+                        <text class="gantt-exec-chart-label" x="51" y="{{ $y + 3 }}" text-anchor="end">{{ number_format($valor, $maximoGrafico < 10 && $valor > 0 ? 1 : 0, ',', '.') }}</text>
+                    @endforeach
                     <polyline class="gantt-exec-chart-expected" points="{{ $puntosEsperado }}"></polyline>
                     <polyline class="gantt-exec-chart-real" points="{{ $puntosReal }}"></polyline>
                     @foreach($serie as $indice => $fila)
-                        @php $x = 35 + ($indice * $pasoX); $y = 178 - (($fila['real_acumulado'] / $maximoGrafico) * 132); @endphp
+                        @php $x = 60 + ($indice * $pasoX); $y = 178 - (($fila['real_acumulado'] / $maximoGrafico) * 132); @endphp
                         <circle class="gantt-exec-chart-point" cx="{{ $x }}" cy="{{ $y }}" r="3.4"></circle>
                         <text class="gantt-exec-chart-label" x="{{ $x }}" y="202" text-anchor="middle">{{ $mesesCortos[$fila['mes']] }}</text>
                     @endforeach
                 </svg>
             </div>
+            <details class="gantt-exec-values">
+                <summary>Ver datos mensuales del gráfico</summary>
+                <div class="glass-table-container">
+                    <table class="glass-table" aria-label="Avance acumulado por mes">
+                        <thead><tr><th scope="col">Mes</th><th scope="col">Meta acumulada</th><th scope="col">Ejecuciones registradas</th></tr></thead>
+                        <tbody>
+                        @foreach($serie as $fila)
+                            <tr>
+                                <th scope="row">{{ $mesesCortos[$fila['mes']] }}</th>
+                                <td>{{ number_format($fila['esperado_acumulado'], 1, ',', '.') }}</td>
+                                <td>{{ number_format($fila['real_acumulado'], 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+
         </section>
 
         <aside class="glass-card gantt-exec-card">

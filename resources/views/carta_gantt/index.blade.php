@@ -62,7 +62,13 @@
     </div>
 
     {{-- Filtros --}}
-    <div class="glass-card" style="margin-bottom:1.5rem;">
+    <details class="glass-card gantt-list-filters" style="margin-bottom:1rem" data-gantt-list-filters open>
+        <summary><i class="bi bi-funnel" aria-hidden="true"></i> Filtros
+            @php $filtrosActivos = collect(request()->except('page'))->filter(fn ($valor) => filled($valor))->count(); @endphp
+            @if($filtrosActivos > 0)
+                <span>{{ $filtrosActivos === 1 ? '1 activo' : $filtrosActivos.' activos' }}</span>
+            @endif
+        </summary>
         <form method="GET" action="{{ route('carta-gantt.index') }}" class="gantt-filter">
             <div class="filter-group">
                 <label for="gantt-programs-anio">Año</label>
@@ -98,7 +104,7 @@
                 @endif
             </div>
         </form>
-    </div>
+    </details>
 
     @forelse($programas->groupBy('anio') as $anio => $programasDelAnio)
     <details class="glass-card gantt-year" data-program-year="{{ $anio }}" @if((int) $anio === $anioAbierto) open @endif>
@@ -111,18 +117,18 @@
             <span class="gantt-year-count">{{ $programasDelAnio->count() }} {{ $programasDelAnio->count() === 1 ? 'programa' : 'programas' }}</span>
             <i class="bi bi-chevron-down gantt-year-chevron" aria-hidden="true"></i>
         </summary>
-        <div class="glass-table-container">
-            <table class="glass-table" aria-label="Programas SST {{ $anio }}">
-                <thead><tr>
-                    <th scope="col">Código</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Centro Costo</th>
-                    <th scope="col">Responsable</th>
-                    <th scope="col">Avance</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col" style="width:120px;">Acciones</th>
+        <div class="glass-table-container gantt-card-list-wrap">
+            <table class="glass-table gantt-card-list" role="table" aria-label="Programas SST {{ $anio }}">
+                <thead role="rowgroup"><tr role="row">
+                    <th scope="col" role="columnheader">Código</th>
+                    <th scope="col" role="columnheader">Nombre</th>
+                    <th scope="col" role="columnheader">Centro Costo</th>
+                    <th scope="col" role="columnheader">Responsable</th>
+                    <th scope="col" role="columnheader">Avance</th>
+                    <th scope="col" role="columnheader">Estado</th>
+                    <th scope="col" role="columnheader" style="width:120px;">Acciones</th>
                 </tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @foreach($programasDelAnio as $prog)
                 @php
                     $puedeAdministrarFila = ($puedeAccesoGlobal ?? false) || auth()->id() === $prog->creado_por;
@@ -130,9 +136,9 @@
                     $resumenOperativo = $prog->resumen_operativo ?? [];
                     $avance = $prog->porcentajeRealizado;
                 @endphp
-                <tr>
-                    <td><code style="background:var(--surface-bg);padding:.15rem .4rem;border-radius:4px;font-size:.8rem;font-weight:600;">{{ $prog->codigo ?? '—' }}</code></td>
-                    <td>
+                <tr role="row">
+                    <td role="cell" data-label="Código"><code style="background:var(--surface-bg);padding:.15rem .4rem;border-radius:4px;font-size:.8rem;font-weight:600;">{{ $prog->codigo ?? '—' }}</code></td>
+                    <td role="cell" class="gantt-card-title">
                         <div class="gantt-row-title">
                             <a class="gantt-program-link" href="{{ route('carta-gantt.show', $prog) }}">{{ $prog->nombre }}</a>
                             @if(!empty($resumenOperativo['rol']))
@@ -165,8 +171,8 @@
                             </div>
                         </div>
                     </td>
-                    <td>{{ $prog->centroCosto->nombre ?? '—' }}</td>
-                    <td>
+                    <td role="cell" data-label="Centro de costo">{{ $prog->centroCosto->nombre ?? '—' }}</td>
+                    <td role="cell" data-label="Responsable">
                         <div>{{ $prog->responsable->nombre_completo ?? '—' }}</div>
                         @if($equipoAsignado->isNotEmpty())
                         <small style="display:block;color:var(--text-muted);font-size:.68rem;margin-top:.15rem">
@@ -175,7 +181,7 @@
                         </small>
                         @endif
                     </td>
-                    <td>
+                    <td role="cell" data-label="Avance">
                         <div style="display:flex;align-items:center;gap:.5rem;">
                             <div style="flex:1;background:#e5e7eb;border-radius:9999px;height:8px;min-width:80px;">
                                 <div style="width:{{ min(100, $avance) }}%;background:linear-gradient(90deg,var(--primary-color),var(--accent-color,#f97316));height:8px;border-radius:9999px;transition:width .3s;"></div>
@@ -183,8 +189,8 @@
                             <span style="font-size:.8rem;font-weight:600;min-width:35px;">{{ $avance }}%</span>
                         </div>
                     </td>
-                    <td><span class="badge {{ $prog->estadoBadge }}">{{ ucfirst(strtolower($prog->estado)) }}</span></td>
-                    <td>
+                    <td role="cell" data-label="Estado"><span class="badge {{ $prog->estadoBadge }}">{{ ucfirst(strtolower($prog->estado)) }}</span></td>
+                    <td role="cell" class="gantt-card-full">
                         <div style="display:flex;gap:.35rem;">
                             <a href="{{ route('carta-gantt.show', $prog) }}" class="icon-btn" title="Ver Gantt" aria-label="Abrir cronograma de {{ $prog->nombre }}"><i class="bi bi-grid-3x3-gap-fill"></i></a>
                             <a href="{{ route('carta-gantt.show', $prog) }}?reporte=1" class="icon-btn" title="Elegir formato del reporte PDF" aria-label="Reporte PDF de {{ $prog->nombre }}"><i class="bi bi-file-earmark-pdf-fill"></i></a>

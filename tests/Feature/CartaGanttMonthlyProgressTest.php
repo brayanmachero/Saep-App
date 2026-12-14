@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CartaGanttPdfReportData;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -196,6 +197,34 @@ class CartaGanttMonthlyProgressTest extends TestCase
         $this->assertSame(2027, $controller->create($request)->getData()['anioSugerido']);
         $request->query->set('anio', '2026');
         $this->assertSame(2026, $controller->create($request)->getData()['anioSugerido']);
+    }
+
+    public function test_import_reports_skipped_rows_and_unlinked_responsible_with_their_original_positions(): void
+    {
+        $this->editor->setRelation('rol', new Rol(['codigo' => 'COORDINACION', 'nombre' => 'Coordinación']));
+        $program = $this->activity->categoria->programa;
+        $content = implode("\n", [
+            'categoria;nombre;responsable_email;meses_programados',
+            'Terreno;Visita;OG;3,8',
+            'Fila incompleta;sin columnas',
+            '   ;   ;   ;   ',
+            ';Reunión;;',
+            'Terreno;Taller;qa@example.test;9',
+        ]);
+        $file = UploadedFile::fake()->createWithContent('plan.csv', $content);
+        $request = Request::create('/carta-gantt/'.$program->id.'/importar', 'POST', [], [], ['archivo' => $file]);
+        $request->setLaravelSession($this->app['session']->driver());
+
+        app(CartaGanttController::class)->importarActividades($request, $program);
+
+        $result = $request->session()->get('gantt_import_summary');
+        $this->assertSame(2, $result['creadas']);
+        $this->assertSame(2, $result['omitidas']);
+        $this->assertSame(1, $result['sin_responsable']);
+        $this->assertStringStartsWith('Fila 3:', $result['advertencias'][0]);
+        $this->assertStringStartsWith('Fila 5:', $result['advertencias'][1]);
+        $this->assertSame(1, SstActividad::where('nombre', 'Taller')->firstOrFail()->responsable_id);
+        $this->assertSame([3, 8], SstActividad::where('nombre', 'Visita')->firstOrFail()->seguimiento()->pluck('mes')->all());
     }
 
     public function test_batch_assignment_links_the_user_and_preserves_progress(): void

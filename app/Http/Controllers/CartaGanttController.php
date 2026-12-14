@@ -2238,35 +2238,47 @@ class CartaGanttController extends Controller
 
         $path = $request->file('archivo')->getRealPath();
         $rows = [];
+        $errores = [];
         if (($handle = fopen($path, 'r')) !== false) {
             // Detectar BOM
             $bom = fread($handle, 3);
             if ($bom !== chr(0xEF) . chr(0xBB) . chr(0xBF)) {
                 rewind($handle);
             }
-            $headers = fgetcsv($handle, 0, ';');
-            if ($headers) {
-                $headers = array_map(fn($h) => strtolower(trim($h)), $headers);
-                while (($line = fgetcsv($handle, 0, ';')) !== false) {
-                    if (count($line) === count($headers)) {
-                        $rows[] = array_combine($headers, $line);
-                    }
+            $headers = fgetcsv($handle, 0, ';', escape: '') ?: [];
+            $headers = array_map(fn ($header) => strtolower(trim((string) $header)), $headers);
+            if (!in_array('categoria', $headers, true) || !in_array('nombre', $headers, true)
+                || count(array_unique($headers)) !== count($headers)) {
+                fclose($handle);
+
+                return back()->with('error', 'Revisa las columnas categoria y nombre. El CSV debe usar punto y coma y tener encabezados únicos.');
+            }
+
+            $fila = 1;
+            while (($line = fgetcsv($handle, 0, ';', escape: '')) !== false) {
+                $fila++;
+                if (!array_filter($line, fn ($value) => trim((string) $value) !== '')) {
+                    continue;
                 }
+                if (count($line) !== count($headers)) {
+                    $errores[] = "Fila {$fila}: la cantidad de columnas no coincide con los encabezados.";
+                    continue;
+                }
+                $rows[$fila] = array_combine($headers, $line);
             }
             fclose($handle);
         }
 
         if (empty($rows)) {
-            return back()->with('error', 'El archivo está vacío o el formato no es válido. Use la plantilla CSV con separador punto y coma (;).');
+            return back()->with('error', $errores[0] ?? 'El archivo no contiene actividades para importar.');
         }
 
         $creadas = 0;
-        $errores = [];
+        $sinResponsable = 0;
 
         DB::beginTransaction();
         try {
-            foreach ($rows as $i => $row) {
-                $fila = $i + 2; // Línea en el CSV (1=headers)
+            foreach ($rows as $fila => $row) {
 
                 $catNombre = trim($row['categoria'] ?? '');
                 $nombre    = trim($row['nombre'] ?? '');
@@ -2373,11 +2385,14 @@ class CartaGanttController extends Controller
                 ], $request);
 
                 $creadas++;
+                if ($responsableId === null) {
+                    $sinResponsable++;
+                }
             }
 
             $this->registrarProgramaLog($cartaGantt, 'importacion_actividades', 'Importacion de actividades CSV.', [
                 'archivo' => $request->file('archivo')?->getClientOriginalName(),
-                'filas_leidas' => count($rows),
+                'filas_leidas' => $creadas + count($errores),
                 'actividades_creadas' => $creadas,
                 'advertencias' => array_slice($errores, 0, 10),
             ], $request);
@@ -2394,7 +2409,12 @@ class CartaGanttController extends Controller
             $msg .= ' Advertencias: ' . implode(' | ', array_slice($errores, 0, 5));
         }
 
-        return back()->with('success', $msg);
+        return back()->with($creadas > 0 ? 'success' : 'warning', $msg)->with('gantt_import_summary', [
+            'creadas' => $creadas,
+            'omitidas' => count($errores),
+            'sin_responsable' => $sinResponsable,
+            'advertencias' => array_slice($errores, 0, 10),
+        ]);
     }
 
     private function parseCsvDate(?string $value): ?string
