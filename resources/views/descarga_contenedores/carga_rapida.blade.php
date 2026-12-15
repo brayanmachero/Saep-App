@@ -368,7 +368,7 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
         </div>
         <div data-rut-picker></div>
         <div class="worker-search-wrap">
-            <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar trabajador...">
+            <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar trabajador o pegar RUT de Excel...">
             <div class="worker-dropdown"></div>
         </div>
     `;
@@ -430,6 +430,8 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
             sync();
         },
     });
+
+    rutPicker.bindSearch(input, () => { dropdown.style.display = 'none'; });
 
     function sync() {
         rutPicker.refresh();

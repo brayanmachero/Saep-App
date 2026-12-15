@@ -466,7 +466,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
         </div>
         <div data-rut-picker></div>
         <div class="worker-search-wrap">
-            <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar trabajador por nombre, RUT, cargo o centro...">
+            <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar por nombre, cargo o centro, o pegar RUT de Excel...">
             <div class="worker-dropdown"></div>
         </div>
     `;
@@ -586,6 +586,8 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             sync();
         },
     });
+
+    rutPicker.bindSearch(input, hideWorkerDropdown);
 
     function sync(renderTags = true) {
         if (renderTags) rutPicker.refresh();

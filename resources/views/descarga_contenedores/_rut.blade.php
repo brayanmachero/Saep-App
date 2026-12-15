@@ -1,5 +1,5 @@
 @once
-<script src="{{ asset('js/contenedores-rut.js') }}?v=20261215"></script>
+<script src="{{ asset('js/contenedores-rut.js') }}?v=20261215b"></script>
 <style>
 .rut-picker { min-width:0; margin:.65rem 0; border:1px solid var(--surface-border); border-radius:10px; padding:.8rem; background:rgba(70,115,190,.045); font-size:.85rem; color:var(--text-main); }
 .rut-picker [hidden] { display:none !important; }

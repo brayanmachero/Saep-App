@@ -631,6 +631,7 @@
         }
 
         trigger.addEventListener('click', () => menu.hidden ? open() : close());
+        config.rutPicker?.bindSearch(searchInput, close);
         searchInput.addEventListener('input', () => {
             render();
             if (config.onSearch) config.onSearch(searchInput.value);
@@ -1034,9 +1035,10 @@
 
         const workerSelect = createPortalSelect({
             mount: crewBox.querySelector('[data-worker-select]'),
+            rutPicker,
             placeholder: 'Buscar trabajador',
             searchPlaceholder: 'Buscar por nombre, RUT, cargo o centro',
-            help: 'Los filtros de centro y cargo reducen esta lista. Puedes agregar varios seguidos.',
+            help: 'Pega uno o varios RUT para buscarlos en toda la dotación. Al escribir se aplican los filtros de centro y cargo.',
             stayOpen: true,
             getTriggerLabel: () => 'Buscar trabajador',
             getOptions: () => filteredWorkers().map(worker => ({

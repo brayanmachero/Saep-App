@@ -2380,6 +2380,18 @@ class DescargaContenedorTest extends TestCase
         $this->assertDatabaseMissing('talana_trabajadores', ['rut' => '12345678K']);
         $this->assertSame(1, $sync->run()['nuevos']);
         $w = TalanaTrabajador::where('rut', '12345678K')->sole();
+        // El contrato vencido sin finiquito ni estado confirmado sigue disponible en ambos buscadores.
+        foreach (['Nelson Prueba', '12.345.678-k', '12345678K', '1234567'] as $term) {
+            $this->get(route('descarga-contenedores.dotacion', ['buscar' => $term, 'estado' => 'activos']))
+                ->assertOk()
+                ->assertViewHas('trabajadores', fn ($page) => $page->contains('id', $w->id))
+                ->assertViewHas('listaRut', fn ($list) => $list->contains('id', $w->id));
+        }
+        $this->get(route('descarga-contenedores.dotacion', ['buscar' => 'Otra persona', 'estado' => 'activos']))
+            ->assertViewHas('trabajadores', fn ($page) => $page->isEmpty())
+            ->assertViewHas('listaRut', fn ($list) => $list->contains('id', $w->id));
+        $this->get(route('descarga-contenedores.dotacion', ['estado' => 'inactivos']))
+            ->assertViewHas('listaRut', fn ($list) => !$list->contains('id', $w->id));
         $w->update(['centro_operativo_id' => $override->id, 'centro_operativo_nombre' => $override->nombre]);
         $this->assertSame(0, array_sum($sync->run()));
         foreach (['index', 'dotacion', 'create', 'carga-rapida'] as $view) {

@@ -56,7 +56,7 @@
         <form method="GET" action="{{ route('descarga-contenedores.dotacion') }}" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end">
             <div style="flex:1;min-width:220px">
                 <label style="font-size:.75rem;color:var(--text-muted)">Buscar</label>
-                <input type="text" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Nombre, RUT, cargo o centro...">
+                <input type="text" id="worker-search" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Nombre, RUT, cargo o centro. Puedes pegar varios RUT.">
             </div>
             <div>
                 <label style="font-size:.75rem;color:var(--text-muted)">Centro</label>
@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ids = document.getElementById('rut-ids');
     const page = document.getElementById('workers-page');
-    ContenedoresRut.mount(document.getElementById('rut-filter'), {
+    const rutPicker = ContenedoresRut.mount(document.getElementById('rut-filter'), {
         workers: JSON.parse(document.getElementById('rut-directory').textContent),
         onToggle(active) {
             page.hidden = active;
@@ -253,6 +253,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
         },
     });
+
+    rutPicker.bindSearch(document.getElementById('worker-search'));
 
     selectAll?.addEventListener('change', () => {
         checks.forEach(check => check.checked = selectAll.checked);

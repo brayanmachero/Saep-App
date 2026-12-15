@@ -5,6 +5,17 @@
         return String(text ?? '').toUpperCase().replace(/[.\s-]/g, '');
     }
 
+    // Los campos de una línea eliminan los saltos de Excel antes del evento input.
+    function pasteRuts(text, directory) {
+        const parts = text.trim().split(/[\s,;]+/).filter(Boolean);
+        if (parts.length < 2) {
+            // En Dotación, un RUT individual se busca con el botón Filtrar de la tabla.
+            return !directory && /^\d{7,8}[\dK]$/.test(key(text));
+        }
+        return parts.some(part => /^\d{1,9}$|^\d{7,8}K$/.test(key(part)))
+            && (/[\r\n\t,;]/.test(text.trim()) || parts.every(part => /^\d[\dK]*$/.test(key(part))));
+    }
+
     function match(text, workers) {
         const tokens = [...new Set(text.split(/[\s,;]+/).map(key).filter(Boolean))];
         const invalid = tokens.filter(t => !/^(?:\d{1,9}|\d{7,8}K)$/.test(t));
@@ -47,7 +58,7 @@
                 <textarea class="form-control" rows="3" spellcheck="false" autocomplete="off"
                     placeholder="Pega aquí una columna de Excel, un RUT por línea"></textarea>
             </label>
-            <small>${directory ? "Busca en todas las páginas con los filtros aplicados." : "Busca en toda la dotación disponible, sin limitar por centro o cargo."} Acepta puntos, guion y K. Para buscar por prefijo, escribe las primeras cifras.</small>
+            <small>${directory ? "Busca en todas las páginas por centro, cargo y estado. La lista reemplaza la búsqueda por texto." : "Busca en toda la dotación disponible, sin limitar por centro o cargo."} Acepta puntos, guion y K. Para buscar por prefijo, escribe las primeras cifras.</small>
             <div class="rut-actions">
                 <span aria-live="polite" data-summary></span>
                 <button type="button" class="btn-secondary btn-mini" data-clear hidden>Limpiar lista</button>
@@ -146,8 +157,20 @@
             if (!choices.size) return;
             onAdd([...choices.values()]);
         });
-        return { refresh };
+        function bindSearch(input, close) {
+            input.addEventListener('paste', event => {
+                const text = event.clipboardData?.getData('text/plain') || '';
+                if (!pasteRuts(text, directory)) return;
+                event.preventDefault();
+                if (!directory) input.value = '';
+                close?.();
+                field.value = text.trim();
+                refresh();
+                field.focus();
+            });
+        }
+        return { refresh, bindSearch };
     }
 
-    root.ContenedoresRut = { key, match, mount };
+    root.ContenedoresRut = { key, match, mount, pasteRuts };
 })(typeof window === 'undefined' ? globalThis : window);

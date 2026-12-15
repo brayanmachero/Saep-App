@@ -717,31 +717,6 @@ class DescargaContenedorController extends Controller
         $query = TalanaTrabajador::with(['cargo', 'centroCosto', 'centroOperativo']);
         $this->applyTrabajadoresDotacionFilter($query);
 
-        if ($request->filled('buscar')) {
-            $term = trim($request->input('buscar'));
-            $rutTerm = $this->normalizeRutSearch($term);
-            $query->where(function ($q) use ($term, $rutTerm) {
-                $q->where(function ($names) use ($term) {
-                    foreach (preg_split('/\s+/u', $term, 8) as $part) {
-                        $names->where(fn ($field) => $field->where('nombre', 'like', "%{$part}%")
-                            ->orWhere('apellido_paterno', 'like', "%{$part}%")
-                            ->orWhere('apellido_materno', 'like', "%{$part}%"));
-                    }
-                })
-                    ->orWhere('rut', 'like', "%{$term}%")
-                    ->orWhere('cargo_nombre', 'like', "%{$term}%")
-                    ->orWhere('centro_costo_nombre', 'like', "%{$term}%")
-                    ->orWhere('centro_operativo_nombre', 'like', "%{$term}%")
-                    ->orWhereHas('centroOperativo', function ($centro) use ($term) {
-                        $centro->where('nombre', 'like', "%{$term}%");
-                    });
-
-                if ($rutTerm) {
-                    $q->orWhereRaw("UPPER(REPLACE(REPLACE(REPLACE(rut, '.', ''), '-', ''), ' ', '')) LIKE ?", ["%{$rutTerm}%"]);
-                }
-            });
-        }
-
         if ($request->filled('centro_costo_id')) {
             $this->applyTrabajadorCentroFilter($query, (int) $request->input('centro_costo_id'));
         }
@@ -771,6 +746,31 @@ class DescargaContenedorController extends Controller
                 'centro' => $w->centroDescargaNombre(), 'cargo' => $w->cargo?->nombre ?: $w->cargo_nombre,
                 'activo' => $w->activo,
             ]);
+
+        if ($request->filled('buscar')) {
+            $term = trim($request->input('buscar'));
+            $rutTerm = $this->normalizeRutSearch($term);
+            $query->where(function ($q) use ($term, $rutTerm) {
+                $q->where(function ($names) use ($term) {
+                    foreach (preg_split('/\s+/u', $term, 8) as $part) {
+                        $names->where(fn ($field) => $field->where('nombre', 'like', "%{$part}%")
+                            ->orWhere('apellido_paterno', 'like', "%{$part}%")
+                            ->orWhere('apellido_materno', 'like', "%{$part}%"));
+                    }
+                })
+                    ->orWhere('rut', 'like', "%{$term}%")
+                    ->orWhere('cargo_nombre', 'like', "%{$term}%")
+                    ->orWhere('centro_costo_nombre', 'like', "%{$term}%")
+                    ->orWhere('centro_operativo_nombre', 'like', "%{$term}%")
+                    ->orWhereHas('centroOperativo', function ($centro) use ($term) {
+                        $centro->where('nombre', 'like', "%{$term}%");
+                    });
+
+                if ($rutTerm) {
+                    $q->orWhereRaw("UPPER(REPLACE(REPLACE(REPLACE(rut, '.', ''), '-', ''), ' ', '')) LIKE ?", ["%{$rutTerm}%"]);
+                }
+            });
+        }
 
         $trabajadores = $query->orderBy('nombre')
             ->orderBy('apellido_paterno')
