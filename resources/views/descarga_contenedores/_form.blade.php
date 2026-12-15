@@ -195,7 +195,7 @@
         </div>
     </div>
 
-    <h4 class="section-title">Trabajadores que participaron @include('descarga_contenedores._help_icon', ['text' => 'Selecciona la dotación real que participó. Repartir igual deja sin asignar la diferencia de centésimas. Los porcentajes manuales deben sumar 100%.'])</h4>
+    <h4 class="section-title">Trabajadores que participaron @include('descarga_contenedores._help_icon', ['text' => 'Selecciona la dotación real que participó. Repartir igual divide el monto en pesos enteros. El porcentaje es referencial y el saldo queda sin asignar. Los porcentajes manuales deben sumar 100%.'])</h4>
     <input type="hidden" name="participantes_json" id="participantes_json" value='@json($selectedParticipantes)'>
     <div id="participantes_picker" class="worker-picker"></div>
     <small class="muted-hint">Fuente: nómina Talana acotada a los centros gestionados en los Excel de descarga. El sistema guardará una copia histórica de nombre, RUT, cargo y centro al momento del registro.</small>
@@ -204,7 +204,7 @@
 <script type="application/json" id="trabajadores_data">@json($trabajadores)</script>
 <script type="application/json" id="tarifas_data">@json($tarifasPickerData)</script>
 @include('descarga_contenedores._rut')
-<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215"></script>
+<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215c"></script>
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 const canViewCosts = @json($puedeGestionarCostos);
@@ -452,7 +452,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
         <div class="distribution-summary">
             <span>Total: <strong data-total>0%</strong></span>
             <span class="distribution-status" data-total-hint>Usa Repartir igual o asigna el 100% manualmente.</span>
-            <span>Pago estimado: <strong data-pago>$0</strong></span>
+            <span>Pago estimado a repartir: <strong data-pago>$0</strong></span>
             <button type="button" class="btn-secondary btn-mini" data-equalize>Repartir igual</button>
             <button type="button" class="btn-secondary btn-mini" data-add-filtered>Agregar lista filtrada</button>
         </div>
@@ -586,7 +586,11 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             id: parseInt(id, 10), porcentaje: Number(entry.porcentaje || 0),
         })));
 
-        const { total, valid, hint } = ContenedoresReparto.summary(selected);
+        const { total, valid, hint, perPerson } = ContenedoresReparto.summary(selected, pago);
+        const amountText = entry => {
+            if (pago === null) return 'Monto por revisar';
+            return formatCurrency(perPerson ?? (pago * Number(entry.porcentaje || 0) / 100));
+        };
         totalEl.textContent = total + '%';
         totalEl.style.color = valid ? 'var(--success-color)' : '#d97706';
         if (totalHintEl) {
@@ -597,13 +601,18 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             pagoEl.textContent = pago !== null ? formatCurrency(pago) : 'Revisar tarifa';
         }
 
-        if (!renderTags) return;
+        if (!renderTags) {
+            // Una cuota puede cambiar el tipo de reparto para todo el equipo.
+            const amounts = tags.querySelectorAll('.worker-amount');
+            let index = 0;
+            for (const entry of selected.values()) amounts[index++].textContent = amountText(entry);
+            return;
+        }
 
         tags.innerHTML = '';
         selected.forEach((entry, id) => {
             const worker = entry.worker;
             const porcentaje = Number(entry.porcentaje || 0);
-            const monto = pago !== null ? pago * porcentaje / 100 : null;
             const tag = document.createElement('span');
             tag.className = `worker-tag${canViewCosts ? '' : ' no-costs'}`;
             tag.innerHTML = `
@@ -615,18 +624,12 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
                     <input type="number" min="0" max="100" step="0.01" value="${porcentaje}">
                     <span>%</span>
                 </label>
-                <small class="worker-amount">${monto !== null ? formatCurrency(monto) : 'Monto por revisar'}</small>
+                <small class="worker-amount">${amountText(entry)}</small>
                 <button type="button" title="Quitar">&times;</button>
             `;
             tag.querySelector('input').addEventListener('input', event => {
                 entry.porcentaje = parseFloat(event.target.value || '0');
                 selected.set(id, entry);
-                const updatedPago = pagoTotal();
-                const updatedMonto = updatedPago !== null ? updatedPago * Number(entry.porcentaje || 0) / 100 : null;
-                const amountEl = tag.querySelector('.worker-amount');
-                if (amountEl) {
-                    amountEl.textContent = updatedMonto !== null ? formatCurrency(updatedMonto) : 'Monto por revisar';
-                }
                 sync(false);
             });
             tag.querySelector('button').addEventListener('click', () => {

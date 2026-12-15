@@ -117,7 +117,7 @@
 <script type="application/json" id="contenedores_tarifas_data">@json($tarifasPickerData)</script>
 <script type="application/json" id="contenedores_centros_data">@json($centrosPicker)</script>
 @include('descarga_contenedores._rut')
-<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215"></script>
+<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215c"></script>
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 (function () {
@@ -843,7 +843,7 @@
         emptyText: 'No hay centros que coincidan.',
     });
 
-    function initCrewPicker(initial = []) {
+    function initCrewPicker(initial = [], record = null) {
         if (crewBox._portals) {
             crewBox._portals.forEach(item => item.destroy());
         }
@@ -868,7 +868,7 @@
             <div class="distribution-summary">
                 <span>Total: <strong data-total>0%</strong></span>
                 <span class="distribution-status" data-total-hint>Usa Repartir igual o asigna el 100% manualmente.</span>
-                <span>Pago estimado: <strong data-pago>$0</strong></span>
+                <span>Pago estimado a repartir: <strong data-pago>$0</strong></span>
                 <button type="button" class="btn-secondary btn-mini" data-equalize>Repartir igual</button>
             </div>
         `;
@@ -916,15 +916,18 @@
         }
 
         function updateTotals() {
-            const { total, valid: ok, hint } = ContenedoresReparto.summary(selected);
+            const tarifa = mode === 'bulk' ? null : currentTarifa();
+            const frozen = record && record.estado !== 'borrador' && tarifa && Number(record.tarifa_id) === Number(tarifa.id);
+            const pago = frozen
+                ? (record.requiere_revision_tarifa ? null : record.pago)
+                : (tarifa && !tarifa.requiere_revision ? tarifa.pago_colaborador : null);
+            const { total, valid: ok, hint } = ContenedoresReparto.summary(selected, pago);
             totalEl.textContent = total + '%';
             hintEl.textContent = hint;
             hintEl.classList.toggle('is-ok', ok);
             hintEl.classList.toggle('is-warn', !ok && selected.size > 0);
             if (pagoEl) {
-                const tarifa = currentTarifa();
-                const pago = tarifa && tarifa.pago_colaborador != null ? Number(tarifa.pago_colaborador) : null;
-                pagoEl.textContent = pago == null ? '$0' : formatCurrency(pago);
+                pagoEl.textContent = mode === 'bulk' ? 'Según cada descarga' : (pago == null ? 'Revisar tarifa' : formatCurrency(pago));
             }
             const available = filteredWorkers().length;
             countEl.textContent = `${available} disponible${available === 1 ? '' : 's'} con el filtro actual`;
@@ -1214,7 +1217,7 @@
         fillFields(d);
         const tarifa = byTarifaId.get(String(d.tarifa_id || ''));
         setSelectedTarifa(tarifa || null, d.fact_codigo || '');
-        initCrewPicker(d.participantes || []);
+        initCrewPicker(d.participantes || [], d);
 
         const wantsEdit = focus === 'edit' || focus === 'workers' || focus === 'fact';
         if (wantsEdit && !currentCanEdit) {
@@ -1292,7 +1295,7 @@
             fillFields(d);
             const tarifa = byTarifaId.get(String(d.tarifa_id || ''));
             setSelectedTarifa(tarifa || null, d.fact_codigo || '');
-            initCrewPicker(d.participantes || []);
+            initCrewPicker(d.participantes || [], d);
             setPanelMode(panelMode || 'edit');
         } catch (error) {
             toast(error.message || 'No se pudo guardar.', 'error');

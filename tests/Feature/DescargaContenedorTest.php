@@ -425,13 +425,36 @@ class DescargaContenedorTest extends TestCase
         $this->assertSame($tarifa->codigo, $descarga->fact_codigo);
         $this->assertCount(3, $participantes);
         $this->assertSame([33.33, 33.33, 33.33], $participantes->map(fn ($p) => (float) $p->porcentaje_participacion)->all());
-        $this->assertSame([9999.0, 9999.0, 9999.0], $participantes->map(fn ($p) => (float) $p->monto_calculado)->all());
+        $this->assertSame([10000.0, 10000.0, 10000.0], $participantes->map(fn ($p) => (float) $p->monto_calculado)->all());
         $this->assertEquals(99.99, round((float) $participantes->sum('porcentaje_participacion'), 2));
-        $this->assertEquals(29997.0, round((float) $participantes->sum('monto_calculado'), 2));
+        $this->assertEquals(30000.0, round((float) $participantes->sum('monto_calculado'), 2));
         $this->assertTrue($descarga->listoParaValidar());
         $this->patch(route('descarga-contenedores.validar', $descarga))->assertSessionHas('success');
         $this->patch(route('descarga-contenedores.liquidar', $descarga))->assertSessionHas('success');
-        $this->assertEquals(29997, $descarga->refresh()->participantes->sum('monto_calculado'));
+        $this->assertEquals(30000, $descarga->refresh()->participantes->sum('monto_calculado'));
+    }
+
+    public function test_equal_split_leaves_only_indivisible_pesos_after_validation_and_settlement(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('CD Pesos QA');
+        $tarifa = $this->createTarifa('CNTPESOS', 60000, 10000);
+        $team = collect(range(1, 3))->map(fn ($i) => [
+            'id' => $this->createTalanaWorker("Equipo Pesos $i", $centro)->id,
+            'porcentaje' => 33.33,
+        ]);
+
+        $this->post(route('descarga-contenedores.store'), [
+            'operacion' => 'Walmart', 'centro_costo_id' => $centro->id, 'bodega' => $centro->nombre,
+            'fecha' => '2026-12-15', 'contenedor' => 'CONT-PESOS-001',
+            'tarifa_id' => $tarifa->id, 'participantes_json' => $team->toJson(),
+        ])->assertSessionHasNoErrors();
+
+        $record = DescargaContenedor::where('contenedor', 'CONT-PESOS-001')->sole();
+        $this->assertEquals([3333, 3333, 3333], $record->participantes->pluck('monto_calculado')->all());
+        $this->patch(route('descarga-contenedores.validar', $record))->assertSessionHas('success');
+        $this->patch(route('descarga-contenedores.liquidar', $record))->assertSessionHas('success');
+        $this->assertEquals(1, $record->refresh()->pago_colaborador_snapshot - $record->participantes->sum('monto_calculado'));
     }
 
     public function test_ia_interpretation_is_hidden_and_rejected_without_api_key(): void

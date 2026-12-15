@@ -7,21 +7,27 @@
         for (const item of selected.values()) item.porcentaje = percentage;
     }
 
-    function summary(selected) {
+    function summary(selected, payment = null) {
         const parts = Array.from(selected.values(), item => Math.round(Number(item.porcentaje || 0) * 100));
         const total = parts.reduce((sum, value) => sum + value, 0);
         const share = parts.length ? Math.floor(10000 / parts.length) : 0;
         const equal = share > 0 && parts.every(value => value === share);
         const valid = total === 10000 || equal;
+        const split = equal && parts.length > 1;
+        const perPerson = split && payment != null ? Math.floor(payment / parts.length) : null;
+        const remainder = perPerson == null ? null : (Math.round(payment * 100) - perPerson * 100 * parts.length) / 100;
+        const money = value => '$' + value.toLocaleString('es-CL', { maximumFractionDigits: 2 });
         let hint = 'Agrega trabajadores para completar el equipo.';
-        if (valid) {
-            hint = total === 10000
-                ? 'Distribución lista para validar.'
-                : 'Reparto igual válido. Queda ' + ((10000 - total) / 100).toFixed(2).replace('.', ',') + '% sin asignar.';
+        if (perPerson != null) {
+            hint = money(perPerson) + ' por persona' + (remainder ? ' · ' + money(remainder) + ' sin asignar' : ' · Pago completo');
+        } else if (split) {
+            hint = 'Reparto igual. El monto se divide entre las personas en pesos enteros.';
+        } else if (valid) {
+            hint = 'Distribución lista para validar.';
         } else if (parts.length) {
             hint = 'Usa Repartir igual o ajusta los porcentajes manuales al 100%.';
         }
-        return { total: total / 100, valid, equal, hint };
+        return { total: total / 100, valid, equal, hint, perPerson, remainder };
     }
 
     root.ContenedoresReparto = { equalize, summary };

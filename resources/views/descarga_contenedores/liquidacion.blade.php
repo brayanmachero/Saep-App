@@ -15,7 +15,7 @@
         'title' => 'Criterio de liquidación',
         'items' => [
             'Por defecto se consideran sólo registros validados para evitar pagar borradores incompletos.',
-            'El monto por trabajador se calcula con el porcentaje registrado en cada descarga.',
+            'En repartos iguales se divide el monto entre las personas en pesos enteros y el saldo queda sin asignar. En repartos manuales se aplica el porcentaje de cada persona.',
             'Exportar CSV respeta los filtros activos de búsqueda, centro, estado y fechas.',
         ],
         'tone' => 'success',
@@ -52,7 +52,7 @@
             <div class="stat-icon success"><i class="bi bi-list-check"></i></div>
             <div class="stat-info"><h3>{{ $stats['participaciones'] }}</h3><p>Participaciones</p></div>
         </div>
-        <div class="glass-card stat-item" title="Suma de montos calculados para trabajadores según porcentajes.">
+        <div class="glass-card stat-item" title="Suma de los montos asignados a los trabajadores.">
             <div class="stat-icon success"><i class="bi bi-cash-coin"></i></div>
             <div class="stat-info"><h3>${{ number_format((float) $stats['monto'], 0, ',', '.') }}</h3><p>Monto ref.</p></div>
         </div>

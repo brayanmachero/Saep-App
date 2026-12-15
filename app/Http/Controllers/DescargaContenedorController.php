@@ -1908,19 +1908,16 @@ class DescargaContenedorController extends Controller
         $this->recalcularMontosParticipantes($descarga);
     }
 
-    /**
-     * Recalcula monto_calculado de cada participante desde el pago colaborador
-     * congelado en el registro y su porcentaje de participación.
-     */
     private function recalcularMontosParticipantes(DescargaContenedor $descarga): void
     {
-        $pagoTotal = $this->pagoTotalColaboradores($descarga);
+        $participantes = $descarga->participantes()->get();
+        $montos = DescargaContenedor::montosParticipantes(
+            $this->pagoTotalColaboradores($descarga),
+            $participantes->pluck('porcentaje_participacion')
+        );
 
-        $descarga->participantes()->get()->each(function ($participante) use ($pagoTotal) {
-            $monto = $pagoTotal !== null
-                ? round($pagoTotal * (float) $participante->porcentaje_participacion / 100, 2)
-                : null;
-
+        $participantes->each(function ($participante, $index) use ($montos) {
+            $monto = $montos[$index];
             $actual = $participante->monto_calculado;
             $cambio = $monto === null
                 ? $actual !== null
@@ -2033,19 +2030,18 @@ class DescargaContenedorController extends Controller
             });
         $trabajadores = $trabajadoresQuery->get()->keyBy('id');
 
-        $pagoTotal = $this->pagoTotalColaboradores($descarga);
+        $montos = DescargaContenedor::montosParticipantes(
+            $this->pagoTotalColaboradores($descarga),
+            $participantes->pluck('porcentaje')
+        );
 
-        foreach ($participantes as $participanteData) {
+        foreach ($participantes as $index => $participanteData) {
             $trabajadorId = $participanteData['id'];
             $porcentaje = $participanteData['porcentaje'];
             $trabajador = $trabajadores->get($trabajadorId);
             if (!$trabajador) {
                 continue;
             }
-
-            $monto = $pagoTotal !== null
-                ? round($pagoTotal * $porcentaje / 100, 2)
-                : null;
 
             $descarga->participantes()->create([
                 'talana_trabajador_id' => $trabajador->id,
@@ -2057,7 +2053,7 @@ class DescargaContenedorController extends Controller
                 'centro_costo_snapshot' => $trabajador->centroDescargaNombre(),
                 'rol_en_descarga' => 'descargador',
                 'porcentaje_participacion' => $porcentaje,
-                'monto_calculado' => $monto,
+                'monto_calculado' => $montos[$index],
             ]);
         }
     }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class DescargaContenedor extends Model
 {
@@ -152,18 +153,35 @@ class DescargaContenedor extends Model
         return $personas > 0 ? intdiv(10000, $personas) : 0;
     }
 
-    private function distribucionValida(): bool
+    private static function esRepartoIgual(Collection $porcentajes): bool
     {
-        $cantidad = $this->participantes->count();
-        if (!$cantidad) {
-            return false;
+        $cuota = self::cuotaEnCentesimas($porcentajes->count());
+
+        return $cuota > 0 && $porcentajes->every(fn ($p) => (int) round((float) $p * 100) === $cuota);
+    }
+
+    // En partes iguales el porcentaje es informativo. El resto en pesos no se asigna.
+    public static function montosParticipantes(?float $pagoTotal, Collection $porcentajes): Collection
+    {
+        if ($pagoTotal === null) {
+            return $porcentajes->map(fn () => null);
         }
 
-        $partes = $this->participantes->map(fn ($p) => (int) round((float) $p->porcentaje_participacion * 100));
-        $cuota = self::cuotaEnCentesimas($cantidad);
+        if ($porcentajes->count() > 1 && self::esRepartoIgual($porcentajes)) {
+            $pesos = intdiv((int) $pagoTotal, $porcentajes->count());
 
-        return $partes->sum() === 10000
-            || ($cuota > 0 && $partes->every(fn ($parte) => $parte === $cuota));
+            return $porcentajes->map(fn () => $pesos);
+        }
+
+        return $porcentajes->map(fn ($p) => round($pagoTotal * (float) $p / 100, 2));
+    }
+
+    private function distribucionValida(): bool
+    {
+        $porcentajes = $this->participantes->pluck('porcentaje_participacion');
+
+        return self::esRepartoIgual($porcentajes)
+            || $porcentajes->sum(fn ($p) => (int) round((float) $p * 100)) === 10000;
     }
 
     public function validationBlockers()
