@@ -5,7 +5,11 @@
     <div class="page-header">
         <div>
             <h2 class="page-heading">Dotación</h2>
-            <p class="page-subheading">Trabajadores Talana disponibles para descargas y programación.</p>
+            <p class="page-subheading">Trabajadores disponibles para descargas y programación.
+                @if($ultimaSync = cache('contenedores_dotacion_sync'))
+                    Última actualización desde Talana · {{ $ultimaSync }}
+                @endif
+            </p>
         </div>
     </div>
 
@@ -133,11 +137,15 @@
     </div>
 
     <div class="glass-card">
+        @include('descarga_contenedores._rut')
+        <script type="application/json" id="rut-directory">@json($listaRut)</script>
+        <div id="rut-filter"></div>
         <form method="POST" action="{{ route('descarga-contenedores.dotacion.trabajadores.bulk-update') }}" id="bulk-center-form" class="bulk-center-form">
             @csrf
             @method('PATCH')
             <div>
                 <strong>Ajuste masivo de centro costo real</strong>
+                <span id="rut-ids"></span>
                 <p class="helper-text">Selecciona trabajadores de la tabla y aplica un centro real sólo para Contenedores. El centro Talana/origen queda intacto.</p>
             </div>
             <div class="bulk-center-actions">
@@ -150,6 +158,7 @@
                 <button type="submit" class="btn-premium"><i class="bi bi-check2-square"></i> Aplicar a seleccionados</button>
             </div>
         </form>
+        <div id="workers-page">
         <div style="overflow-x:auto">
             <table class="data-table">
                 <thead>
@@ -217,6 +226,7 @@
         @if($trabajadores->hasPages())
             <div style="padding:1rem 0">{{ $trabajadores->links() }}</div>
         @endif
+        </div>
     </div>
 </div>
 <script>
@@ -224,6 +234,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectAll = document.getElementById('select-all-workers');
     const checks = [...document.querySelectorAll('.worker-bulk-check')];
     const bulkForm = document.getElementById('bulk-center-form');
+
+    const ids = document.getElementById('rut-ids');
+    const page = document.getElementById('workers-page');
+    ContenedoresRut.mount(document.getElementById('rut-filter'), {
+        workers: JSON.parse(document.getElementById('rut-directory').textContent),
+        onToggle(active) {
+            page.hidden = active;
+            checks.forEach(box => { box.disabled = active; });
+        },
+        onSelection(list) {
+            ids.replaceChildren(...list.map(worker => {
+                const id = document.createElement('input');
+                id.type = 'hidden';
+                id.name = 'trabajadores[]';
+                id.value = worker.id;
+                return id;
+            }));
+        },
+    });
 
     selectAll?.addEventListener('change', () => {
         checks.forEach(check => check.checked = selectAll.checked);
@@ -239,7 +268,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     bulkForm?.addEventListener('submit', event => {
-        if (checks.some(check => check.checked)) return;
+        const count = page.hidden ? ids.childElementCount : checks.filter(check => check.checked).length;
+        if (count > 200) {
+            event.preventDefault();
+            window.alert('Selecciona hasta 200 trabajadores por ajuste.');
+            return;
+        }
+        if (count) return;
 
         event.preventDefault();
         if (window.showToast) {

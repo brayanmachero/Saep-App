@@ -2361,6 +2361,85 @@ class DescargaContenedorTest extends TestCase
         $this->assertStringNotContainsString('"cámara"', $disposition);
     }
 
+    public function test_contract_refresh_updates_the_directory_and_all_crew_pickers_without_changing_overrides(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $center = $this->createCentroCosto('LTS QUILICURA REFRESH');
+        $override = $this->createCentroCosto('LTS CAMPOS DE CHILE REFRESH');
+        $sync = app(\App\Services\ContenedoresDotacionSync::class);
+        \App\Models\TalanaPersona::create(['talana_id' => 42, 'rut' => '12.345.678-k', 'nombre' => 'Nelson', 'apellido_paterno' => 'Prueba']);
+        $data = [
+            'persona_talana_id' => 42, 'persona_rut' => '12345678K',
+            'cargo_nombre' => 'OPERARIO DESCARGA Y ESTIBA DE CONTENEDORES',
+            'centro_costo_nombre' => $center->nombre,
+        ];
+        $today = now('America/Santiago');
+        \App\Models\TalanaContrato::create(['talana_id' => 101, 'desde' => $today->copy()->subDays(10), 'hasta' => $today->copy()->subDay()] + $data);
+        \App\Models\TalanaContrato::create(['talana_id' => 103, 'desde' => $today->copy()->addDay(), 'finiquitado' => true] + $data);
+        $this->assertSame(1, $sync->run(true)['nuevos']);
+        $this->assertDatabaseMissing('talana_trabajadores', ['rut' => '12345678K']);
+        $this->assertSame(1, $sync->run()['nuevos']);
+        $w = TalanaTrabajador::where('rut', '12345678K')->sole();
+        $w->update(['centro_operativo_id' => $override->id, 'centro_operativo_nombre' => $override->nombre]);
+        $this->assertSame(0, array_sum($sync->run()));
+        foreach (['index', 'dotacion', 'create', 'carga-rapida'] as $view) {
+            $this->get(route('descarga-contenedores.'.$view))->assertOk()
+                ->assertSee('contenedores-rut.js')->assertSee('Nelson Prueba');
+        }
+        $new = \App\Models\TalanaContrato::create(['talana_id' => 102, 'desde' => $today, 'cargo_nombre' => 'DESCARGADOR'] + $data);
+        $this->assertSame(1, $sync->run()['actualizados']);
+        $this->assertSame('DESCARGADOR', $w->refresh()->cargo_nombre);
+        $this->assertSame($override->id, $w->centro_operativo_id);
+        $this->assertSame(1, TalanaTrabajador::where('rut', '12345678K')->count());
+        $new->update(['finiquitado' => true]);
+        $this->assertSame(1, $sync->run()['desactivados']);
+        $this->assertFalse($w->refresh()->activo);
+        $this->get(route('descarga-contenedores.create'))->assertDontSee('Nelson Prueba');
+    }
+
+    public function test_rut_directory_includes_all_filtered_pages_and_protects_manual_entries(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $cc = $this->createCentroCosto('LTS QUILICURA LISTA QA');
+        for ($i = 0; $i < 32; $i++) {
+            $this->createTalanaWorker('Prueba '.$i, $cc, ['rut' => (11111000 + $i).'K', 'origen' => 'manual_contenedores']);
+        }
+        \App\Models\TalanaContrato::create([
+            'talana_id' => 108, 'persona_talana_id' => 27, 'persona_nombre' => 'Otra ficha',
+            'persona_rut' => '11.111.000-K', 'centro_costo_nombre' => $cc->nombre, 'cargo_nombre' => 'OPERARIO',
+        ]);
+        $this->assertSame(1, app(\App\Services\ContenedoresDotacionSync::class)->run()['conflictos']);
+        $this->assertSame('Prueba 0', TalanaTrabajador::where('rut', '11111000K')->sole()->nombre);
+        $this->get(route('descarga-contenedores.dotacion', ['centro_costo_id' => $cc->id]))
+            ->assertOk()->assertViewHas('listaRut', fn ($rows) => $rows->count() === 32)
+            ->assertViewHas('trabajadores', fn ($page) => $page->count() === 30);
+    }
+
+    public function test_talana_sync_refreshes_eligible_crew_only_after_real_contract_import(): void
+    {
+        config(['services.talana.empresas' => [7 => 'SAEP']]);
+        $api = $this->mock(\App\Services\TalanaService::class);
+        $person = ['id' => 801, 'name' => 'Nelson Antonio', 'paternalSurname' => 'Prueba', 'rut' => '11.222.333-4'];
+        $api->shouldReceive('personas')->twice()->andReturn([$person]);
+        $contract = [
+            'empleadoDetails' => $person, 'cargo' => 'OPERARIO DESCARGA',
+            'centroCosto' => ['nombre' => 'LTS QUILICURA'], 'desde' => '2025-01-01', 'activo' => true,
+        ];
+        $api->shouldReceive('contratos')->twice()->andReturn([
+            ['id' => 602] + $contract,
+            ['id' => 603, 'activo' => false, 'empleadoDetails' => ['id' => 802, 'name' => 'Inactivo', 'rut' => '11111111-1']] + $contract,
+            ['id' => 604, 'cargo' => 'ADMINISTRATIVO', 'empleadoDetails' => ['id' => 803, 'name' => 'Oficina', 'rut' => '11001001-1']] + $contract,
+        ]);
+        $this->artisan('talana:sync-db', ['--solo-contratos' => true, '--dry-run' => true])->assertSuccessful();
+        $this->assertDatabaseCount('talana_trabajadores', 0);
+        $this->artisan('talana:sync-db', ['--solo-contratos' => true])->assertSuccessful();
+        $this->assertDatabaseCount('talana_trabajadores', 1);
+        $this->assertNotNull(cache('contenedores_dotacion_sync'));
+        $this->actingAs($this->createSuperAdminUser())
+            ->get(route('descarga-contenedores.dotacion', ['buscar' => 'Nelson Prueba']))
+            ->assertOk()->assertSee('Nelson Antonio Prueba');
+    }
+
     private function createSuperAdminUser(): User
     {
         $role = Rol::firstOrCreate(

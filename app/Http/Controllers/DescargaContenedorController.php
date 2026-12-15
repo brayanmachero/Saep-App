@@ -721,9 +721,13 @@ class DescargaContenedorController extends Controller
             $term = trim($request->input('buscar'));
             $rutTerm = $this->normalizeRutSearch($term);
             $query->where(function ($q) use ($term, $rutTerm) {
-                $q->where('nombre', 'like', "%{$term}%")
-                    ->orWhere('apellido_paterno', 'like', "%{$term}%")
-                    ->orWhere('apellido_materno', 'like', "%{$term}%")
+                $q->where(function ($names) use ($term) {
+                    foreach (preg_split('/\s+/u', $term, 8) as $part) {
+                        $names->where(fn ($field) => $field->where('nombre', 'like', "%{$part}%")
+                            ->orWhere('apellido_paterno', 'like', "%{$part}%")
+                            ->orWhere('apellido_materno', 'like', "%{$part}%"));
+                    }
+                })
                     ->orWhere('rut', 'like', "%{$term}%")
                     ->orWhere('cargo_nombre', 'like', "%{$term}%")
                     ->orWhere('centro_costo_nombre', 'like', "%{$term}%")
@@ -757,6 +761,16 @@ class DescargaContenedorController extends Controller
         } elseif ($request->input('estado') === 'inactivos') {
             $query->where('activo', false);
         }
+
+        // El filtro de Excel debe poder encontrar personas de cualquier página.
+        $listaRut = (clone $query)->orderBy('nombre')->orderBy('apellido_paterno')
+            ->get(['id', 'nombre', 'apellido_paterno', 'apellido_materno', 'rut', 'activo',
+                'centro_costo_id', 'centro_operativo_id', 'centro_costo_nombre', 'centro_operativo_nombre', 'cargo_id', 'cargo_nombre'])
+            ->map(fn ($w) => [
+                'id' => $w->id, 'label' => $w->nombre_completo, 'rut' => $w->rut,
+                'centro' => $w->centroDescargaNombre(), 'cargo' => $w->cargo?->nombre ?: $w->cargo_nombre,
+                'activo' => $w->activo,
+            ]);
 
         $trabajadores = $query->orderBy('nombre')
             ->orderBy('apellido_paterno')
@@ -810,7 +824,7 @@ class DescargaContenedorController extends Controller
             'participantes' => DB::table('descarga_contenedor_participantes')->whereNotNull('talana_trabajador_id')->distinct()->count('talana_trabajador_id'),
         ];
 
-        return view('descarga_contenedores.dotacion', compact('trabajadores', 'participacion', 'centros', 'cargos', 'stats'));
+        return view('descarga_contenedores.dotacion', compact('trabajadores', 'participacion', 'centros', 'cargos', 'stats', 'listaRut'));
     }
 
     public function storeTrabajadorOperacion(Request $request)
@@ -865,6 +879,10 @@ class DescargaContenedorController extends Controller
     {
         $this->authorizeCostManagement();
 
+        $permitidos = TalanaTrabajador::whereKey($trabajador->id);
+        $this->applyTrabajadoresDotacionFilter($permitidos);
+        abort_unless($permitidos->exists(), 403);
+
         $data = $request->validate([
             'centro_operativo_id' => ['nullable', 'exists:centros_costo,id'],
         ]);
@@ -900,7 +918,10 @@ class DescargaContenedorController extends Controller
             ->unique()
             ->values();
 
-        TalanaTrabajador::whereIn('id', $trabajadorIds)->update([
+        $permitidos = TalanaTrabajador::whereIn('id', $trabajadorIds);
+        $this->applyTrabajadoresDotacionFilter($permitidos);
+        abort_unless($permitidos->count() === $trabajadorIds->count(), 403);
+        $permitidos->update([
             'centro_operativo_id' => $centroOperativo?->id,
             'centro_operativo_nombre' => $centroOperativo?->nombre,
         ]);
@@ -1991,6 +2012,7 @@ class DescargaContenedorController extends Controller
             ->whereIn('id', $trabajadorIds)
             ->where(function ($q) use ($existingWorkerIds) {
                 $q->where(function ($allowed) {
+                    $allowed->where('activo', true);
                     $this->applyTrabajadoresDotacionFilter($allowed);
                 });
 

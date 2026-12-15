@@ -187,6 +187,7 @@
 <script type="application/json" id="centros_data">@json($centros->map(fn($c) => ['id' => $c->id, 'nombre' => $c->nombre])->values())</script>
 <script type="application/json" id="tarifas_data">@json($tarifasData)</script>
 <script type="application/json" id="existing_container_dates">@json(array_keys($existingContainerDates ?? []))</script>
+@include('descarga_contenedores._rut')
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script src="{{ asset('js/contenedores-paste-parser.js') }}?v=20261111b"></script>
 <script>
@@ -365,6 +366,7 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
             </select>
             <span class="worker-filter-count" data-worker-count></span>
         </div>
+        <div data-rut-picker></div>
         <div class="worker-search-wrap">
             <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar trabajador...">
             <div class="worker-dropdown"></div>
@@ -418,7 +420,19 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
         if (worker) selected.set(String(id), worker);
     });
 
+    const rutPicker = ContenedoresRut.mount(container.querySelector('[data-rut-picker]'), {
+        workers, selected,
+        onToggle: active => { addFilteredBtn.disabled = active; },
+        onAdd(list) {
+            for (const worker of list) selected.set(String(worker.id), worker);
+            input.value = '';
+            dropdown.style.display = 'none';
+            sync();
+        },
+    });
+
     function sync() {
+        rutPicker.refresh();
         const ids = [...selected.keys()].map(id => parseInt(id, 10));
         hiddenInput.value = JSON.stringify(ids);
         if (onChange) onChange(ids);
@@ -426,7 +440,7 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
         selected.forEach((worker, id) => {
             const tag = document.createElement('span');
             tag.className = 'worker-tag';
-            tag.innerHTML = `<span>${worker.label}</span><small>${worker.centro || 'Sin centro'}</small><button type="button" title="Quitar">&times;</button>`;
+            tag.innerHTML = `<span>${escapeAttr(worker.label)}</span><small>${escapeAttr(worker.centro || 'Sin centro')}</small><button type="button" title="Quitar">&times;</button>`;
             tag.querySelector('button').addEventListener('click', () => {
                 selected.delete(id);
                 sync();
@@ -449,7 +463,7 @@ function initWorkerPicker(container, hiddenInput, initialIds, onChange) {
             return !q
                 || normalizeText(w.label).includes(q)
                 || normalizeText(w.rut).includes(q)
-                || normalizeRut(w.rut).includes(rutQuery)
+                || (rutQuery.length > 0 && /^[\d.kK\s-]+$/.test(query) && normalizeRut(w.rut).includes(rutQuery))
                 || normalizeText(w.cargo).includes(q)
                 || normalizeText(w.centro).includes(q)
                 || normalizeText(w.centro_talana).includes(q);

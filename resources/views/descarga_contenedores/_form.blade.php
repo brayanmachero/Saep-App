@@ -203,6 +203,7 @@
 
 <script type="application/json" id="trabajadores_data">@json($trabajadores)</script>
 <script type="application/json" id="tarifas_data">@json($tarifasPickerData)</script>
+@include('descarga_contenedores._rut')
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 const canViewCosts = @json($puedeGestionarCostos);
@@ -463,6 +464,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             </select>
             <span class="worker-filter-count" data-worker-count></span>
         </div>
+        <div data-rut-picker></div>
         <div class="worker-search-wrap">
             <input type="text" class="form-control worker-search" autocomplete="off" placeholder="Buscar trabajador por nombre, RUT, cargo o centro...">
             <div class="worker-dropdown"></div>
@@ -573,7 +575,20 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
         });
     }
 
+    const rutPicker = ContenedoresRut.mount(container.querySelector('[data-rut-picker]'), {
+        workers, selected,
+        onToggle: active => { addFilteredBtn.disabled = active; },
+        onAdd(list) {
+            for (const worker of list) selected.set(String(worker.id), { worker, porcentaje: null });
+            equalize();
+            input.value = '';
+            hideWorkerDropdown();
+            sync();
+        },
+    });
+
     function sync(renderTags = true) {
+        if (renderTags) rutPicker.refresh();
         const pago = pagoTotal();
         let total = 0;
         hiddenInput.value = JSON.stringify([...selected.entries()].map(([id, entry]) => {
@@ -609,8 +624,8 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             tag.className = `worker-tag${canViewCosts ? '' : ' no-costs'}`;
             tag.innerHTML = `
                 <span class="worker-main">
-                    <strong>${worker.label}</strong>
-                    <small>${worker.centro || 'Sin centro'}${worker.cargo ? ' · ' + worker.cargo : ''}</small>
+                    <strong>${escapeHtml(worker.label)}</strong>
+                    <small>${escapeHtml(worker.centro || 'Sin centro')}${worker.cargo ? ' · ' + escapeHtml(worker.cargo) : ''}</small>
                 </span>
                 <label class="percent-control">
                     <input type="number" min="0" max="100" step="0.01" value="${porcentaje}">
@@ -710,7 +725,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
             return !q
                 || normalizeText(w.label).includes(q)
                 || normalizeText(w.rut).includes(q)
-                || normalizeRut(w.rut).includes(rutQuery)
+                || (rutQuery.length > 0 && /^[\d.kK\s-]+$/.test(query) && normalizeRut(w.rut).includes(rutQuery))
                 || normalizeText(w.cargo).includes(q)
                 || normalizeText(w.centro).includes(q)
                 || normalizeText(w.centro_talana).includes(q);

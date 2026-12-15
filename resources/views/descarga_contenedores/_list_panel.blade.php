@@ -116,6 +116,7 @@
 <script type="application/json" id="contenedores_trabajadores_data">@json($trabajadores)</script>
 <script type="application/json" id="contenedores_tarifas_data">@json($tarifasPickerData)</script>
 <script type="application/json" id="contenedores_centros_data">@json($centrosPicker)</script>
+@include('descarga_contenedores._rut')
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 (function () {
@@ -555,6 +556,9 @@
             const query = normalizeText(searchInput.value);
             const matches = (config.getOptions() || []).filter(option => {
                 if (!query) return true;
+                if (option.worker && /^[\d.kK\s-]+$/.test(query) && ContenedoresRut.key(query)) {
+                    return ContenedoresRut.key(option.worker.rut).includes(ContenedoresRut.key(query));
+                }
                 return normalizeText([option.label, option.meta, option.search].filter(Boolean).join(' ')).includes(query);
             }).slice(0, 60);
             results.replaceChildren();
@@ -856,6 +860,7 @@
                 <span data-worker-count></span>
                 <button type="button" class="btn-secondary btn-mini" data-add-filtered>Agregar lista filtrada</button>
             </div>
+            <div data-rut-picker></div>
             <div data-worker-select></div>
             <div class="worker-tags"></div>
             <div class="distribution-summary">
@@ -936,7 +941,20 @@
             countEl.textContent = `${available} disponible${available === 1 ? '' : 's'} con el filtro actual`;
         }
 
+        const addFiltered = crewBox.querySelector('[data-add-filtered]');
+        const rutPicker = ContenedoresRut.mount(crewBox.querySelector('[data-rut-picker]'), {
+            workers, selected,
+            onToggle: active => { addFiltered.disabled = active; },
+            onAdd(list) {
+                for (const worker of list) selected.set(String(worker.id), { worker, porcentaje: null });
+                equalize();
+                render();
+                closeAllPortals();
+            },
+        });
+
         function render() {
+            rutPicker.refresh();
             tags.innerHTML = [...selected.values()].map(({ worker, porcentaje }) => `
                 <div class="worker-tag">
                     <div class="worker-main">
@@ -1039,15 +1057,24 @@
             equalize();
             render();
         });
-        crewBox.querySelector('[data-add-filtered]').addEventListener('click', () => {
-            filteredWorkers().forEach(addWorker);
+        addFiltered.addEventListener('click', () => {
+            const list = filteredWorkers();
+            if (!list.length) return;
+            for (const worker of list) selected.set(String(worker.id), { worker, porcentaje: null });
+            equalize();
+            render();
             closeAllPortals();
         });
+        if (crewBox._onTarifaChange) crewBox.removeEventListener('tarifa-change', crewBox._onTarifaChange);
+        crewBox._onTarifaChange = updateTotals;
         crewBox.addEventListener('tarifa-change', updateTotals);
 
         initial.forEach(item => {
             const id = typeof item === 'object' ? item.id : item;
-            const worker = byWorkerId.get(String(id));
+            // Mantener participantes históricos aunque ya no estén disponibles para una nueva asignación.
+            const worker = byWorkerId.get(String(id)) || (id && item.nombre ? {
+                id, label: item.nombre, rut: item.rut, centro: item.centro, cargo: item.cargo,
+            } : null);
             if (!worker) return;
             selected.set(String(id), {
                 worker,

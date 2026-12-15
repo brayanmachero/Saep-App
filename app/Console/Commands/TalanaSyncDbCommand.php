@@ -233,6 +233,17 @@ class TalanaSyncDbCommand extends Command
                 }
             }
 
+            if ($loteTotal && !$this->option('padron-documental')) {
+                try {
+                    $result = app(\App\Services\ContenedoresDotacionSync::class)->run();
+                    $this->line('   Dotación de Contenedores '.json_encode($result));
+                    Cache::forever('contenedores_dotacion_sync', now('America/Santiago')->format('d/m/Y H:i'));
+                } catch (\Throwable $e) {
+                    report($e);
+                    $this->warn('No se pudo actualizar la dotación de Contenedores. Se conserva la última nómina.');
+                }
+            }
+
             $activos = count(array_filter($loteTotal, fn ($c) => ! $c['finiquitado']));
             Cache::forever('talana_contracts_last_success', now()->toDateTimeString());
             $finiquitados = count($loteTotal) - $activos;
