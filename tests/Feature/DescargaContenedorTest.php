@@ -394,7 +394,7 @@ class DescargaContenedorTest extends TestCase
     {
         $user = $this->createSuperAdminUser();
         $centro = $this->createCentroCosto('CD Bulk QA');
-        $tarifa = $this->createTarifa('CNTBULK', 600, 300, 'BULK QA');
+        $tarifa = $this->createTarifa('CNTBULK', 60000, 30000, 'BULK QA');
         $workers = collect([
             $this->createTalanaWorker('Trabajador Bulk A', $centro),
             $this->createTalanaWorker('Trabajador Bulk B', $centro),
@@ -424,10 +424,14 @@ class DescargaContenedorTest extends TestCase
         $this->assertSame($tarifa->id, $descarga->tarifa_id);
         $this->assertSame($tarifa->codigo, $descarga->fact_codigo);
         $this->assertCount(3, $participantes);
-        $this->assertSame([33.33, 33.33, 33.34], $participantes->map(fn ($p) => (float) $p->porcentaje_participacion)->all());
-        $this->assertSame([99.99, 99.99, 100.02], $participantes->map(fn ($p) => (float) $p->monto_calculado)->all());
-        $this->assertEquals(100.0, round((float) $participantes->sum('porcentaje_participacion'), 2));
-        $this->assertEquals(300.0, round((float) $participantes->sum('monto_calculado'), 2));
+        $this->assertSame([33.33, 33.33, 33.33], $participantes->map(fn ($p) => (float) $p->porcentaje_participacion)->all());
+        $this->assertSame([9999.0, 9999.0, 9999.0], $participantes->map(fn ($p) => (float) $p->monto_calculado)->all());
+        $this->assertEquals(99.99, round((float) $participantes->sum('porcentaje_participacion'), 2));
+        $this->assertEquals(29997.0, round((float) $participantes->sum('monto_calculado'), 2));
+        $this->assertTrue($descarga->listoParaValidar());
+        $this->patch(route('descarga-contenedores.validar', $descarga))->assertSessionHas('success');
+        $this->patch(route('descarga-contenedores.liquidar', $descarga))->assertSessionHas('success');
+        $this->assertEquals(29997, $descarga->refresh()->participantes->sum('monto_calculado'));
     }
 
     public function test_ia_interpretation_is_hidden_and_rejected_without_api_key(): void
@@ -1285,6 +1289,42 @@ class DescargaContenedorTest extends TestCase
             ->assertOk()
             ->assertSee('Operario Centro A QA')
             ->assertDontSee('Operario Centro B QA');
+    }
+
+    public function test_only_an_exact_equal_split_can_leave_a_remainder_in_the_validation_queue(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $center = $this->createCentroCosto('CD Reparto QA');
+        $rate = $this->createTarifa('CNTREPARTO', 60000, 30000);
+        $ids = collect(range(1, 7))->map(fn ($i) => $this->createTalanaWorker("Equipo $i", $center)->id);
+        $cases = [
+            'SEIS' => [array_fill(0, 6, 16.66), true],
+            'SIETE' => [array_fill(0, 7, 14.28), true],
+            'MANUAL' => [[60.0, 40.0], true],
+            'FALTA' => [[60.0, 39.99], false],
+            'SOBRA' => [[50.0, 50.01], false],
+            'INCOMPLETO' => [[33.0, 33.0, 33.0], false],
+        ];
+        $expected = ['listos' => [], 'pendientes' => []];
+        foreach ($cases as $code => [$percentages, $valid]) {
+            $team = $code === 'SIETE' ? $ids->all() : collect($percentages)
+                ->map(fn ($value, $i) => ['id' => $ids[$i], 'porcentaje' => $value])->all();
+            $this->post(route('descarga-contenedores.store'), [
+                'operacion' => 'Walmart', 'centro_costo_id' => $center->id,
+                'bodega' => 'Reparto QA', 'fecha' => '2026-12-15', 'contenedor' => $code,
+                'tarifa_id' => $rate->id, 'participantes_json' => json_encode($team),
+            ])->assertSessionHasNoErrors();
+            $record = DescargaContenedor::where('contenedor', $code)->sole();
+            $this->assertSame($percentages, $record->participantes()->orderBy('id')->get()
+                ->map(fn ($p) => (float) $p->porcentaje_participacion)->all());
+            $this->assertSame($valid, $record->listoParaValidar(), $code);
+            $this->assertSame($valid, collect($record->validationChecklist())->firstWhere('key', 'porcentajes')['done']);
+            $expected[$valid ? 'listos' : 'pendientes'][] = $record->id;
+        }
+        foreach ($expected as $filter => $recordIds) {
+            $response = $this->get(route('descarga-contenedores.index', ['validacion_estado' => $filter]))->assertOk();
+            $this->assertEqualsCanonicalizing($recordIds, $response->viewData('descargas')->pluck('id')->all());
+        }
     }
 
     public function test_validation_rejects_distribution_that_does_not_sum_100_percent(): void

@@ -1252,6 +1252,19 @@ class DescargaContenedorController extends Controller
         return $query;
     }
 
+    // Misma regla que distribucionValida(). Al truncar partes iguales, el resto
+    // en centésimas es siempre menor que la cantidad de personas.
+    private const DISTRIBUCION_VALIDA_SQL = <<<'SQL'
+        (select case when ROUND(SUM(porcentaje_participacion) * 100) = 10000
+            or (COUNT(porcentaje_participacion) = COUNT(*)
+                and MIN(porcentaje_participacion) = MAX(porcentaje_participacion)
+                and MIN(porcentaje_participacion) > 0
+                and 10000 - ROUND(SUM(porcentaje_participacion) * 100) between 1 and COUNT(*) - 1)
+            then 1 else 0 end
+         from descarga_contenedor_participantes
+         where descarga_contenedor_id = descarga_contenedores.id)
+        SQL;
+
     private function applyReadyForValidationFilter($query): void
     {
         $query->where('estado', 'borrador')
@@ -1273,8 +1286,7 @@ class DescargaContenedorController extends Controller
                 $q->where('requiere_revision_tarifa', false)
                     ->orWhereNull('requiere_revision_tarifa');
             })
-            ->has('participantes')
-            ->whereRaw('(select ROUND(COALESCE(SUM(porcentaje_participacion), 0), 2) from descarga_contenedor_participantes where descarga_contenedor_id = descarga_contenedores.id) = 100');
+            ->whereRaw(self::DISTRIBUCION_VALIDA_SQL.' = 1');
     }
 
     private function applyPendingValidationFilter($query): void
@@ -1296,8 +1308,7 @@ class DescargaContenedorController extends Controller
                     ->orWhereNull('tarifa_id')
                     ->orWhereNull('pago_colaborador_snapshot')
                     ->orWhere('requiere_revision_tarifa', true)
-                    ->orWhereDoesntHave('participantes')
-                    ->orWhereRaw('(select ROUND(COALESCE(SUM(porcentaje_participacion), 0), 2) from descarga_contenedor_participantes where descarga_contenedor_id = descarga_contenedores.id) <> 100');
+                    ->orWhereRaw(self::DISTRIBUCION_VALIDA_SQL.' = 0');
             });
     }
 
@@ -2124,22 +2135,12 @@ class DescargaContenedorController extends Controller
             return collect();
         }
 
-        $base = round(100 / $count, 2);
-        $assigned = 0.0;
+        $porcentaje = DescargaContenedor::cuotaEnCentesimas($count) / 100;
 
-        return $ids->map(function ($id, $index) use ($count, $base, &$assigned) {
-            if ($index === $count - 1) {
-                $porcentaje = round(100 - $assigned, 2);
-            } else {
-                $porcentaje = $base;
-                $assigned += $porcentaje;
-            }
-
-            return [
-                'id' => (int) $id,
-                'porcentaje' => $porcentaje,
-            ];
-        });
+        return $ids->map(fn ($id) => [
+            'id' => (int) $id,
+            'porcentaje' => $porcentaje,
+        ]);
     }
 
     private function pagoTotalColaboradores(DescargaContenedor $descarga): ?float

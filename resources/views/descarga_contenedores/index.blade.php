@@ -30,13 +30,13 @@
         'items' => $puedeGestionarCostos
             ? [
                 'Borrador: registro editable, creado manualmente o desde programación.',
-                'Listo para validar: tiene datos mínimos, equipo y porcentajes al 100%.',
+                'Listo para validar: tiene datos mínimos y equipo con reparto igual o porcentajes manuales al 100%.',
                 'Validado: queda autorizado para revisión de liquidación.',
                 'Liquidado: queda bloqueado para evitar cambios accidentales en pagos.',
             ]
             : [
                 'Borrador: registro cargado para revisión de coordinación.',
-                'Listo para validar: tiene datos mínimos, equipo y porcentajes al 100%.',
+                'Listo para validar: tiene datos mínimos y equipo con reparto igual o porcentajes manuales al 100%.',
                 'Validado: coordinación revisó el registro. Los valores económicos no son visibles para este perfil.',
             ],
     ])

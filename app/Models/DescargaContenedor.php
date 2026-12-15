@@ -147,12 +147,30 @@ class DescargaContenedor extends Model
         };
     }
 
+    public static function cuotaEnCentesimas(int $personas): int
+    {
+        return $personas > 0 ? intdiv(10000, $personas) : 0;
+    }
+
+    private function distribucionValida(): bool
+    {
+        $cantidad = $this->participantes->count();
+        if (!$cantidad) {
+            return false;
+        }
+
+        $partes = $this->participantes->map(fn ($p) => (int) round((float) $p->porcentaje_participacion * 100));
+        $cuota = self::cuotaEnCentesimas($cantidad);
+
+        return $partes->sum() === 10000
+            || ($cuota > 0 && $partes->every(fn ($parte) => $parte === $cuota));
+    }
+
     public function validationBlockers()
     {
         $this->loadMissing('participantes');
 
         $participantesCount = $this->participantes->count();
-        $porcentajeTotal = round((float) $this->participantes->sum('porcentaje_participacion'), 2);
 
         return collect([
             blank($this->fecha) ? 'falta fecha' : null,
@@ -163,7 +181,7 @@ class DescargaContenedor extends Model
             $this->requiere_revision_tarifa ? 'tarifa pendiente de revisión' : null,
             !$this->requiere_revision_tarifa && $this->pago_colaborador_snapshot === null ? 'falta pago colaborador' : null,
             $this->participantes->isEmpty() ? 'falta equipo de trabajadores' : null,
-            $participantesCount > 0 && abs($porcentajeTotal - 100.0) > 0.01 ? 'porcentajes no suman 100%' : null,
+            $participantesCount > 0 && !$this->distribucionValida() ? 'porcentajes no suman 100%' : null,
         ])->filter()->values();
     }
 
@@ -198,7 +216,7 @@ class DescargaContenedor extends Model
         ])->isNotEmpty()) {
             return [
                 'label' => 'Completar equipo',
-                'detail' => 'Asigna los trabajadores que participaron y ajusta la distribución al 100%.',
+                'detail' => 'Usa Repartir igual o asigna porcentajes manuales que sumen 100%.',
                 'anchor' => '#participantes_picker',
             ];
         }
@@ -278,11 +296,11 @@ class DescargaContenedor extends Model
             ],
             [
                 'key' => 'porcentajes',
-                'label' => 'Distribución 100%',
+                'label' => 'Distribución del equipo',
                 'detail' => $participantesCount > 0
                     ? number_format($porcentajeTotal, 2, ',', '.') . '%'
                     : 'Pendiente',
-                'done' => $participantesCount > 0 && abs($porcentajeTotal - 100.0) <= 0.01,
+                'done' => $this->distribucionValida(),
             ],
         ];
     }

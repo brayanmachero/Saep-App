@@ -195,7 +195,7 @@
         </div>
     </div>
 
-    <h4 class="section-title">Trabajadores que participaron @include('descarga_contenedores._help_icon', ['text' => 'Selecciona la dotación real que participó. Los porcentajes deben sumar 100% para validar.'])</h4>
+    <h4 class="section-title">Trabajadores que participaron @include('descarga_contenedores._help_icon', ['text' => 'Selecciona la dotación real que participó. Repartir igual deja sin asignar la diferencia de centésimas. Los porcentajes manuales deben sumar 100%.'])</h4>
     <input type="hidden" name="participantes_json" id="participantes_json" value='@json($selectedParticipantes)'>
     <div id="participantes_picker" class="worker-picker"></div>
     <small class="muted-hint">Fuente: nómina Talana acotada a los centros gestionados en los Excel de descarga. El sistema guardará una copia histórica de nombre, RUT, cargo y centro al momento del registro.</small>
@@ -204,6 +204,7 @@
 <script type="application/json" id="trabajadores_data">@json($trabajadores)</script>
 <script type="application/json" id="tarifas_data">@json($tarifasPickerData)</script>
 @include('descarga_contenedores._rut')
+<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215"></script>
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 const canViewCosts = @json($puedeGestionarCostos);
@@ -450,7 +451,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
         <div class="worker-tags"></div>
         <div class="distribution-summary">
             <span>Total: <strong data-total>0%</strong></span>
-            <span class="distribution-status" data-total-hint>Debe sumar 100% para validar.</span>
+            <span class="distribution-status" data-total-hint>Usa Repartir igual o asigna el 100% manualmente.</span>
             <span>Pago estimado: <strong data-pago>$0</strong></span>
             <button type="button" class="btn-secondary btn-mini" data-equalize>Repartir igual</button>
             <button type="button" class="btn-secondary btn-mini" data-add-filtered>Agregar lista filtrada</button>
@@ -561,18 +562,7 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
     }
 
     function equalize() {
-        const ids = [...selected.keys()];
-        if (!ids.length) return;
-        const base = Math.round((100 / ids.length) * 100) / 100;
-        let assigned = 0;
-        ids.forEach((id, index) => {
-            const entry = selected.get(id);
-            entry.porcentaje = index === ids.length - 1
-                ? Math.round((100 - assigned) * 100) / 100
-                : base;
-            assigned += entry.porcentaje;
-            selected.set(id, entry);
-        });
+        ContenedoresReparto.equalize(selected);
     }
 
     const rutPicker = ContenedoresRut.mount(container.querySelector('[data-rut-picker]'), {
@@ -592,24 +582,16 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
     function sync(renderTags = true) {
         if (renderTags) rutPicker.refresh();
         const pago = pagoTotal();
-        let total = 0;
-        hiddenInput.value = JSON.stringify([...selected.entries()].map(([id, entry]) => {
-            const porcentaje = Number(entry.porcentaje || 0);
-            total += porcentaje;
-            return { id: parseInt(id, 10), porcentaje };
-        }));
+        hiddenInput.value = JSON.stringify([...selected.entries()].map(([id, entry]) => ({
+            id: parseInt(id, 10), porcentaje: Number(entry.porcentaje || 0),
+        })));
 
-        const roundedTotal = Math.round(total * 100) / 100;
-        const difference = Math.round((100 - roundedTotal) * 100) / 100;
-        const isComplete = Math.abs(difference) <= 0.05;
-
-        totalEl.textContent = `${roundedTotal}%`;
-        totalEl.style.color = isComplete ? 'var(--success-color)' : '#d97706';
+        const { total, valid, hint } = ContenedoresReparto.summary(selected);
+        totalEl.textContent = total + '%';
+        totalEl.style.color = valid ? 'var(--success-color)' : '#d97706';
         if (totalHintEl) {
-            totalHintEl.classList.toggle('is-ok', isComplete);
-            totalHintEl.textContent = isComplete
-                ? 'Listo para validar.'
-                : (difference > 0 ? `Falta ${difference}% por asignar.` : `Sobra ${Math.abs(difference)}%. Ajusta el reparto.`);
+            totalHintEl.classList.toggle('is-ok', valid);
+            totalHintEl.textContent = hint;
         }
         if (pagoEl) {
             pagoEl.textContent = pago !== null ? formatCurrency(pago) : 'Revisar tarifa';

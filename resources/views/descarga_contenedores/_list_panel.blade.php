@@ -117,6 +117,7 @@
 <script type="application/json" id="contenedores_tarifas_data">@json($tarifasPickerData)</script>
 <script type="application/json" id="contenedores_centros_data">@json($centrosPicker)</script>
 @include('descarga_contenedores._rut')
+<script src="{{ asset('js/contenedores-reparto.js') }}?v=20261215"></script>
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
 <script>
 (function () {
@@ -866,7 +867,7 @@
             <div class="worker-tags"></div>
             <div class="distribution-summary">
                 <span>Total: <strong data-total>0%</strong></span>
-                <span class="distribution-status" data-total-hint>Debe sumar 100% para validar.</span>
+                <span class="distribution-status" data-total-hint>Usa Repartir igual o asigna el 100% manualmente.</span>
                 <span>Pago estimado: <strong data-pago>$0</strong></span>
                 <button type="button" class="btn-secondary btn-mini" data-equalize>Repartir igual</button>
             </div>
@@ -911,26 +912,13 @@
         }
 
         function equalize() {
-            const ids = [...selected.keys()];
-            const count = ids.length;
-            if (!count) return;
-            const base = Math.round((100 / count) * 100) / 100;
-            let assigned = 0;
-            ids.forEach((id, index) => {
-                const item = selected.get(id);
-                const value = index === count - 1 ? Math.round((100 - assigned) * 100) / 100 : base;
-                item.porcentaje = value;
-                assigned += value;
-            });
+            ContenedoresReparto.equalize(selected);
         }
 
         function updateTotals() {
-            const total = [...selected.values()].reduce((sum, item) => sum + (Number(item.porcentaje) || 0), 0);
-            totalEl.textContent = `${Math.round(total * 100) / 100}%`;
-            const ok = Math.abs(total - 100) <= 0.01 && selected.size > 0;
-            hintEl.textContent = selected.size === 0
-                ? 'Agrega trabajadores para completar el equipo.'
-                : (ok ? 'Distribución lista para validar.' : `La distribución suma ${Math.round(total * 100) / 100}%. Debe quedar en 100% (usa Repartir igual).`);
+            const { total, valid: ok, hint } = ContenedoresReparto.summary(selected);
+            totalEl.textContent = total + '%';
+            hintEl.textContent = hint;
             hintEl.classList.toggle('is-ok', ok);
             hintEl.classList.toggle('is-warn', !ok && selected.size > 0);
             if (pagoEl) {
@@ -979,7 +967,9 @@
             });
             tags.querySelectorAll('[data-remove]').forEach(btn => {
                 btn.addEventListener('click', () => {
+                    const { equal } = ContenedoresReparto.summary(selected);
                     selected.delete(String(btn.dataset.remove));
+                    if (equal) equalize();
                     render();
                     crewBox._portals.forEach(item => item.sync());
                 });
