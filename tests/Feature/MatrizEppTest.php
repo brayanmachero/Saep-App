@@ -59,5 +59,15 @@ class MatrizEppTest extends TestCase
         $this->post($url, ['version'=>3,'accion'=>'general']+$input)->assertSessionHasNoErrors();
         $this->assertSame([],MatrizEpp::publicadas());
         $this->assertDatabaseCount('epp_matrices',4);
+
+        \App\Models\InventarioUbicacion::create(['nombre'=>'Central','codigo'=>'SAEP-CENTRAL','activo'=>true]);
+        $inbox = route('inventario-bodega.epp.index');
+        $this->get($inbox)->assertOk()->assertSee('Seguimiento del pedido')->assertSee('Faltan 2 uds.')
+            ->assertViewHas('counts', fn ($counts) => $counts['pendientes'] === 2 && $counts['todas'] === 2);
+        $this->get($inbox.'?estado=completadas')->assertOk()->assertSee('Ver todas las solicitudes del mes');
+        $this->get($inbox.'?buscar=sin-coincidencias')->assertOk()->assertSee('Quitar búsqueda');
+        $this->get($inbox.'?mes='.now()->addMonthNoOverflow()->format('Y-m'))->assertOk()
+            ->assertSee('2 pendientes')->assertSee('No se recibieron solicitudes')
+            ->assertViewHas('counts', fn ($counts) => $counts['todas'] === 0);
     }
 }

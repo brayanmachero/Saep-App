@@ -1,3 +1,6 @@
+document.querySelector('.wh-filter select[name="mes"]')?.addEventListener('change', event => {
+    event.target.form.requestSubmit();
+});
 document.querySelectorAll('[data-epp-panel]').forEach(button => {
     const panel = document.getElementById(button.dataset.eppPanel);
     button.addEventListener('click', () => panel.showModal());

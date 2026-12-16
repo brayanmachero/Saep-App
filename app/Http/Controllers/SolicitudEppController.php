@@ -155,6 +155,14 @@ class SolicitudEppController extends Controller
         $filters['mes'] ??= now()->format('Y-m');
         $filters['estado'] ??= 'pendientes';
         $start = CarbonImmutable::parse($filters['mes'].'-01')->startOfDay();
+        $periods = DB::table('solicitudes_epp')
+            ->selectRaw('SUBSTR(created_at, 1, 7) as periodo,
+                SUM(CASE WHEN completada_en IS NULL AND cambios IS NULL THEN 1 ELSE 0 END) as pendientes,
+                SUM(CASE WHEN completada_en IS NULL AND cambios IS NOT NULL THEN 1 ELSE 0 END) as gestion')
+            ->groupBy('periodo')->orderByDesc('periodo')->get()->keyBy('periodo');
+        $months = $periods->keys()->merge([now()->format('Y-m'), $filters['mes']])->unique()->sortDesc()
+            ->mapWithKeys(fn ($key) => [$key => ucfirst(CarbonImmutable::parse($key.'-01')->locale('es')->translatedFormat('F Y'))]);
+        $backlog = $periods->filter(fn ($row) => $row->periodo < $filters['mes'] && ($row->pendientes || $row->gestion));
         $query = $this->orders()
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $start->addMonth());
@@ -184,13 +192,16 @@ class SolicitudEppController extends Controller
         $requests = $query->latest('id')->paginate(30)->withQueryString();
         $central = $this->central();
         $balances = $central && $requests->isNotEmpty() ? app(InventarioStockService::class)->balances($central) : collect();
-        $stock = $this->stockByVariant($central);
+        $stock = $requests->isEmpty() ? collect() : $this->stockByVariant($central);
         $published = $requests->isEmpty() ? [] : MatrizEpp::publicadas();
         foreach ($requests as $order) {
             $this->prepareOrder($order);
+            $order->faltantes = $order->demand->map(
+                fn ($qty, $id) => max(0, $qty - max(0, (float) $stock->get($id, 0)))
+            )->sum();
             $order->options = $this->alternatives($order, $balances, $stock, $published);
         }
-        return view('epp.inbox', compact('requests', 'filters', 'counts', 'central', 'stock'));
+        return view('epp.inbox', compact('requests', 'filters', 'counts', 'central', 'stock', 'months', 'backlog'));
     }
 
     private function orders()

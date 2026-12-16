@@ -31,14 +31,14 @@
                     @if($change['observacion'])<p class="step-note"><b>Observación de Bodega</b>{{ $change['observacion'] }}</p>@endif
                 @else
                     <p>{{ $change['anterior']['cantidad'] }} × {{ $change['anterior']['nombre'] }} {{ $change['anterior']['talla'] }} → {{ $change['nuevo']['nombre'] }} {{ $change['nuevo']['talla'] }}</p>
-                    @if(($change['respuesta'] ?? '') === 'pendiente')<p>Pendiente de tu respuesta</p>@endif
+                    @if(($change['respuesta'] ?? '') === 'pendiente')<p>{{ ($internal ?? false) ? 'Esperando respuesta del solicitante' : 'Pendiente de tu respuesta' }}</p>@endif
                 @endif
             @endisset
         </li>
     @endforeach
     @unless($r->completada_en)
         <li class="upcoming"><span class="step-dot" aria-hidden="true"></span>
-            <strong>{{ $r->pending ? 'Tu respuesta' : ($r->events ? 'Cierre del pedido' : 'Revisión de Bodega') }}</strong>
+            <strong>{{ $r->pending ? (($internal ?? false) ? 'Respuesta del solicitante' : 'Tu respuesta') : ($r->events ? 'Cierre del pedido' : 'Revisión de Bodega') }}</strong>
             <small>Próximo paso</small>
         </li>
     @endunless
