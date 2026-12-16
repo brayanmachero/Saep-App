@@ -50,7 +50,10 @@ class MatrizEppTest extends TestCase
         $this->post($url, ['version'=>1]+$input)->assertSessionHasNoErrors();
         $this->post($url, ['version'=>2,'accion'=>'borrador','variantes'=>[$second]]+$input)->assertSessionHasNoErrors();
         $this->get(route('epp.portal'))->assertOk()->assertViewHas('matrices',[$center->id=>[$first]])->assertViewHas('suggestions', []);
-        $this->get($view)->assertOk()->assertSee('Borrador sin publicar');
+        $this->get($view)->assertOk()->assertSee('Borrador sin publicar')
+            ->assertSee('Lista publicada · 1 variante')->assertSee('Solo seleccionados')
+            ->assertSee('Historial de cambios')->assertSee('Ver tallas')
+            ->assertViewHas('seleccion', [$second])->assertViewHas('vigentes', [$center->id=>[$first]]);
         $order = ['folio'=>(string) Str::uuid(),'centro_id'=>$center->id,'mes'=>'2026-12','cantidades'=>[$second=>1]];
         $this->post(route('epp.store'),$order)->assertSessionHasErrors('cantidades');
         $this->assertDatabaseCount('solicitudes_epp',0);

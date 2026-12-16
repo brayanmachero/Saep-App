@@ -1,7 +1,7 @@
 (() => {
     const $ = id => document.getElementById(id);
     const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    window.eppPicker = function(key, options, onPick, current) {
+    window.eppPicker = function(key, options, onPick, current, beforePick) {
         const root = $('picker-'+key), input = $(key+'-search'), list = $(key+'-list');
         const inline = key==='variante';
         const panel = root.querySelector('.picker-panel');
@@ -57,6 +57,7 @@
         }
 
         function choose(item) {
+            if (beforePick && !beforePick(item)) return close();
             selected = key === 'variante' ? '' : item.name;
             if(!inline) close();
             onPick(item);
