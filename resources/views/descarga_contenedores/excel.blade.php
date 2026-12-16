@@ -12,6 +12,12 @@
         </div>
     </div>
     @include('descarga_contenedores._nav')
+    @if($lotes->isNotEmpty())
+        <form method="POST" action="{{ route('descarga-contenedores.excel.descargar') }}" id="excel-lote" data-saep-skip-navigation-state>
+            @csrf
+            <input type="hidden" name="tipo" value="proforma">
+        </form>
+    @endif
     <form method="POST" action="{{ route('descarga-contenedores.excel.descargar') }}" id="excel-cont"
           data-conteo="{{ route('descarga-contenedores.excel.conteo') }}" data-saep-skip-navigation-state>
         @csrf
@@ -28,6 +34,25 @@
             </label>
             @endforeach
         </fieldset>
+        @if($lotes->isNotEmpty())
+            <section class="excel-panel" data-tipo="proforma" @if(old('tipo', request('tipo')) !== 'proforma') hidden @endif>
+                <h3>Proformas conciliadas por lote</h3>
+                <p class="excel-help">Descarga el período completo, incluidos los borradores. Cada lote conserva los ajustes del original y se descarga sin aplicar los filtros de abajo.</p>
+                <div class="excel-lotes">
+                    @foreach($lotes as $lote)
+                        @php($info = $lote->raw_payload['proforma'])
+                        <button type="submit" form="excel-lote" name="carga_id" value="{{ $lote->id }}">
+                            <strong>{{ $info['grupo'] }} <i class="bi bi-download" aria-hidden="true"></i></strong>
+                            <span>{{ $info['periodo'] }} · {{ $lote->filas_creadas }} {{ $lote->filas_creadas == 1 ? 'descarga' : 'descargas' }}</span>
+                            <span>Neto {{ '$'.number_format($info['neto'], 0, ',', '.') }}</span>
+                            @if(isset($info['descuento']))
+                                <small>Incluye descuento de apoyo Hauler</small>
+                            @endif
+                        </button>
+                    @endforeach
+                </div>
+            </section>
+        @endif
         <section class="excel-panel">
             <h3>Centro y fechas de descarga</h3>
             <div class="excel-fields">

@@ -9,6 +9,7 @@ use App\Models\CentroCosto;
 use App\Models\ConsentimientoDatos;
 use App\Models\DescargaContenedor;
 use App\Models\DescargaContenedorCarga;
+use App\Services\Contenedores\ConciliacionProforma;
 use App\Models\DescargaContenedorTarifa;
 use App\Models\Modulo;
 use App\Models\Rol;
@@ -2732,6 +2733,63 @@ class DescargaContenedorTest extends TestCase
         $this->assertEquals(3674000, DescargaContenedor::where('contenedor', 'HAULER')->value('cobro_total_snapshot'));
         $this->post(route('descarga-contenedores.excel.descargar'), ['tipo'=>'produccion','variable'=>0,'divisor'=>30]+$f)
             ->assertSessionHasErrors('tipo');
+    }
+
+    public function test_proforma_conciliada_aisla_el_cobro_del_pago_y_controla_cambios_de_lote(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('EL PEÑÓN');
+        $lote = DescargaContenedorCarga::create([
+            'nombre'=>'Lote QA', 'origen'=>'excel', 'filas_detectadas'=>2, 'filas_creadas'=>2,
+            'filas_con_alertas'=>0, 'creado_por'=>auth()->id(),
+        ]);
+        foreach ([$this->createTarifa('PAS002',150000,66000), $this->createTarifa('AHL001',500,320.83)] as $tarifa) {
+            $this->post(route('descarga-contenedores.store'), [
+                'centro_costo_id'=>$centro->id, 'fecha'=>'2026-11-02', 'contenedor'=>$tarifa->codigo,
+                'pallets'=>20, 'cajas'=>42, 'tarifa_id'=>$tarifa->id,
+            ])->assertSessionHasNoErrors();
+        }
+        DescargaContenedor::where('centro_costo_id',$centro->id)->update(['carga_id'=>$lote->id]);
+        $datos = $lote->descargas()->orderBy('id')->get();
+        $d = $datos->first();
+        $lote->update(['raw_payload'=>['proforma'=>[
+            'grupo'=>'El Peñón', 'periodo'=>'2026-11', 'firma'=>ConciliacionProforma::firma($datos),
+            'neto'=>80000, 'fila_neto'=>35,
+            'lineas'=>[
+                'CNT001'=>['fila'=>17, 'detalle'=>'Estándar', 'item'=>'CNT001'],
+                'AHL001'=>['fila'=>23, 'detalle'=>'Hauler', 'item'=>'AHL001'],
+            ],
+            'descuento'=>['fila'=>32, 'detalle'=>'Pendiente', 'fact'=>'AHL001', 'porcentaje'=>50],
+            'correcciones'=>[$d->id=>['origen'=>ConciliacionProforma::huella($d), 'fact'=>'CNT001',
+                'proceso'=>'Estándar', 'precio'=>75000, 'cajas'=>null, 'pallets'=>12]],
+        ]]]);
+        $this->get(route('descarga-contenedores.excel',['tipo'=>'proforma']))->assertOk()
+            ->assertSee('Proformas conciliadas')->assertSee('80.000')->assertSee('form="excel-lote"', false);
+        $post = ['tipo'=>'proforma', 'carga_id'=>$lote->id];
+        $url = route('descarga-contenedores.excel.descargar');
+        $excel = $this->excelGenerado($post);
+        $glosa = $excel->getSheetByName('GLOSA_CLIENTE');
+        $this->assertEquals(75000, $glosa->getCell('F17')->getCalculatedValue());
+        $this->assertEquals(-5000, $glosa->getCell('F32')->getCalculatedValue());
+        $this->assertEquals(95200, $glosa->getCell('F37')->getCalculatedValue());
+        $hoja = $excel->getSheetByName('P11_LTS_EL_PEÑON_CONT');
+        $this->assertNull($hoja->getCell('L2')->getValue());
+        $this->assertEquals(12, $hoja->getCell('M2')->getValue());
+        $this->assertSame('CNT001', $hoja->getCell('U2')->getValue());
+        $this->assertSame($d->getAttributes(), $d->fresh()->getAttributes());
+        $this->assertEquals(66000, $d->fresh()->pago_colaborador_snapshot);
+        $general = $this->excelGenerado($this->filtrosExcel($centro))->getActiveSheet();
+        $this->assertSame('PAS002', $general->getCell('U2')->getValue());
+        $this->assertEquals(42, $general->getCell('L2')->getValue());
+        $this->post($url, ['tipo'=>'general']+$post)->assertSessionHasErrors('tipo');
+        $this->post($url, $post+['ajuste'=>-5000])->assertSessionHasErrors('ajuste');
+        $f = ['tipo'=>'proforma']+$this->filtrosExcel($centro);
+        $this->post($url, $f+['ajuste'=>-5000,'motivo'=>'Ajuste'])->assertSessionHasErrors('ajuste');
+        $this->assertEquals(80000, $this->excelGenerado($f)->getSheetByName('_control')->getCell('B10')->getCalculatedValue());
+        $d->update(['cajas'=>500]);
+        $this->post($url, $post)->assertSessionHasErrors('tipo');
+        $lote->update(['origen'=>'pegado']);
+        $this->post($url, $post)->assertNotFound();
     }
 
     public function test_excel_restringido_y_cantidades_faltantes_bloquean_valorizacion(): void

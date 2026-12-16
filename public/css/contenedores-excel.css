@@ -79,6 +79,15 @@
 }
 .excel-page :focus-visible { outline: 2px solid var(--excel-accent); outline-offset: 2px; }
 .excel-help { margin: 14px 0 0; }
+.excel-lotes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 10px; margin-top: 14px; }
+.excel-lotes button {
+    display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+    color: inherit; background: var(--surface-card); border: 1px solid var(--surface-border);
+    border-radius: 10px; padding: 12px 14px; font-size: .83rem; font-variant-numeric: tabular-nums;
+}
+.excel-lotes strong { display: flex; justify-content: space-between; width: 100%; color: var(--excel-accent); }
+.excel-lotes button:is(:hover,:focus-visible) { border-color: var(--excel-accent); }
+.excel-lotes small { color: var(--excel-accent); }
 .excel-actions {
     position: fixed;
     z-index: 20;

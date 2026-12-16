@@ -8,7 +8,7 @@
     const total = document.getElementById('excel-total');
     const help = document.getElementById('excel-ayuda');
     const action = document.getElementById('excel-alternativa');
-    const submit = form.querySelector('[type="submit"]');
+    const submit = form.querySelector('.excel-descargar');
     const number = new Intl.NumberFormat('es-CL');
     const summary = document.getElementById('excel-scope');
     let results, failure, timer, request, selection;

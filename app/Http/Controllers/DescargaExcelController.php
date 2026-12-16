@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CentroCosto;
 use App\Models\DescargaContenedor;
+use App\Services\Contenedores\ConciliacionProforma;
 use App\Services\Contenedores\Libro;
 use App\Services\Contenedores\ProduccionVariable;
 use App\Services\Contenedores\ProformaRecepcion;
@@ -34,6 +35,8 @@ class DescargaExcelController extends Controller
             'grupos' => DescargaContenedor::whereNotNull('centro_costo_id')->whereNotNull('raw_row->grupo')
                 ->select(['centro_costo_id', 'raw_row->grupo as grupo'])->distinct()->orderBy('grupo')->get(),
             'formatos' => TablaDescargas::FORMATOS,
+            'lotes' => ConciliacionProforma::lotes()->orderByDesc('id')->get()
+                ->sortBy(fn ($lote) => $lote->raw_payload['proforma']['grupo']),
         ]);
     }
 
@@ -93,9 +96,36 @@ class DescargaExcelController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    private function porLote(int $id)
+    {
+        $lote = ConciliacionProforma::lotes()->findOrFail($id);
+        $info = $lote->raw_payload['proforma'];
+        $datos = $lote->descargas()->orderBy('fecha')->orderBy('id')->limit(self::LIMITE + 1)->get();
+        if (!$datos->count() || $datos->count() > self::LIMITE || $datos->count() !== $lote->filas_creadas) {
+            throw ValidationException::withMessages(['tipo' => 'Revisa la cantidad de descargas del lote conciliado.']);
+        }
+        $f = [
+            'tipo' => 'proforma', 'carga_id' => $id, 'centro' => $info['grupo'],
+            'formato' => TablaDescargas::formatoGrupo($info['grupo']),
+            'periodo' => $info['periodo'], 'prefijo' => 'P'.substr($info['periodo'], 5),
+            'desde' => $datos->first()->fecha->toDateString(), 'hasta' => $datos->last()->fecha->toDateString(),
+            'estado' => $datos->pluck('estado')->unique()->count() === 1 ? $datos->first()->estado : 'varios estados',
+            'facturacion_mes' => $info['periodo'],
+        ];
+
+        return $this->archivo((new ProformaRecepcion())->crear($datos, $f), $f);
+    }
+
     public function descargar(Request $request)
     {
         abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
+        if ($request->has('carga_id')) {
+            $lote = $request->validate([
+                'tipo' => 'required|in:proforma', 'carga_id' => 'required|integer|min:1', 'ajuste' => 'prohibited',
+            ]);
+
+            return $this->porLote((int) $lote['carga_id']);
+        }
         $f = $request->validate($this->reglasSeleccion() + [
             'tipo' => ['required', 'in:general,proforma,produccion'],
             'periodo' => ['required', 'date_format:Y-m'],
@@ -141,7 +171,12 @@ class DescargaExcelController extends Controller
             $libro->excel->setActiveSheetIndex(0);
         }
 
-        $nombre = $f['tipo'].'-'.$f['periodo'].'-'.Str::slug($f['centro']).'-'.$f['estado']
+        return $this->archivo($libro, $f);
+    }
+
+    private function archivo(Libro $libro, array $f)
+    {
+        $nombre = $f['tipo'].'-'.$f['periodo'].'-'.Str::slug($f['centro']).'-'.Str::slug($f['estado'])
             .(filled($f['grupo'] ?? null) ? '-'.Str::slug($f['grupo']) : '')
             .(!empty($f['parcial']) ? '-parcial' : '').'.xlsx';
 

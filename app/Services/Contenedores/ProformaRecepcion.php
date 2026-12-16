@@ -26,6 +26,8 @@ final class ProformaRecepcion
             throw ValidationException::withMessages(['cliente' => 'Selecciona un solo cliente para emitir la proforma.']);
         }
 
+        [$datos, $ficha, $parcial] = ConciliacionProforma::preparar($datos, $filtros);
+        $lineas = $ficha['lineas'] ?? [];
         $formato = $filtros['formato'];
         $penon = $formato === 'penon';
         $quilicura = $formato === 'quilicura';
@@ -42,6 +44,10 @@ final class ProformaRecepcion
         $libro->titulo($glosa, 'B11:F11', 'Vista previa · '.$datos->count().' registros · '.$filtros['estado'], '0B776F');
         $libro->encabezado($glosa, ['ITEM', 'DESCRIPCIÓN', 'Cantidad', 'Precio unitario', 'Total'], 13, 2);
 
+        if ($parcial) {
+            $libro->titulo($glosa, 'B12:F12', 'Selección parcial o mixta · Sin descuento automático del lote completo', '955019');
+        }
+
         $tabla = new TablaDescargas();
         if ($penon) {
             $secciones = $datos->groupBy(fn ($d) => TablaDescargas::seccion($d));
@@ -54,15 +60,29 @@ final class ProformaRecepcion
                 if (!$secciones->has($tipo) && in_array($tipo, ['BRAZOS', 'OTROS'], true)) {
                     continue;
                 }
-                $tabla->agregar($libro, $secciones->get($tipo, collect()), $filtros['prefijo'].'_'.$nombre, $formato, true);
+                $filas = $secciones->get($tipo, collect());
+                $hoja = $tabla->agregar($libro, $filas, $filtros['prefijo'].'_'.$nombre, $formato, true);
+                if ($ficha) {
+                    $this->marcasOriginales($hoja, $filas, $tipo === 'ADICIONALES' ? ($ficha['ceros_adicionales'] ?? []) : []);
+                }
             }
         }
 
         // Una línea por combinación de servicio, unidad y precio histórico.
-        $grupos = $datos->groupBy(fn ($d) => json_encode([$d->fact_codigo, $d->tarifa_proceso_snapshot,
+        $grupos = $datos->groupBy(fn ($d) => json_encode([$d->fact_codigo,
+            $lineas[$d->fact_codigo]['detalle'] ?? $d->tarifa_proceso_snapshot,
             $d->unidad_cobro_snapshot, $d->costo_unitario_snapshot], JSON_THROW_ON_ERROR))->sortKeys();
+        if ($lineas) {
+            if ($grupos->count() !== count($lineas) || $datos->pluck('fact_codigo')->unique()->diff(array_keys($lineas))->isNotEmpty()) {
+                throw ValidationException::withMessages(['tipo' => 'Hay diferencias en los servicios de la proforma conciliada.']);
+            }
+            $grupos = $grupos->sortBy(fn ($grupo) => $lineas[$grupo->first()->fact_codigo]['fila']);
+        }
         $nombre = $quilicura ? 'LTS_QUILICURA' : 'Recepcion';
         $base = $tabla->agregar($libro, $grupos->flatten(1), $nombre, $formato, true);
+        if ($ficha && ($penon || $quilicura)) {
+            $this->marcasOriginales($base, $grupos->flatten(1));
+        }
         // La clave acompaña a la fila aunque el usuario reordene la tabla.
         $base->setCellValue('X1', 'Línea de glosa');
         $base->getColumnDimension('X')->setVisible(false);
@@ -76,14 +96,16 @@ final class ProformaRecepcion
         $resumen->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
         $n = 13;
         $origen = 2;
+        $i = 1;
         foreach ($grupos as $grupo) {
-            ++$n;
-            $i = $n - 12;
+            ++$i;
             $d = $grupo->first();
             $codigo = $d->fact_codigo;
+            $lineaCliente = $lineas[$codigo] ?? [];
+            $n = $lineaCliente['fila'] ?? ($n + 1);
             $unidad = $d->unidad_cobro_snapshot;
             $precio = (float) $d->costo_unitario_snapshot;
-            $proceso = $d->tarifa_proceso_snapshot ?: $codigo;
+            $proceso = $lineaCliente['detalle'] ?? ($d->tarifa_proceso_snapshot ?: $codigo);
             $libro->fila($tarifa, $i, [$codigo, $proceso, $precio, $unidad]);
             $libro->fila($resumen, $i, [$codigo, $proceso, null, null, $unidad]);
             $col = match ($unidad) {
@@ -102,10 +124,20 @@ final class ProformaRecepcion
             $resumen->setCellValue("D$i", "=Tarifa!C$i");
             $origen = $fin + 1;
             $item = $quilicura ? (self::QUILICURA[$codigo] ?? $codigo) : $codigo;
-            $libro->fila($glosa, $n, [$item, "$proceso · $unidad"], 2);
+            $libro->fila($glosa, $n, [$lineaCliente['item'] ?? $item, $lineaCliente['detalle'] ?? "$proceso · $unidad"], 2);
             $glosa->setCellValue("D$n", "=Consolidado!C$i");
             $glosa->setCellValue("E$n", "=Consolidado!D$i");
             $glosa->setCellValue("F$n", "=ROUND(D$n*E$n,2)");
+        }
+        if (isset($ficha['descuento'])) {
+            $descuento = $ficha['descuento'];
+            $origenDescuento = $lineas[$descuento['fact']]['fila'];
+            $n = $descuento['fila'];
+            $libro->fila($glosa, $n, [$descuento['fact'], $descuento['detalle']], 2);
+            $glosa->setCellValue("D$n", "=D$origenDescuento");
+            $glosa->setCellValue("E$n", "=E$origenDescuento");
+            $glosa->setCellValue("F$n", "=ROUND(-D$n*E$n*".(int) $descuento['porcentaje']."%,2)");
+            $glosa->getRowDimension($n)->setRowHeight(32);
         }
         if ((float) ($filtros['ajuste'] ?? 0) != 0) {
             ++$n;
@@ -114,7 +146,7 @@ final class ProformaRecepcion
             $glosa->getStyle("C$n")->getAlignment()->setWrapText(true);
             $glosa->getRowDimension($n)->setRowHeight(mb_strlen($filtros['motivo']) > 42 ? 60 : 22);
         }
-        $neto = max($n + 3, $penon ? 35 : ($quilicura ? 28 : 20));
+        $neto = max($n + 3, $ficha['fila_neto'] ?? ($penon ? 35 : ($quilicura ? 28 : 20)));
         $iva = $neto + 1;
         $total = $iva + 1;
         $glosa->setCellValue("E$neto", 'Neto')->setCellValue("F$neto", "=SUM(F14:F$n)");
@@ -124,6 +156,10 @@ final class ProformaRecepcion
         $glosa->getStyle("C14:C$n")->getAlignment()->setWrapText(true);
         $glosa->getStyle("E14:E$n")->getNumberFormat()->setFormatCode(Libro::TARIFA);
         $glosa->getStyle("F14:F$total")->getNumberFormat()->setFormatCode(Libro::PESOS);
+        if ($ficha && empty($filtros['ajuste']) && round((float) $glosa->getCell("F$neto")->getCalculatedValue(), 2) !== (float) $ficha['neto']) {
+            throw ValidationException::withMessages(['tipo' => 'El neto calculado no coincide con la proforma de referencia.']);
+        }
+        $glosa->getStyle("F$iva:F$total")->getNumberFormat()->setFormatCode(Libro::TARIFA);
         $libro->banda($glosa, "E$total:F$total", '0B776F');
         $glosa->getRowDimension($total)->setRowHeight(27);
         $libro->titulo($control, 'A1:B1', 'CONTROL DE PROFORMA');
@@ -136,5 +172,24 @@ final class ProformaRecepcion
         $libro->excel->setActiveSheetIndex(1);
 
         return $libro;
+    }
+
+    // Algunas plantillas distinguen expresamente guiones, celdas vacías y ceros.
+    private function marcasOriginales(Worksheet $hoja, Collection $filas, array $ceros = []): void
+    {
+        $n = 1;
+        foreach ($filas as $d) {
+            ++$n;
+            if ($d->cajas === null) {
+                if (in_array($d->id, $ceros, true)) {
+                    $hoja->setCellValue("L$n", 0);
+                } elseif (($d->raw_row['valores']['L'] ?? null) === '-') {
+                    $hoja->setCellValue("L$n", '-');
+                }
+            }
+            if ($d->pallets === null && ($d->raw_row['valores']['M'] ?? null) === '-') {
+                $hoja->setCellValue("M$n", '-');
+            }
+        }
     }
 }
