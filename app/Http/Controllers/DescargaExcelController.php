@@ -117,7 +117,7 @@ class DescargaExcelController extends Controller
         }
         $f['centro'] = CentroCosto::findOrFail($f['centro_costo_id'])->nombre;
         if ($f['formato'] === 'auto') {
-            $f['formato'] = TablaDescargas::formato($f['centro']);
+            $f['formato'] = TablaDescargas::formatoGrupo($f['grupo'] ?? null) ?? TablaDescargas::formato($f['centro']);
         }
         $f['prefijo'] = 'P'.substr($f['periodo'], 5);
         $datos = $this->seleccion($f)

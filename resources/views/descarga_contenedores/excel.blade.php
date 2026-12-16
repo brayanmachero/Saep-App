@@ -43,7 +43,7 @@
                     <select name="grupo" class="form-control">
                         <option value="">Todas las del centro</option>
                         @foreach($grupos as $item)
-                            <option value="{{ $item->grupo }}" data-centro="{{ $item->centro_costo_id }}" @selected(old('grupo') === $item->grupo && old('centro_costo_id') == $item->centro_costo_id)>{{ $item->grupo }}</option>
+                            <option value="{{ $item->grupo }}" data-centro="{{ $item->centro_costo_id }}" data-format="{{ \App\Services\Contenedores\TablaDescargas::formatoGrupo($item->grupo) }}" @selected(old('grupo') === $item->grupo && old('centro_costo_id') == $item->centro_costo_id)>{{ $item->grupo }}</option>
                         @endforeach
                     </select>
                 </label>

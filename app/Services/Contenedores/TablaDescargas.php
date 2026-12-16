@@ -20,6 +20,19 @@ final class TablaDescargas
         'transporte' => 'Transporte / E-commerce',
     ];
 
+    public static function formatoGrupo(?string $grupo): ?string
+    {
+        return match (Str::upper(Str::ascii(trim((string) $grupo)))) {
+            'BRAZOS', 'PERROS Y GATOS' => 'obs',
+            'E-COMMERCE' => 'transporte',
+            'MATTEL', 'LA VARA' => 'maersk',
+            'EL PENON' => 'penon',
+            'QUILICURA' => 'quilicura',
+            'CAMPOS DE CHILE', 'DHL GLOBAL' => 'general',
+            default => null,
+        };
+    }
+
     public static function formato(string $centro): string
     {
         $texto = Str::upper(Str::ascii($centro));

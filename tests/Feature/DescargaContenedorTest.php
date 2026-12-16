@@ -2501,6 +2501,11 @@ class DescargaContenedorTest extends TestCase
             $this->assertEquals($esperado * 3, $r->getCell('O11')->getCalculatedValue());
             $this->assertEquals($esperado * 3 - 29997, $r->getCell('Q8')->getCalculatedValue());
         }
+        foreach (['Brazos' => 'OBS WALMART', 'E-commerce' => 'FACT.'] as $grupo => $ultima) {
+            $item->update(['raw_row' => ['grupo' => $grupo]]);
+            $tabla = $this->excelGenerado(['tipo' => 'general', 'grupo' => $grupo] + $f)->getActiveSheet();
+            $this->assertSame($ultima, $tabla->getCell($tabla->getHighestColumn().'1')->getValue());
+        }
         $item->participantes()->delete();
         $this->getJson(route('descarga-contenedores.excel.conteo', ['parcial' => 1] + $f))
             ->assertOk()->assertJson(['total' => 2, 'excluidos' => 1]);

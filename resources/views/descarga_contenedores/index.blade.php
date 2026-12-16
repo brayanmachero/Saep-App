@@ -290,7 +290,7 @@
                                 <input type="checkbox" class="contenedores-select" value="{{ $descarga->id }}" title="Seleccionar {{ $descarga->contenedor ?: 'contenedor' }}">
                             @endif
                         </td>
-                        <td data-cell="fecha">{{ $descarga->fecha?->format('d/m/Y') ?? '—' }}
+                        <td><span data-cell="fecha">{{ $descarga->fecha?->format('d/m/Y') ?? '—' }}</span>
                             @if(in_array('Fila repetida en origen', $descarga->raw_row['alertas'] ?? [], true))
                                 <div class="badge warning">Revisar repetición · fila {{ $descarga->raw_row['fila'] ?? '—' }}</div>
                             @endif

@@ -35,7 +35,7 @@
             option.disabled = option.hidden = option.dataset.centro !== fields.centro_costo_id.value;
             if (option.hidden && option.selected) fields.grupo.selectedIndex = 0;
         }
-        const format = fields.formato.value === 'auto' ? center?.dataset.format : fields.formato.value;
+        const format = fields.formato.value === 'auto' ? (fields.grupo.selectedOptions[0]?.dataset.format || center?.dataset.format) : fields.formato.value;
         const notes = [fields.cliente.value, fields.facturacion_mes.value];
         if (type !== 'produccion' && format) {
             const label = Array.from(fields.formato.options).find(o => o.value === format)?.textContent;
@@ -70,6 +70,9 @@
         if (!results) return status('Consultando registros…', 'Comprobando los filtros seleccionados.');
         const { total: count, borradores, clientes, limite } = results;
         if (!count) {
+            if (results.excluidos > 0) {
+                return status('Sin filas para simular', number.format(results.excluidos) + ' registros sin equipo o monto completo.');
+            }
             if (borradores) {
                 alternative('Ver borradores', () => {
                     fields.estado.value = 'borrador';
