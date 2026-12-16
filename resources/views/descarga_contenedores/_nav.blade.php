@@ -6,6 +6,7 @@
         ['route' => 'descarga-contenedores.cargas', 'match' => 'descarga-contenedores.cargas', 'label' => 'Cargas', 'icon' => 'bi-clock-history', 'ability' => 'puede_crear', 'help' => 'Historial de tandas importadas desde programación.'],
         ['route' => 'descarga-contenedores.dotacion', 'match' => 'descarga-contenedores.dotacion', 'label' => 'Dotación', 'icon' => 'bi-people', 'requires_costs' => true, 'help' => 'Nómina Talana disponible para asignar a descargas.'],
         ['route' => 'descarga-contenedores.liquidacion', 'match' => 'descarga-contenedores.liquidacion', 'label' => 'Liquidación', 'icon' => 'bi-cash-stack', 'requires_costs' => true, 'help' => 'Resumen económico por trabajador según registros validados.'],
+        ['route' => 'descarga-contenedores.excel', 'match' => 'descarga-contenedores.excel*', 'label' => 'Excel', 'icon' => 'bi-file-earmark-spreadsheet', 'requires_costs' => true, 'ability' => 'puede_editar', 'help' => 'Tabla por centro, proformas y simulación de producción.'],
         ['route' => 'descarga-contenedores.reportes', 'match' => 'descarga-contenedores.reportes', 'label' => 'Reportes', 'icon' => 'bi-bar-chart', 'requires_costs' => true, 'help' => 'Análisis por operación, centro, FACT y periodo.'],
         ['route' => 'descarga-contenedores.tarifas', 'match' => 'descarga-contenedores.tarifas', 'label' => 'Tarifas FACT', 'icon' => 'bi-tags', 'requires_costs' => true, 'help' => 'Mantenedor de códigos FACT, costos y pagos de referencia.'],
     ];

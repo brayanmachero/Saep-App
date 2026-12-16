@@ -95,6 +95,8 @@
         pallets: 'pallets', pallet: 'pallets', paletas: 'pallets', palets: 'pallets', npallets: 'pallets',
         producto: 'producto', productos: 'producto', descripcion: 'producto', mercaderia: 'producto',
         mercancia: 'producto', carga: 'producto', detalle: 'producto',
+        turno: 'turno', feriado: 'feriado', obscliente: 'observacion_cliente',
+        obswalmart: 'observacion_cliente', obsinterna: 'observacion_interna',
         observacion: 'observacion', observaciones: 'observacion', obs: 'observacion', comentario: 'observacion',
         comentarios: 'observacion', estado: 'observacion', estatus: 'observacion', status: 'observacion',
         ano: 'anio', anio: 'anio', year: 'anio',
@@ -148,7 +150,8 @@
 
     function buildHeaderIndexes(row) {
         return row.reduce((indexes, cell, index) => {
-            const key = headerKey(cell);
+            let key = headerKey(cell);
+            if (key === 'observacion' && indexes.observacion !== undefined) key = 'observacion_interna';
             if (key && indexes[key] === undefined) indexes[key] = index;
             return indexes;
         }, {});

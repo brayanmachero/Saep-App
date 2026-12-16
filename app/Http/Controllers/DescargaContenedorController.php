@@ -244,6 +244,10 @@ class DescargaContenedorController extends Controller
                 'tarifa_cliente' => $descarga->tarifa_cliente_snapshot,
                 'tarifa_proceso' => $descarga->tarifa_proceso_snapshot,
                 'costo_unitario' => $canViewCosts ? $descarga->costo_unitario_snapshot : null,
+                'unidad_cobro' => $canViewCosts ? $descarga->unidad_cobro_snapshot : null,
+                'cobro_total' => $canViewCosts ? $descarga->cobro_total_snapshot : null,
+                'unidad_pago' => $descarga->unidad_pago_snapshot,
+                'pago_unitario' => $descarga->pago_unitario_snapshot,
                 'pago' => $descarga->pago_colaborador_snapshot,
                 'requiere_revision_tarifa' => (bool) $descarga->requiere_revision_tarifa,
                 'hora_cita' => $this->formatHoraCorta($descarga->hora_cita),
@@ -255,6 +259,10 @@ class DescargaContenedorController extends Controller
                 'producto' => $descarga->producto,
                 'origen' => $descarga->origen,
                 'observacion' => $descarga->observacion,
+                'observacion_interna' => $descarga->observacion_interna,
+                'observacion_cliente' => $descarga->observacion_cliente,
+                'turno' => $descarga->turno,
+                'feriado' => $descarga->feriado,
                 'fecha_iso' => optional($descarga->fecha)->format('Y-m-d'),
                 'can_delete' => auth()->user()?->tieneAcceso('descarga_contenedores', 'puede_eliminar')
                     && $descarga->estado !== 'liquidado',
@@ -427,6 +435,9 @@ class DescargaContenedorController extends Controller
             return back()->with('error', 'Solo se pueden validar registros en borrador.');
         }
 
+        if ($this->faltaValorizarCantidades($descarga)) {
+            return back()->with('error', 'Vuelve a guardar el registro como borrador para valorizar las cantidades.');
+        }
         $this->recalcularMontosParticipantes($descarga);
         $blockers = $descarga->validationBlockers();
         if ($blockers->isNotEmpty()) {
@@ -469,6 +480,9 @@ class DescargaContenedorController extends Controller
             return back()->with('error', 'Solo se pueden liquidar registros validados.');
         }
 
+        if ($this->faltaValorizarCantidades($descarga)) {
+            return back()->with('error', 'Vuelve a guardar el registro como borrador para valorizar las cantidades.');
+        }
         $this->recalcularMontosParticipantes($descarga);
         $blockers = $descarga->validationBlockers();
         if ($blockers->isNotEmpty()) {
@@ -1012,7 +1026,7 @@ class DescargaContenedorController extends Controller
             'validadas' => (clone $query)->where('estado', 'validado')->count(),
             'cajas' => (clone $query)->sum('cajas'),
             'pallets' => (clone $query)->sum('pallets'),
-            'costo' => (clone $query)->sum('costo_unitario_snapshot'),
+            'costo' => (clone $query)->sum(DB::raw('CASE WHEN unidad_cobro_snapshot IS NULL THEN costo_unitario_snapshot ELSE cobro_total_snapshot END')),
             'pago' => (clone $query)->sum('pago_colaborador_snapshot'),
         ];
 
@@ -1021,7 +1035,7 @@ class DescargaContenedorController extends Controller
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(COALESCE(cajas, 0)) as cajas')
             ->selectRaw('SUM(COALESCE(pallets, 0)) as pallets')
-            ->selectRaw('SUM(COALESCE(costo_unitario_snapshot, 0)) as costo_total')
+            ->selectRaw('SUM(COALESCE(CASE WHEN unidad_cobro_snapshot IS NULL THEN costo_unitario_snapshot ELSE cobro_total_snapshot END, 0)) as costo_total')
             ->selectRaw('SUM(COALESCE(pago_colaborador_snapshot, 0)) as pago_total')
             ->groupBy('operacion')
             ->orderByDesc('total')
@@ -1671,6 +1685,10 @@ class DescargaContenedorController extends Controller
             'tarifa_id' => ['nullable', 'exists:descarga_contenedor_tarifas,id'],
             'fact_codigo' => ['nullable', 'string', 'max:40'],
             'observacion' => ['nullable', 'string'],
+            'observacion_interna' => ['nullable', 'string', 'max:1500'],
+            'observacion_cliente' => ['nullable', 'string', 'max:1500'],
+            'turno' => ['nullable', 'string', 'max:40'],
+            'feriado' => ['sometimes', 'boolean'],
             'evidencias' => ['nullable', 'array', 'max:8'],
             'evidencias.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
         ]);
@@ -1722,6 +1740,8 @@ class DescargaContenedorController extends Controller
             'centro_costo_id' => ['nullable', 'exists:centros_costo,id'],
             'codigo' => ['required', 'string', 'max:40'],
             'proceso' => ['required', 'string', 'max:180'],
+            'unidad_pago' => ['nullable', 'in:descarga,caja,pallet'],
+            'unidad_cobro' => ['nullable', 'in:descarga,caja,pallet'],
             'costo_unitario' => ['nullable', 'numeric', 'min:0'],
             'pago_colaborador' => ['nullable', 'numeric', 'min:0'],
             'requiere_revision' => ['nullable', 'boolean'],
@@ -1756,6 +1776,12 @@ class DescargaContenedorController extends Controller
                 ?? DescargaContenedorTarifa::find($data['tarifa_id']);
         }
 
+        if ($tarifa && ($current?->estado ?? 'borrador') === 'borrador'
+            && (!$tarifa->activo || ($tarifa->centro_costo_id && (int) ($data['centro_costo_id'] ?? 0) !== (int) $tarifa->centro_costo_id))) {
+            $data['fact_codigo'] = $tarifa->codigo;
+            $tarifa = null;
+        }
+
         if (!$tarifa && !empty($data['fact_codigo'])) {
             $tarifasCoincidentes = $tarifasActivas !== null
                 ? $tarifasActivas
@@ -1776,9 +1802,7 @@ class DescargaContenedorController extends Controller
                 $porCliente = $tarifasCoincidentes
                     ->filter(fn (DescargaContenedorTarifa $item) => strtoupper((string) $item->cliente) === $cliente)
                     ->values();
-                if ($porCliente->isNotEmpty()) {
-                    $tarifasCoincidentes = $porCliente;
-                }
+                $tarifasCoincidentes = $porCliente;
             }
 
             $centroId = $this->nullableInt($data['centro_costo_id'] ?? null);
@@ -1787,8 +1811,9 @@ class DescargaContenedorController extends Controller
                     ->where('centro_costo_id', $centroId)
                     ->values();
 
-                if ($tarifasDelCentro->count() === 1) {
-                    $tarifa = $tarifasDelCentro->first();
+                if ($tarifasDelCentro->isNotEmpty()) {
+                    $tarifasCoincidentes = $tarifasDelCentro;
+                    $tarifa = $tarifasDelCentro->count() === 1 ? $tarifasDelCentro->first() : null;
                 }
             }
 
@@ -1799,8 +1824,6 @@ class DescargaContenedorController extends Controller
 
                 if ($tarifasGenerales->count() === 1) {
                     $tarifa = $tarifasGenerales->first();
-                } elseif ($tarifasCoincidentes->count() === 1) {
-                    $tarifa = $tarifasCoincidentes->first();
                 }
             }
         }
@@ -1810,6 +1833,8 @@ class DescargaContenedorController extends Controller
             $data['tarifa_cliente_snapshot'] = null;
             $data['tarifa_proceso_snapshot'] = null;
             $data['costo_unitario_snapshot'] = null;
+            $data['unidad_pago_snapshot'] = $data['unidad_cobro_snapshot'] = null;
+            $data['pago_unitario_snapshot'] = $data['cobro_total_snapshot'] = null;
             $data['pago_colaborador_snapshot'] = null;
             $data['requiere_revision_tarifa'] = false;
             return;
@@ -1819,6 +1844,14 @@ class DescargaContenedorController extends Controller
             && $current->estado !== 'borrador'
             && (int) $current->tarifa_id === (int) $tarifa->id
         ) {
+            foreach (['caja' => 'cajas', 'pallet' => 'pallets'] as $unidad => $campo) {
+                if (in_array($unidad, [$current->unidad_pago_snapshot, $current->unidad_cobro_snapshot], true)
+                    && array_key_exists($campo, $data) && (float) $data[$campo] !== (float) $current->{$campo}) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        $campo => 'Vuelve a borrador para modificar la cantidad valorizada.',
+                    ]);
+                }
+            }
             $data['tarifa_id'] = $current->tarifa_id;
             $data['fact_codigo'] = $current->fact_codigo ?: $tarifa->codigo;
             $data['tarifa_cliente_snapshot'] = $current->tarifa_cliente_snapshot;
@@ -1834,8 +1867,7 @@ class DescargaContenedorController extends Controller
         $data['tarifa_cliente_snapshot'] = $tarifa->cliente;
         $data['tarifa_proceso_snapshot'] = $tarifa->proceso;
         $data['costo_unitario_snapshot'] = $tarifa->costo_unitario;
-        $data['pago_colaborador_snapshot'] = $tarifa->pago_colaborador;
-        $data['requiere_revision_tarifa'] = $tarifa->requiere_revision;
+        $data = array_replace($data, $tarifa->importes($data + ($current?->only(['cajas', 'pallets']) ?? [])));
     }
 
     private function associateMissingUniqueTarifas(): void
@@ -1875,6 +1907,9 @@ class DescargaContenedorController extends Controller
             'fact_codigo' => $descarga->fact_codigo,
             'operacion' => $descarga->operacion,
             'centro_costo_id' => $descarga->centro_costo_id,
+            'cajas' => $descarga->cajas,
+            'pallets' => $descarga->pallets,
+            'bodega' => $descarga->bodega,
         ];
         $this->applyTarifaSnapshot($data, null, $tarifasActivas);
 
@@ -1888,6 +1923,10 @@ class DescargaContenedorController extends Controller
             'tarifa_cliente_snapshot' => $data['tarifa_cliente_snapshot'],
             'tarifa_proceso_snapshot' => $data['tarifa_proceso_snapshot'],
             'costo_unitario_snapshot' => $data['costo_unitario_snapshot'],
+            'cobro_total_snapshot' => $data['cobro_total_snapshot'],
+            'unidad_pago_snapshot' => $data['unidad_pago_snapshot'],
+            'unidad_cobro_snapshot' => $data['unidad_cobro_snapshot'],
+            'pago_unitario_snapshot' => $data['pago_unitario_snapshot'],
             'pago_colaborador_snapshot' => $data['pago_colaborador_snapshot'],
             'requiere_revision_tarifa' => $data['requiere_revision_tarifa'],
         ])->save();
@@ -1906,6 +1945,12 @@ class DescargaContenedorController extends Controller
         }
 
         $this->recalcularMontosParticipantes($descarga);
+    }
+
+    private function faltaValorizarCantidades(DescargaContenedor $descarga): bool
+    {
+        return !$descarga->unidad_pago_snapshot && $descarga->tarifa
+            && ($descarga->tarifa->unidad('pago') !== 'descarga' || $descarga->tarifa->unidad('cobro') !== 'descarga');
     }
 
     private function recalcularMontosParticipantes(DescargaContenedor $descarga): void
@@ -1952,6 +1997,10 @@ class DescargaContenedorController extends Controller
             'tarifa_id' => $this->nullableInt($row['tarifa_id'] ?? null),
             'fact_codigo' => $this->cleanUpper($row['fact_codigo'] ?? null),
             'observacion' => $this->cleanText($row['observacion'] ?? null),
+            'observacion_interna' => $this->cleanText($row['observacion_interna'] ?? null),
+            'observacion_cliente' => $this->cleanText($row['observacion_cliente'] ?? null),
+            'turno' => mb_substr($this->cleanText($row['turno'] ?? null) ?? '', 0, 40) ?: null,
+            'feriado' => in_array($this->cleanUpper($row['feriado'] ?? null), ['1', 'SI', 'SÍ', 'FERIADO'], true),
         ];
     }
 

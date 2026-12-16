@@ -7,6 +7,7 @@
             <h2 class="page-heading">Liquidación</h2>
             <p class="page-subheading">Pago referencial agrupado por trabajador. Por defecto sólo considera registros validados.</p>
         </div>
+        <a class="btn-secondary" href="{{ route('descarga-contenedores.excel', ['tipo' => 'produccion', 'estado' => $estadoSeleccionado] + request()->only(['centro_costo_id', 'fecha_desde', 'fecha_hasta'])) }}"><i class="bi bi-file-earmark-excel"></i> Simular variable en Excel</a>
     </div>
 
     @include('partials._alerts')

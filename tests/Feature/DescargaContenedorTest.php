@@ -2515,6 +2515,168 @@ class DescargaContenedorTest extends TestCase
             ->assertOk()->assertSee('Nelson Antonio Prueba');
     }
 
+    public function test_excel_quilicura_valoriza_por_caja_y_concilia_variable_por_equipo(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS QUILICURA SUB');
+        $tarifa = $this->createTarifa('CAJ001', 97, 33, 'CAJA DE CARNE');
+        $personas = collect(['Uno','Dos','Tres'])->map(fn ($nombre) => [
+            'id' => $this->createTalanaWorker($nombre, $centro, ['fecha_ingreso' => '2026-08-01'])->id,
+            'porcentaje' => 33.33,
+        ]);
+        $this->get(route('descarga-contenedores.excel'))->assertOk()->assertSee('Producción y variable');
+        $base = [
+            'centro_costo_id' => $centro->id, 'equipo_descarga' => 'EQUIPO 1', 'fecha' => '2026-11-02',
+            'facturacion_mes' => 'NOVIEMBRE', 'turno' => 'NOCHE', 'tarifa_id' => $tarifa->id,
+            'participantes_json' => $personas->toJson(), 'observacion_interna' => 'NO PUBLICAR',
+            'observacion_cliente' => '=1+2',
+        ];
+        $this->post(route('descarga-contenedores.store'), $base + ['contenedor'=>'PRUEBA01','cajas'=>1033])
+            ->assertSessionHasNoErrors();
+        $d = DescargaContenedor::where('contenedor','PRUEBA01')->firstOrFail();
+        $this->assertEquals(34089, $d->pago_colaborador_snapshot);
+        $this->assertEquals(100201, $d->cobro_total_snapshot);
+        $this->assertEquals([11363,11363,11363], $d->participantes->pluck('monto_calculado')->all());
+        $this->assertSame('caja', $d->unidad_cobro_snapshot);
+        $this->assertEquals(33, $d->pago_unitario_snapshot);
+        $cnt = $this->createTarifa('CNT001', 75000, 33000);
+        foreach (range(2,4) as $i) {
+            $this->post(route('descarga-contenedores.store'), ['contenedor'=>"PRUEBA0$i",'tarifa_id'=>$cnt->id] + $base)
+                ->assertSessionHasNoErrors();
+        }
+        $f = $this->filtrosExcel($centro);
+        $this->post(route('descarga-contenedores.excel.descargar'), ['estado'=>'validado'] + $f)->assertSessionHasErrors('desde');
+        $general = $this->excelGenerado($f);
+        $this->assertSame('NOCHE', $general->getActiveSheet()->getCell('W2')->getValue());
+        $this->assertSame('CAJ001', $general->getActiveSheet()->getCell('V2')->getValue());
+        $this->assertSame(5, $general->getActiveSheet()->getHighestDataRow());
+        $proforma = $this->excelGenerado(['tipo'=>'proforma'] + $f);
+        $this->assertEquals(325201, $proforma->getSheetByName('GLOSA_CLIENTE')->getCell('F28')->getCalculatedValue());
+        $this->assertSame('s', $proforma->getSheetByName('LTS_QUILICURA')->getCell('O2')->getDataType());
+        $this->assertStringNotContainsString('NO PUBLICAR', json_encode($proforma->getSheetByName('LTS_QUILICURA')->toArray()));
+        $prod = $this->excelGenerado(['tipo'=>'produccion', 'variable'=>9.09090909,'divisor'=>31,'bono'=>87500,'corte'=>'2026-11-01'] + $f);
+        $ctrl = $prod->getSheetByName('CTRL');
+        $this->assertEquals(133089, $ctrl->getCell('G2')->getCalculatedValue());
+        $this->assertEquals(44363, $ctrl->getCell('I2')->getCalculatedValue());
+        $this->assertEquals(0, $ctrl->getCell('J2')->getCalculatedValue());
+        $res = $prod->getSheetByName('RESUMEN_GENERAL');
+        $this->assertEquals(133089, $res->getCell('O8')->getCalculatedValue());
+        $this->assertEqualsWithDelta(133089 / 11, $res->getCell('O9')->getCalculatedValue(), 0.01);
+        $this->assertEquals(0, $res->getCell('O10')->getCalculatedValue());
+        $asist = $prod->getSheetByName('ASIST');
+        $this->assertCount(2, $asist->getDataValidationCollection());
+        $asist->setCellValue('F2', 'SÍ');
+        $asist->setCellValue('F3', 'SÍ');
+        $asist->setCellValue('D3', 1);
+        $asist->setCellValue('F4', 'SÍ');
+        $asist->setCellValue('E4', 1);
+        $prod->getCalculationEngine()->clearCalculationCache();
+        $this->assertEquals(2823, $res->getCell('O10')->getCalculatedValue());
+        $this->assertEquals(0, $asist->getCell('G3')->getCalculatedValue());
+        $this->assertEquals(0, $asist->getCell('G4')->getCalculatedValue());
+        $this->assertSame('borrador', $d->fresh()->estado);
+        $d->participantes()->first()->update(['porcentaje_participacion' => 60]);
+        $this->post(route('descarga-contenedores.excel.descargar'), ['tipo'=>'produccion','variable'=>0,'divisor'=>30]+$f)
+            ->assertSessionHasErrors('tipo');
+        $this->assertSame('borrador', $d->fresh()->estado);
+    }
+
+    public function test_excel_penon_separa_hojas_y_aplica_ajuste_solo_en_la_glosa(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('EL PEÑÓN');
+        $f = ['tipo'=>'proforma', 'ajuste'=>-1837000] + $this->filtrosExcel($centro);
+        $this->post(route('descarga-contenedores.excel.descargar'), $f)->assertSessionHasErrors('motivo');
+        $tarifa = $this->createTarifa('AHL001', 500, 320.83, 'APOYO HAULER');
+        $this->post(route('descarga-contenedores.store'), [
+            'centro_costo_id'=>$centro->id, 'fecha'=>'2026-11-02', 'contenedor'=>'HAULER',
+            'pallets'=>7348, 'tarifa_id'=>$tarifa->id,
+        ])->assertSessionHasNoErrors();
+        $excel = $this->excelGenerado($f + ['motivo'=>'Pendiente diciembre']);
+        $this->assertNotNull($excel->getSheetByName('P11_LTS_EL_PEÑON_CONT'));
+        $this->assertNotNull($excel->getSheetByName('P11_MMPP_ACEITES'));
+        $this->assertSame('AHL001', $excel->getSheetByName('P11_ADICIONALES')->getCell('U2')->getValue());
+        $glosa = $excel->getSheetByName('GLOSA_CLIENTE');
+        $this->assertEquals(3674000, $glosa->getCell('F14')->getCalculatedValue());
+        $this->assertEquals(1837000, $glosa->getCell('F35')->getCalculatedValue());
+        $this->assertEquals(2186030, $glosa->getCell('F37')->getCalculatedValue());
+        $this->assertEquals(3674000, DescargaContenedor::where('contenedor', 'HAULER')->value('cobro_total_snapshot'));
+        $this->post(route('descarga-contenedores.excel.descargar'), ['tipo'=>'produccion','variable'=>0,'divisor'=>30]+$f)
+            ->assertSessionHasErrors('tipo');
+    }
+
+    public function test_excel_restringido_y_cantidades_faltantes_bloquean_valorizacion(): void
+    {
+        $this->actingAs($this->createContainerModuleUser(true,'CONTENEDORES_LLENADOR','Llenador'));
+        $this->get(route('descarga-contenedores.excel'))->assertForbidden();
+        $this->post(route('descarga-contenedores.excel.descargar'))->assertForbidden();
+        $tarifa = $this->createTarifa('CAJ001', 97, 33);
+        $this->assertTrue($tarifa->importes([])['requiere_revision_tarifa']);
+        $this->assertNull($tarifa->importes(['cajas'=>0])['pago_colaborador_snapshot']);
+        $tarifa->unidad_pago = 'descarga';
+        $datos = $tarifa->importes(['cajas'=>1225]);
+        $this->assertEquals(33, $datos['pago_colaborador_snapshot']);
+        $this->assertEquals(118825, $datos['cobro_total_snapshot']);
+    }
+
+    public function test_tarifa_por_caja_en_carga_masiva_y_cambio_de_cantidad_en_borrador(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS QUILICURA SUB');
+        $worker = $this->createTalanaWorker('Prueba cantidades', $centro);
+        $tarifa = $this->createTarifa('QA-CAJ', 97, 33, 'Cajas', false, $centro);
+        $tarifa->update(['unidad_pago' => 'caja', 'unidad_cobro' => 'caja']);
+        $datos = [
+            'centro_costo_id' => $centro->id,
+            'operacion' => 'WM',
+            'fecha' => '2026-11-15',
+            'contenedor' => 'TESTBOX1',
+            'fact_codigo' => 'QA-CAJ',
+            'turno' => 'NOCHE',
+            'observacion_interna' => 'Nota interna',
+            'observacion_cliente' => 'Nota cliente',
+            'feriado' => 'SI',
+            'cajas' => 1225,
+            'participantes' => [$worker->id],
+        ];
+        $this->post(route('descarga-contenedores.store-bulk'), [
+            'nombre' => 'Prueba de carga',
+            'registros_json' => json_encode([$datos]),
+        ])->assertSessionHasNoErrors();
+        $d = DescargaContenedor::where('contenedor', 'TESTBOX1')->firstOrFail();
+        $this->assertEquals(40425, $d->pago_colaborador_snapshot);
+        $this->assertSame('NOCHE', $d->turno);
+        $this->assertTrue($d->feriado);
+        $this->assertSame('Nota cliente', $d->observacion_cliente);
+        $this->patchJson(route('descarga-contenedores.rapido', $d), ['cajas' => 1352])->assertOk();
+        $this->assertEquals(44616, $d->fresh()->pago_colaborador_snapshot);
+        $this->assertEquals(44616, $d->participantes()->firstOrFail()->monto_calculado);
+        $this->patch(route('descarga-contenedores.validar', $d))->assertSessionHas('success');
+        $this->patchJson(route('descarga-contenedores.rapido', $d), ['cajas' => 50])
+            ->assertUnprocessable()->assertJsonValidationErrors('cajas');
+        $this->assertEquals(1352, $d->fresh()->cajas);
+    }
+
+    private function filtrosExcel(CentroCosto $centro): array
+    {
+        return ['tipo'=>'general','desde'=>'2026-11-01','hasta'=>'2026-11-30','estado'=>'borrador',
+            'centro_costo_id'=>$centro->id,'formato'=>'auto','periodo'=>'2026-11'];
+    }
+
+    private function excelGenerado(array $datos): \PhpOffice\PhpSpreadsheet\Spreadsheet
+    {
+        $respuesta = $this->post(route('descarga-contenedores.excel.descargar'), $datos);
+        $respuesta->assertSessionHasNoErrors()->assertOk()->assertDownload();
+        $ruta = tempnam(sys_get_temp_dir(), 'saep');
+        try {
+            file_put_contents($ruta, $respuesta->streamedContent());
+
+            return (new \PhpOffice\PhpSpreadsheet\Reader\Xlsx())->load($ruta);
+        } finally {
+            unlink($ruta);
+        }
+    }
+
     private function createSuperAdminUser(): User
     {
         $role = Rol::firstOrCreate(

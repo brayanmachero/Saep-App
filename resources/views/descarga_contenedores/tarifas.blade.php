@@ -55,10 +55,22 @@
             <div>
                 <label>Costo unitario @include('descarga_contenedores._help_icon', ['text' => 'Valor referencial asociado al trabajo del contenedor para la empresa.'])</label>
                 <input type="number" name="costo_unitario" class="form-control" value="{{ old('costo_unitario') }}" min="0" step="0.01">
+                <select name="unidad_cobro" aria-label="Unidad de cobro" class="form-control">
+                    <option value="">Según código</option>
+                    @foreach(['descarga', 'caja', 'pallet'] as $unidad)
+                        <option value="{{ $unidad }}" @selected(old('unidad_cobro') === $unidad)>Por {{ $unidad }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label>Pago colaborador @include('descarga_contenedores._help_icon', ['text' => 'Monto base a repartir entre los trabajadores participantes según porcentaje.'])</label>
                 <input type="number" name="pago_colaborador" class="form-control" value="{{ old('pago_colaborador') }}" min="0" step="0.01">
+                <select name="unidad_pago" aria-label="Unidad de pago" class="form-control">
+                    <option value="">Según código</option>
+                    @foreach(['descarga', 'caja', 'pallet'] as $unidad)
+                        <option value="{{ $unidad }}" @selected(old('unidad_pago') === $unidad)>Por {{ $unidad }}</option>
+                    @endforeach
+                </select>
             </div>
             <div class="check-row">
                 <input type="hidden" name="requiere_revision" value="0">
@@ -143,8 +155,20 @@
                             </td>
                             <td><input type="text" name="codigo" class="form-control mini-input" value="{{ $tarifa->codigo }}" required></td>
                             <td><input type="text" name="proceso" class="form-control process-input" value="{{ $tarifa->proceso }}" required></td>
-                            <td><input type="number" name="costo_unitario" class="form-control mini-input" value="{{ $tarifa->costo_unitario }}" min="0" step="0.01"></td>
-                            <td><input type="number" name="pago_colaborador" class="form-control mini-input" value="{{ $tarifa->pago_colaborador }}" min="0" step="0.01"></td>
+                            <td><input type="number" name="costo_unitario" class="form-control mini-input" value="{{ $tarifa->costo_unitario }}" min="0" step="0.01">
+                <select name="unidad_cobro" aria-label="Unidad de cobro" class="form-control">
+                    <option value="">Según código</option>
+                    @foreach(['descarga', 'caja', 'pallet'] as $unidad)
+                        <option value="{{ $unidad }}" @selected($tarifa->unidad('cobro') === $unidad)>Por {{ $unidad }}</option>
+                    @endforeach
+                </select></td>
+                            <td><input type="number" name="pago_colaborador" class="form-control mini-input" value="{{ $tarifa->pago_colaborador }}" min="0" step="0.01">
+                <select name="unidad_pago" aria-label="Unidad de pago" class="form-control">
+                    <option value="">Según código</option>
+                    @foreach(['descarga', 'caja', 'pallet'] as $unidad)
+                        <option value="{{ $unidad }}" @selected($tarifa->unidad('pago') === $unidad)>Por {{ $unidad }}</option>
+                    @endforeach
+                </select></td>
                             <td>
                                 <input type="hidden" name="requiere_revision" value="0">
                                 <label class="table-check" title="Marcar si el código debe confirmarse antes de liquidar"><input type="checkbox" name="requiere_revision" value="1" {{ $tarifa->requiere_revision ? 'checked' : '' }}> Revisión</label>

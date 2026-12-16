@@ -288,6 +288,12 @@ Route::middleware('auth')->group(function () {
         Route::get('descarga-contenedores/liquidacion/exportar', [DescargaContenedorController::class, 'exportLiquidacion'])
             ->name('descarga-contenedores.liquidacion.exportar')
             ->middleware('modulo:descarga_contenedores,puede_editar');
+        Route::get('descarga-contenedores/excel', [\App\Http\Controllers\DescargaExcelController::class, 'index'])
+            ->name('descarga-contenedores.excel')
+            ->middleware('modulo:descarga_contenedores,puede_editar');
+        Route::post('descarga-contenedores/excel', [\App\Http\Controllers\DescargaExcelController::class, 'descargar'])
+            ->name('descarga-contenedores.excel.descargar')
+            ->middleware('modulo:descarga_contenedores,puede_editar');
         Route::get('descarga-contenedores/reportes', [DescargaContenedorController::class, 'reportes'])
             ->name('descarga-contenedores.reportes')
             ->middleware('modulo:descarga_contenedores,puede_editar');

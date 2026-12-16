@@ -134,3 +134,16 @@ test('texto que no es una tabla queda con problemas para sugerir IA', () => {
     const res = parse('Hola equipo, mañana llegan 2 contenedores a Quilicura a las 9 y a las 11');
     assert.strictEqual(res.filasConProblemas, 1);
 });
+
+test('programación mantiene OBS separada del cliente, turno y feriado', () => {
+    const { rows } = parse(tsv([
+        ['OPERACIÓN', 'FECHA', 'Contenedor', 'Observación', 'FACT.', 'OBS', 'OBS WALMART', 'TURNO', 'FERIADO'],
+        ['WM', '02/11/2026', 'MSBU5332438', 'Descargado', 'CAJ001', 'Interna', 'Cliente', 'NOCHE', '1'],
+    ]));
+    assert.strictEqual(rows[0].observacion, 'Descargado');
+    assert.strictEqual(rows[0].observacion_interna, 'Interna');
+    assert.strictEqual(rows[0].observacion_cliente, 'Cliente');
+    assert.strictEqual(rows[0].turno, 'NOCHE');
+    assert.strictEqual(rows[0].feriado, '1');
+    assert.strictEqual(rows[0].fact_codigo, 'CAJ001');
+});

@@ -160,6 +160,7 @@
                             <th>Pallets</th>
                             <th>Productos</th>
                             <th>Observación</th>
+                            <th>Turno</th><th>Feriado</th><th>OBS interna</th><th>OBS cliente</th>
                             <th>FACT.</th>
                             <th>Trabajadores</th>
                             <th></th>
@@ -189,7 +190,7 @@
 <script type="application/json" id="existing_container_dates">@json(array_keys($existingContainerDates ?? []))</script>
 @include('descarga_contenedores._rut')
 <script src="{{ asset('js/contenedores-floating-anchor.js') }}?v=20261110"></script>
-<script src="{{ asset('js/contenedores-paste-parser.js') }}?v=20261111b"></script>
+<script src="{{ asset('js/contenedores-paste-parser.js') }}?v=20261216a"></script>
 <script>
 const workers = JSON.parse(document.getElementById('trabajadores_data').textContent || '[]');
 const centers = JSON.parse(document.getElementById('centros_data').textContent || '[]');
@@ -251,17 +252,17 @@ function uniqueTarifaByCode(code, centerId = '', cliente = '') {
     let matches = tarifasByCode(code, centerId);
     if (cliente) {
         const byClient = matches.filter(t => String(t.cliente || '').toUpperCase() === cliente);
-        if (byClient.length) matches = byClient;
+        matches = byClient;
     }
     const scoped = centerId
         ? matches.filter(t => String(t.centro_costo_id || '') === String(centerId))
         : [];
-    if (scoped.length === 1) return scoped[0];
+    if (scoped.length) return scoped.length === 1 ? scoped[0] : null;
 
     const general = matches.filter(t => !t.centro_costo_id);
     if (general.length === 1) return general[0];
 
-    return matches.length === 1 ? matches[0] : null;
+    return null;
 }
 
 let lastParseInfo = { mode: 'posicion', offset: 0, sinIdentificar: [], filasConProblemas: 0 };
@@ -870,7 +871,11 @@ function renderPreview(rows) {
             <td>${previewInput('cajas', row, '', 'mini-input number-input')}</td>
             <td>${previewInput('pallets', row, '', 'mini-input number-input')}</td>
             <td>${previewInput('producto', row, '', 'mini-input xwide-input')}</td>
-            <td>${previewInput('observacion', row, '', 'mini-input xwide-input')}</td>
+            <td>${previewInput('observacion', row, '', 'mini-input')}</td>
+            <td>${previewInput('turno', row, '', 'mini-input')}</td>
+            <td>${previewInput('feriado', row, '', 'mini-input')}</td>
+            <td>${previewInput('observacion_interna', row, '', 'mini-input')}</td>
+            <td>${previewInput('observacion_cliente', row, '', 'mini-input')}</td>
             <td>
                 ${hiddenPreview('anio', row)}
                 ${hiddenPreview('mes', row)}

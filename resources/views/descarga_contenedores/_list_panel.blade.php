@@ -20,6 +20,7 @@
         if ($puedeGestionarCostos) {
             $data['costo_unitario'] = $t->costo_unitario;
         }
+        $data['unidad_pago'] = $t->unidad('pago');
         $data['pago_colaborador'] = $t->pago_colaborador;
         return $data;
     })->values();
@@ -68,6 +69,10 @@
                 <label>Cajas<input type="number" min="0" class="form-control" data-field="cajas"></label>
                 <label>Pallets<input type="number" min="0" step="0.01" class="form-control" data-field="pallets"></label>
                 <label class="is-full">Producto<input type="text" class="form-control" data-field="producto"></label>
+                <label>Turno<input type="text" maxlength="40" class="form-control" data-field="turno"></label>
+                <label><input type="checkbox" data-field="feriado"> Feriado</label>
+                <label>OBS interna<input maxlength="1500" class="form-control" data-field="observacion_interna"></label>
+                <label>OBS cliente<input maxlength="1500" class="form-control" data-field="observacion_cliente"></label>
                 <label class="is-full">Observación<textarea class="form-control" rows="3" data-field="observacion"></textarea></label>
                 <label class="is-full">Evidencia fotográfica
                     <input type="file" class="form-control" accept="image/jpeg,image/png,image/webp" multiple data-field="evidencias">
@@ -172,6 +177,10 @@
         cajas: drawer.querySelector('[data-field="cajas"]'),
         pallets: drawer.querySelector('[data-field="pallets"]'),
         producto: drawer.querySelector('[data-field="producto"]'),
+        turno: drawer.querySelector('[data-field="turno"]'),
+        feriado: drawer.querySelector('[data-field="feriado"]'),
+        observacion_interna: drawer.querySelector('[data-field="observacion_interna"]'),
+        observacion_cliente: drawer.querySelector('[data-field="observacion_cliente"]'),
         observacion: drawer.querySelector('[data-field="observacion"]'),
         evidencias: drawer.querySelector('[data-field="evidencias"]'),
     };
@@ -290,13 +299,19 @@
                         ${detailField('Bodega / CD', dash(d.bodega))}
                         ${detailField('Facturación', dash(d.facturacion_mes))}
                         ${detailField('Equipo descarga', dash(d.equipo_descarga))}
+                        ${detailField('Turno', dash(d.turno))}
+                        ${detailField('Feriado', d.feriado ? 'Sí' : 'No')}
+                        ${detailField('OBS interna', dash(d.observacion_interna))}
+                        ${detailField('OBS cliente', dash(d.observacion_cliente))}
                     </dl>
                 `)}
                 ${detailCard('FACT y tarifa', `
                     <dl class="contenedores-detail-list">
                         ${detailField('Código FACT', `<code>${dash(d.fact_codigo)}</code>`)}
                         ${detailField('Cliente / proceso', dash(tarifaText))}
-                        ${canViewCosts ? detailField('Costo unitario', dash(d.costo_unitario != null ? formatCurrency(d.costo_unitario) : '')) : ''}
+                        ${canViewCosts ? detailField('Precio por ' + (d.unidad_cobro || 'unidad'), dash(d.costo_unitario != null ? formatCurrency(d.costo_unitario) : '')) : ''}
+                        ${canViewCosts && d.cobro_total != null ? detailField('Cobro al cliente', formatCurrency(d.cobro_total)) : ''}
+                        ${d.pago_unitario != null ? detailField('Pago por ' + d.unidad_pago, '$' + Number(d.pago_unitario).toLocaleString('es-CL', { maximumFractionDigits: 2 })) : ''}
                         ${detailField('Pago colaboradores', pago)}
                         ${detailField('Revisión', d.requiere_revision_tarifa ? '<span class="badge warning">Pendiente</span>' : '<span class="badge success">Asociada</span>')}
                     </dl>
@@ -399,6 +414,8 @@
         fieldEls.cajas.value = d.cajas ?? '';
         fieldEls.pallets.value = d.pallets ?? '';
         fieldEls.producto.value = d.producto || '';
+        for (const key of ['turno', 'observacion_interna', 'observacion_cliente']) fieldEls[key].value = d[key] || '';
+        fieldEls.feriado.checked = !!d.feriado;
         fieldEls.observacion.value = d.observacion || '';
         if (fieldEls.evidencias) fieldEls.evidencias.value = '';
         currentCenterId = d.centro_costo_id || '';
@@ -423,6 +440,8 @@
         form.append('cajas', fieldEls.cajas.value || '');
         form.append('pallets', fieldEls.pallets.value || '');
         form.append('producto', fieldEls.producto.value || '');
+        for (const key of ['turno', 'observacion_interna', 'observacion_cliente']) form.append(key, fieldEls[key].value);
+        form.append('feriado', fieldEls.feriado.checked ? '1' : '0');
         form.append('observacion', fieldEls.observacion.value || '');
         form.append('tarifa_id', tarifaIdInput.value || '');
         form.append('fact_codigo', factInput.value || '');
@@ -456,15 +475,15 @@
         });
         if (cliente) {
             const byClient = matches.filter(t => String(t.cliente || '').toUpperCase() === cliente);
-            if (byClient.length) matches = byClient;
+            matches = byClient;
         }
         const scoped = centerId
             ? matches.filter(t => String(t.centro_costo_id || '') === String(centerId))
             : [];
-        if (scoped.length === 1) return scoped[0];
+        if (scoped.length) return scoped.length === 1 ? scoped[0] : null;
         const general = matches.filter(t => !t.centro_costo_id);
         if (general.length === 1) return general[0];
-        return matches.length === 1 ? matches[0] : null;
+        return null;
     }
 
     function tarifaLabel(tarifa) {
@@ -918,9 +937,14 @@
         function updateTotals() {
             const tarifa = mode === 'bulk' ? null : currentTarifa();
             const frozen = record && record.estado !== 'borrador' && tarifa && Number(record.tarifa_id) === Number(tarifa.id);
-            const pago = frozen
+            let pago = frozen
                 ? (record.requiere_revision_tarifa ? null : record.pago)
                 : (tarifa && !tarifa.requiere_revision ? tarifa.pago_colaborador : null);
+            const campo = {caja: 'cajas', pallet: 'pallets'}[tarifa?.unidad_pago];
+            if (!frozen && campo && pago != null) {
+                const cantidad = Number(fieldEls[campo].value);
+                pago = cantidad > 0 ? Math.round(Number(pago) * cantidad * 100) / 100 : null;
+            }
             const { total, valid: ok, hint } = ContenedoresReparto.summary(selected, pago);
             totalEl.textContent = total + '%';
             hintEl.textContent = hint;
@@ -1061,6 +1085,10 @@
             closeAllPortals();
         });
         if (crewBox._onTarifaChange) crewBox.removeEventListener('tarifa-change', crewBox._onTarifaChange);
+        for (const el of [fieldEls.cajas, fieldEls.pallets]) {
+            if (crewBox._onTarifaChange) el.removeEventListener('input', crewBox._onTarifaChange);
+            el.addEventListener('input', updateTotals);
+        }
         crewBox._onTarifaChange = updateTotals;
         crewBox.addEventListener('tarifa-change', updateTotals);
 

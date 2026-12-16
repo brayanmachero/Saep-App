@@ -36,6 +36,7 @@
         if ($puedeGestionarCostos) {
             $data['costo_unitario'] = $t->costo_unitario;
         }
+        $data['unidad_pago'] = $t->unidad('pago');
         $data['pago_colaborador'] = $t->pago_colaborador;
 
         return $data;
@@ -173,6 +174,12 @@
             <small class="muted-hint">Si escribes un código manual sin elegir tarifa, se guardará como código FACT para revisión.</small>
         </div>
         <div class="form-group" style="grid-column:1/-1">
+            <label>Turno<input name="turno" maxlength="40" class="form-control" value="{{ old('turno', $descarga->turno ?? '') }}"></label>
+            <input type="hidden" name="feriado" value="0">
+            <label><input type="checkbox" name="feriado" value="1" @checked(old('feriado', $descarga->feriado ?? false))> Feriado</label>
+            @foreach(['observacion_interna' => 'OBS interna', 'observacion_cliente' => 'OBS cliente'] as $campo => $etiqueta)
+                <label>{{ $etiqueta }}<input class="form-control" maxlength="1500" name="{{ $campo }}" value="{{ old($campo, $descarga->{$campo} ?? '') }}"></label>
+            @endforeach
             <label>Observación @include('descarga_contenedores._help_icon', ['text' => 'Notas de apoyo: diferencias, apoyo de otro centro, incidencias o instrucciones de coordinación.'])</label>
             <textarea name="observacion" class="form-control" rows="3" placeholder="Notas operativas, apoyo de otro centro, diferencias, etc.">{{ old('observacion', $descarga->observacion ?? '') }}</textarea>
         </div>
@@ -298,18 +305,18 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
 
             if (cliente) {
                 const byClient = matches.filter(t => String(t.cliente || '').toUpperCase() === cliente);
-                if (byClient.length) matches = byClient;
+                matches = byClient;
             }
 
             const scoped = centerId
                 ? matches.filter(t => String(t.centro_costo_id || '') === String(centerId))
                 : [];
-            if (scoped.length === 1) return scoped[0];
+            if (scoped.length) return scoped.length === 1 ? scoped[0] : null;
 
             const general = matches.filter(t => !t.centro_costo_id);
             if (general.length === 1) return general[0];
 
-            return matches.length === 1 ? matches[0] : null;
+            return null;
         }
 
         function currentCliente() {
@@ -553,12 +560,19 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
         return '$' + Math.round(Number(value)).toLocaleString('es-CL');
     }
 
+    const tarifaCongelada = @json($descarga && $descarga->estado !== 'borrador' ? $descarga->tarifa_id : null);
+    const pagoCongelado = @json($descarga && !$descarga->requiere_revision_tarifa ? $descarga->pago_colaborador_snapshot : null);
     function pagoTotal() {
         const tarifa = currentTarifa();
+        if (tarifaCongelada && String(tarifa?.id) === String(tarifaCongelada)) {
+            return pagoCongelado === null ? null : Number(pagoCongelado);
+        }
         if (!tarifa || tarifa.requiere_revision || tarifa.pago_colaborador === null || tarifa.pago_colaborador === undefined) {
             return null;
         }
-        return Number(tarifa.pago_colaborador);
+        const campo = {caja: 'cajas', pallet: 'pallets'}[tarifa.unidad_pago];
+        const cantidad = campo ? Number(document.querySelector('[name="' + campo + '"]').value) : 1;
+        return cantidad > 0 ? Math.round(Number(tarifa.pago_colaborador) * cantidad * 100) / 100 : null;
     }
 
     function equalize() {
@@ -811,6 +825,9 @@ function initWorkerPicker(container, hiddenInput, initialIds) {
     tarifaSelect?.addEventListener('change', () => sync());
     window.addEventListener('resize', () => {
         if (dropdown.style.display !== 'none') positionWorkerDropdown();
+    });
+    document.querySelectorAll('[name="cajas"], [name="pallets"]').forEach(el => {
+        el.addEventListener('input', () => sync(false));
     });
     // El scroll ya no cierra la lista: SaepFloatingAnchor la mantiene pegada al campo
     // y la cierra solo si el campo sale de la vista.
