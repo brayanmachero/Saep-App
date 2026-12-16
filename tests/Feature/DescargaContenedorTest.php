@@ -2474,6 +2474,36 @@ class DescargaContenedorTest extends TestCase
         $this->assertSame(1, $a->participantes()->count());
     }
 
+    public function test_renovacion_posterior_no_cambia_variable_y_contrato_ambiguo_queda_en_revision(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS PEÑON SUB');
+        $persona = $this->createTalanaWorker('Prueba renovación', $centro, [
+            'talana_id' => '271', 'fecha_ingreso' => '2026-12-01', 'rut' => '12345678K',
+        ]);
+        $tarifa = $this->createTarifa('QA101', 75000, 33000);
+        $base = ['centro_costo_id' => $centro->id, 'equipo_descarga' => 'EQUIPO 1', 'turno' => 'TARDE',
+            'tarifa_id' => $tarifa->id, 'participantes_json' => json_encode([$persona->id])];
+        foreach (['2026-11-02','2026-11-30'] as $i => $fecha) {
+            $this->post(route('descarga-contenedores.store'), ['fecha' => $fecha, 'contenedor' => 'QARE'.$i] + $base)
+                ->assertSessionHasNoErrors();
+        }
+        $f = ['tipo'=>'produccion','corte'=>'2026-11-01','variable'=>10,'divisor'=>30] + $this->filtrosExcel($centro);
+        $generar = fn () => $this->excelGenerado($f)->getSheetByName('RESUMEN_GENERAL');
+        $contrato = ['persona_talana_id' => 271, 'persona_rut' => '12.345.678-k', 'desde' => '2026-10-22', 'hasta' => '2026-11-30'];
+        \App\Models\TalanaContrato::create(['talana_id'=>401, 'hasta'=>'2026-11-12'] + $contrato);
+        \App\Models\TalanaContrato::create(['talana_id'=>402, 'persona_rut'=>'123456789'] + $contrato);
+        $this->assertSame('Revisar', $generar()->getCell('K15')->getCalculatedValue());
+        \App\Models\TalanaContrato::create(['talana_id'=>403] + $contrato);
+        $r = $generar();
+        $this->assertSame('Contrato del período', $r->getCell('R15')->getValue());
+        $this->assertEquals(6600, $r->getCell('O9')->getCalculatedValue());
+        $this->assertEquals(72600, $r->getCell('O11')->getCalculatedValue());
+        \App\Models\TalanaContrato::create(['talana_id'=>404, 'desde'=>'2026-11-02'] + $contrato);
+        $this->assertSame('Revisar', $generar()->getCell('K15')->getCalculatedValue());
+        $this->assertSame('2026-12-01', $persona->fresh()->fecha_ingreso->toDateString());
+    }
+
     public function test_simulacion_por_descarga_conserva_los_saldos_y_muestra_diferencia_diaria(): void
     {
         $this->actingAs($this->createSuperAdminUser());

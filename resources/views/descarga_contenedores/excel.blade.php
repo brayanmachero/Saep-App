@@ -117,7 +117,7 @@
                 <label>Bono mensual en pesos<input type="number" name="bono" min="0" max="99999999" value="{{ old('bono', 0) }}" class="form-control"></label>
                 <label>Divisor de días<input name="divisor" type="number" min="1" max="31" required class="form-control" value="{{ old('divisor', 31) }}"></label>
             </div>
-            <p class="excel-help">Solo reparto igual, con dotación coincidente por día, equipo y turno. El reparto diario puede cambiar los saldos por redondeo. En ASIST puedes indicar días de bono verificados antes de confirmar. En blanco se usan los días con dotación. Una falta o licencia lo deja en cero.</p>
+            <p class="excel-help">Solo reparto igual, con dotación coincidente por día, equipo y turno. El reparto diario puede cambiar los saldos por redondeo. Si la fecha de ingreso es posterior al trabajo, se busca el contrato de ese período. Revisa la columna R del resumen antes de validar. En ASIST puedes indicar días de bono verificados antes de confirmar. En blanco se usan los días con dotación. Una falta o licencia lo deja en cero.</p>
         </section>
         <div class="excel-actions">
             <div id="excel-scope" role="status" aria-live="polite" aria-atomic="true">

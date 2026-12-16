@@ -121,7 +121,7 @@ class DescargaExcelController extends Controller
         }
         $f['prefijo'] = 'P'.substr($f['periodo'], 5);
         $datos = $this->seleccion($f)
-            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,fecha_ingreso'))
+            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,talana_id,fecha_ingreso'))
             ->orderBy('fecha')->orderBy('id')->limit(self::LIMITE + 1)->get();
         if ($datos->isEmpty() || $datos->count() > self::LIMITE) {
             throw ValidationException::withMessages(['desde' => $datos->isEmpty()

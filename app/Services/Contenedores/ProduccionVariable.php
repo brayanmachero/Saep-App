@@ -3,6 +3,7 @@
 namespace App\Services\Contenedores;
 
 use App\Models\DescargaContenedor;
+use App\Models\TalanaContrato;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -15,7 +16,7 @@ final class ProduccionVariable
     {
         $porDescarga = ($filtros['base_reparto'] ?? 'descarga') === 'descarga';
         $libro = new Libro();
-        $resumen = $libro->hoja('RESUMEN_GENERAL', [8, 7, 18, 34, 17, 18, 16, 16, 32, 27, 18, 19, 18, 24, 19, 20, 20]);
+        $resumen = $libro->hoja('RESUMEN_GENERAL', [8, 7, 18, 34, 17, 18, 16, 16, 32, 27, 18, 19, 18, 24, 19, 20, 20, 30]);
         $ctrl = $libro->hoja('CTRL', [15, 22, 14, 14, 13, 13, 18, 12, 18, 16, 25], '027B72');
         $asist = $libro->hoja('ASIST', array_merge([18, 34, 11, 12, 12, 16, 19], array_fill(0, 31, 15)), '2877AC');
         $detalle = $libro->hoja('DETALLE', [13, 15, 24, 22, 15, 14, 13, 16, 19, 17, 18]);
@@ -35,7 +36,7 @@ final class ProduccionVariable
         $resumen->getStyle('O5')->getNumberFormat()->setFormatCode('dd-mm-yyyy');
         $libro->fila($resumen, 6, ['Productividad', (float) $filtros['variable'] / 100], 14);
         $resumen->getStyle('O6')->getNumberFormat()->setFormatCode('0.000000%');
-        $libro->encabezado($resumen, ['N°', 'RUT', 'Nombre', 'Días', 'Confirmada', 'Ingreso', 'Turnos', 'Centro', 'Cargo', 'Elegibilidad', 'Base', 'Productividad', 'Total imponible', 'Bono asistencia', 'Pago SAEP base', 'Diferencia base'], 14, 2);
+        $libro->encabezado($resumen, ['N°', 'RUT', 'Nombre', 'Días', 'Confirmada', 'Ingreso', 'Turnos', 'Centro', 'Cargo', 'Elegibilidad', 'Base', 'Productividad', 'Total imponible', 'Bono asistencia', 'Pago SAEP base', 'Diferencia base', 'Origen del ingreso'], 14, 2);
 
         $fechas = $datos->map(fn ($d) => $d->fecha->format('Y-m-d'))->unique()->values();
         $libro->encabezado($asist, ['RUT', 'Nombre', 'Días', 'Faltas', 'Licencias', 'Confirmar SÍ', 'Bono', ...$fechas, 'Días bono verificados'], 1);
@@ -96,12 +97,13 @@ final class ProduccionVariable
         $fin = Coordinate::stringFromColumnIndex(7 + $fechas->count());
         $diasBono = Coordinate::stringFromColumnIndex(8 + $fechas->count());
         $asist->getColumnDimension($diasBono)->setWidth(24);
+        $ingresos = $this->ingresosDelPeriodo($personas);
         $a = 1;
-        foreach ($personas as $persona) {
+        foreach ($personas as $id => $persona) {
             ++$a;
             $r = $a + 13;
             $p = $persona['persona'];
-            $ingreso = $p->talanaTrabajador?->fecha_ingreso;
+            [$ingreso, $origen] = $ingresos[$id];
             $libro->fila($asist, $a, [$p->rut_snapshot, $p->nombre_snapshot, null, 0, 0, 'NO']);
             foreach ($fechas as $pos => $fecha) {
                 if (isset($persona['dias'][$fecha])) {
@@ -113,7 +115,7 @@ final class ProduccionVariable
             $asist->setCellValue("G$a", '=IF(AND(F'.$a.'="SÍ",ISNUMBER(D'.$a.'),ISNUMBER(E'.$a.'),D'.$a.'=0,E'.$a.'=0,RESUMEN_GENERAL!$O$4>0,ISNUMBER('.$dias.'),'.$dias.'>=0,'.$dias.'<=31,'.$dias.'=INT('.$dias.')),ROUND(MIN(1,'.$dias.'/RESUMEN_GENERAL!$O$4)*RESUMEN_GENERAL!$O$3,0),0)');
             $libro->fila($resumen, $r, [$a - 1, $p->rut_snapshot, $p->nombre_snapshot, null, null,
                 $ingreso ? Date::PHPToExcel($ingreso) : null, array_sum(array_map('count', $persona['dias'])),
-                $filtros['centro'], $p->cargo_snapshot, null, null, null, null, null, (float) $persona['base']], 2);
+                $filtros['centro'], $p->cargo_snapshot, null, null, null, null, null, (float) $persona['base'], null, $origen], 2);
             $resumen->setCellValue("E$r", "=ASIST!C$a");
             $resumen->setCellValue("F$r", "=ASIST!F$a");
             $resumen->setCellValue("K$r", '=IF(ISBLANK($O$5),"Sí",IF(ISBLANK(G'.$r.'),"Revisar",IF(G'.$r.'<$O$5,"Sí","No")))');
@@ -154,6 +156,52 @@ final class ProduccionVariable
         $libro->excel->setActiveSheetIndex(0);
 
         return $libro;
+    }
+
+    /** Una renovación posterior no debe alterar la elegibilidad de un mes ya trabajado. */
+    private function ingresosDelPeriodo(array $personas): array
+    {
+        $resultado = $pendientes = [];
+        foreach ($personas as $id => $datos) {
+            $p = $datos['persona'];
+            $ficha = $p->talanaTrabajador;
+            $primera = min(array_keys($datos['dias']));
+            $ingreso = $ficha?->fecha_ingreso;
+            if ($ingreso && $ingreso->toDateString() <= $primera) {
+                $resultado[$id] = [$ingreso, 'Ficha del trabajador'];
+                continue;
+            }
+
+            $resultado[$id] = [null, 'Revisar contrato'];
+            $rut = $this->rut($p->rut_snapshot);
+            if ($rut !== '' && ctype_digit((string) $ficha?->talana_id)) {
+                $pendientes[$id] = [(int) $ficha->talana_id, $rut, $primera, max(array_keys($datos['dias']))];
+            }
+        }
+        if (!$pendientes) {
+            return $resultado;
+        }
+
+        $contratos = TalanaContrato::whereIn('persona_talana_id', array_unique(array_column($pendientes, 0)))
+            ->whereDate('desde', '<=', max(array_column($pendientes, 2)))
+            ->where(fn ($q) => $q->whereNull('hasta')->orWhereDate('hasta', '>=', min(array_column($pendientes, 3))))
+            ->get(['persona_talana_id', 'persona_rut', 'desde', 'hasta'])
+            ->groupBy('persona_talana_id');
+        foreach ($pendientes as $id => [$persona, $rut, $primera, $ultima]) {
+            $coinciden = $contratos->get($persona, collect())->filter(fn ($c) =>
+                $this->rut($c->persona_rut) === $rut && $c->desde->toDateString() <= $primera
+                && (!$c->hasta || $c->hasta->toDateString() >= $ultima));
+            if ($coinciden->count() === 1) {
+                $resultado[$id] = [$coinciden->first()->desde, 'Contrato del período'];
+            }
+        }
+
+        return $resultado;
+    }
+
+    private function rut(?string $rut): string
+    {
+        return strtoupper(preg_replace('/[.\s-]/', '', (string) $rut));
     }
 
     private function detener(DescargaContenedor $d, string $mensaje): never
