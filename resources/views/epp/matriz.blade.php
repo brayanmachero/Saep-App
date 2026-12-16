@@ -8,6 +8,15 @@
 .mx-grid article{padding:14px;border:1px solid #dbe2ed;border-radius:10px}.mx-grid article:has(:checked){background:#eef6ff;border-color:#759ad0}
 .mx-grid label{display:inline-flex;align-items:center;gap:7px;padding:9px 10px 9px 0;cursor:pointer}.mx-grid input{width:18px;height:18px;accent-color:#183669}
 .mx-epp .mx-actions{display:flex;gap:10px;flex-wrap:wrap}.mx-epp .epp-action.light{background:white;color:#16284e}.mx-epp h3{margin:0 0 10px}.mx-epp summary{padding:6px 0}.mx-epp [hidden]{display:none}
+.mx-epp .epp-picker{position:relative;flex:1 1 280px;min-width:0}
+.mx-epp .picker-control{position:relative;margin-top:5px}
+.mx-epp .picker-control input{padding:10px 40px;text-overflow:ellipsis}
+.mx-epp .picker-control svg{position:absolute;top:12px;left:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;pointer-events:none}
+.mx-epp .picker-control svg:last-child{left:auto;right:12px}
+.mx-epp .picker-panel{position:absolute;top:calc(100% + 4px);z-index:8;width:100%;background:white;border:1px solid #cbd4e1;border-radius:10px;box-shadow:0 10px 35px #13244822}
+.mx-epp .picker-list{max-height:35vh;overflow:auto}
+.mx-epp [role=option],.mx-epp .picker-empty{padding:12px;cursor:pointer}
+.mx-epp [role=option]:hover,.mx-epp [aria-selected=true]{background:#edf2fc}
 </style>
 @endpush
 @section('content')
@@ -21,12 +30,9 @@ $marcados=$errors->any() && !$errors->has('version') ? old('variantes',[]) : $se
 @if(session('matriz'))<section class="epp-request" role="status">{{ session('matriz') }}</section>@endif
 @if($errors->any())<section class="epp-request" role="alert">{{ $errors->first() }}</section>@endif
 <form class="epp-filters">
-<label>Buscar centro<input id="mx-filter" type="search" placeholder="Nombre o código"></label>
-<label style="min-width:0">Centro de costo<select id="mx-center" name="centro">
-@foreach($centros as $c)
-<option value="{{ $c->id }}" @selected($c->id===$centro->id)>{{ $c->codigo_origen }} {{ $c->nombre }} {{ isset($vigentes[$c->id]) ? '· Publicada' : (isset($base[$c->codigo_origen]) ? '· Con referencia' : '') }}</option>
-@endforeach
-</select></label><button class="epp-action">Ver centro</button>
+<input type="hidden" id="mx-center" name="centro" value="{{ $centro->id }}">
+@include('epp.selector',['key'=>'gestion','title'=>'Centro de costo','placeholder'=>'Buscar por nombre o código'])
+<button class="epp-action">Ver centro</button>
 </form>
 <section class="epp-request">
 <h3>{{ $centro->codigo_origen }} {{ $centro->nombre }}</h3>
@@ -76,12 +82,19 @@ $marcados=$errors->any() && !$errors->has('version') ? old('variantes',[]) : $se
 @endforeach</details>
 @endif
 </div>
+<script src="{{ asset('js/epp-picker.js') }}?v=20261216c"></script>
 <script>
 (()=>{
-const byId=id=>document.getElementById(id), select=byId('mx-center'), options=[...select.options];
+const byId=id=>document.getElementById(id), select=byId('mx-center');
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-byId('mx-filter').oninput=e=>{const matches=options.filter(o=>norm(o.text).includes(norm(e.target.value)));select.replaceChildren(...matches);select.required=true};
+const centers={{ Illuminate\Support\Js::from($centros->map(fn($c)=>['id'=>$c->id,'name'=>trim($c->codigo_origen.' '.$c->nombre).(isset($vigentes[$c->id]) ? ' · Publicada' : (isset($base[$c->codigo_origen]) ? ' · Con referencia' : ''))])) }};
+window.eppPicker('gestion',()=>centers,c=>{ select.value=c.id; select.form.requestSubmit(); },centers.find(c=>String(c.id)===select.value));
 byId('mx-search').oninput=e=>document.querySelectorAll('.mx-grid article').forEach(el=>el.hidden=!norm(el.textContent+' '+el.dataset.code).includes(norm(e.target.value)));
+let modified=false;
+const editor=document.querySelector('form.epp-request');
+editor.addEventListener('input',e=>{ if(e.target.name) modified=true; });
+editor.addEventListener('submit',()=>modified=false);
+window.addEventListener('beforeunload',e=>{ if(modified) {e.preventDefault();e.returnValue='';} });
 const count=()=>byId('mx-count').textContent=document.querySelectorAll('.mx-grid input:checked').length+' seleccionadas';
 document.querySelector('.mx-grid').addEventListener('change',count);count();
 })();

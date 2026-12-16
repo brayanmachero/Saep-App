@@ -1,62 +1,103 @@
-@font-face {
-    font-family: Onest;
-    src: url("../brand/wp/fonts/onest-regular.woff2?v=2") format("woff2");
-    font-display: swap;
+@font-face{font-family:Onest;src:url("../brand/wp/fonts/onest-regular.woff2?v=2") format("woff2");font-display:swap}
+@font-face{font-family:Onest;src:url("../brand/wp/fonts/onest-bold-1.woff2") format("woff2");font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#121f40;--muted:#596982;--rule:#dce3eb;--orange:#ff773e}
+body{margin:0;background:#f4f6fa url("../brand/wp/trama-epp.svg");font:15px/1.5 Onest,system-ui,sans-serif;color:var(--ink)}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--rule)}
+.top,.top a,h2,.button,.total,.line,.picker-control,.picker-filters,.person{display:flex;align-items:center;gap:12px}
+.top{height:72px;gap:20px}
+.top img{width:112px}
+.division{border-left:1px solid var(--rule);padding-left:20px;font-weight:700}
+.top a{margin-left:auto;gap:7px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:700}
+.top a:hover{text-decoration:underline}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.profile,.epp-picker{position:relative;min-width:0}
+.profile summary{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#ffede3;color:#993900;font-weight:700;list-style:none}
+.profile summary::-webkit-details-marker{display:none}
+.profile div,.picker-panel{position:absolute;top:calc(100% + 6px);right:0;z-index:5;border:1px solid var(--rule);border-radius:13px;background:white;box-shadow:0 12px 34px #13244820}
+.profile div{padding:18px;min-width:225px;max-width:80vw;overflow-wrap:anywhere}
+.profile small,.epp-history small{display:block}
+.profile button{margin-top:12px}
+main{padding:25px 0 60px}
+.hero{border-radius:19px;padding:32px 38px;color:white;background:linear-gradient(95deg,#0e1c40 12%,#13264df5 43%,#12214438 100%),url("../brand/wp/optimized/header_servicios_logistica.webp") center 48%/cover}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.16}
+.hero p{color:#ecf2ff;margin-top:7px;font-size:16px}
+#pedido,.fields,.destination{display:grid;gap:20px;min-width:0}
+#pedido{grid-template-columns:minmax(0,1.67fr) minmax(340px,1fr);align-items:start;margin-top:22px;gap:24px}
+section{background:white;border:1px solid var(--rule);border-radius:17px;padding:25px;box-shadow:0 3px 10px #17295105;min-width:0}
+main>section{margin-top:22px}
+main>section>p{margin:12px 0}
+main>section>.button{width:fit-content}
+h2{font-size:20px;line-height:1.3;letter-spacing:-.025em;margin-bottom:20px}
+h2 b{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#fff0e7;color:#ae420f;font-size:15px}
+h2 svg{color:#db5418;width:23px;height:23px}
+small,.hint,.person span{font-size:13px;color:var(--muted);font-weight:400;letter-spacing:0}
+h2 small{margin-left:auto}
+.person{background:#f5f7fb;padding:12px 15px;border-radius:10px;flex-wrap:wrap;gap:5px 12px;margin-bottom:19px;overflow-wrap:anywhere}
+.person small{margin-left:auto}
+.destination{grid-template-columns:minmax(0,1fr) minmax(185px,32%);gap:16px}
+label{display:block;font-weight:700;font-size:14px;min-width:0}
+input,select,textarea,button,.button{font:inherit;border-radius:10px;color:inherit}
+input,select,textarea,.picker-control{font-size:15px;font-weight:400;background:white;width:100%;min-width:0;border:1px solid #cbd4e1;padding:11px 12px;height:48px}
+textarea{resize:vertical;height:90px;display:block}
+label>input,label+textarea,.picker-control{margin-top:7px}
+input::placeholder,textarea::placeholder{color:#68778e}
+:focus-visible{outline:3px solid #ec8135;outline-offset:2px}
+.picker-control{gap:9px;border-radius:10px;cursor:text;color:var(--muted)}
+.picker-control svg{pointer-events:none;width:18px}
+.picker-control input{border:0;padding:0;outline:none;height:100%;color:var(--ink);text-overflow:ellipsis;border-radius:0}
+.picker-control:focus-within{box-shadow:0 0 0 3px #305cbc17;border-color:#47699b}
+.picker-control:has(:disabled),input:disabled{background:#f5f7fa;cursor:not-allowed}
+.picker-panel{left:0;overflow:hidden;z-index:4}
+.picker-list{max-height:min(285px,36vh);overflow:auto;overscroll-behavior:contain;padding:5px}
+.picker-list [role=option]{padding:11px 12px;cursor:pointer;border-radius:7px;font-size:14px}
+.picker-list [role=option]:hover,.picker-list [aria-selected=true]{background:#eaf0fa;color:#142f68}
+.picker-empty,.picker-filters{padding:12px;color:var(--muted)}
+.picker-filters{border-bottom:1px solid var(--rule);gap:8px;background:#f8fafe}
+.picker-filters select{height:42px;padding:5px 8px;font-size:14px;color:var(--ink)}
+#talla{flex:0 0 36%}
+.hint,#aviso:not(:empty){margin-top:10px}
+#aviso,.success{color:#146243;font-size:14px}
+.cart{position:sticky;top:18px}
+.cart h2{border-bottom:1px solid var(--rule);padding-bottom:18px;margin-bottom:0}
+#count{margin-left:auto;border-radius:20px;background:#edf1f8;padding:4px 11px;font-size:14px}
+#vacio{text-align:center;display:grid;justify-items:center;gap:6px;padding:34px 0}
+#vacio svg{width:50px;height:50px;background:#f2f5fa;color:#5b7193;padding:12px;border-radius:50%;margin-bottom:6px}
+.line{padding:15px 0;border-bottom:1px solid var(--rule);gap:8px;font-size:14px}
+.line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.line input{width:78px;height:42px;padding:7px}
+.line button{background:#f4f6fa;color:#455372;font-size:22px;padding:0;width:37px;height:40px}
+.line small,[role=alert]{display:block;color:#a03317}
+#extras{overflow-wrap:anywhere;white-space:pre-line;padding:16px 0}
+#extras p{max-height:150px;overflow:auto}
+.total{justify-content:space-between;border-top:1px solid var(--rule);padding:17px 0}
+.total strong{font-size:18px}
+button,.button{background:#142650;color:white;text-decoration:none;cursor:pointer;border:0;font-weight:700;padding:13px 16px;justify-content:center}
+button:hover,.button:hover{background:#233e78}
+button:disabled{background:#e6ebf3;color:#576681;cursor:not-allowed}
+.secondary{background:#edf1f8;color:#163260}
+.secondary:hover,.line button:hover{background:#dce5f4}
+#enviar{width:100%}
+summary{cursor:pointer}
+#historial details{border-top:1px solid var(--rule);padding:14px 0}
+#historial summary strong{background:#ebf0fb;border-radius:9px;padding:4px 10px;font-size:13px}
+#historial h3,#historial p{margin:14px 0}
+.epp-history li{margin-bottom:9px}
+@media(max-width:920px){
+ #pedido{grid-template-columns:1fr}.cart{position:static}.person small{margin-left:0}
 }
-@font-face {
-    font-family: Onest;
-    src: url("../brand/wp/fonts/onest-bold-1.woff2") format("woff2");
-    font-weight: 700;
-    font-display: swap;
+@media(max-width:610px){
+ .wrap{width:calc(100% - 28px)}.top{height:61px;gap:12px}.top img{width:88px}.division{display:none}.top a{font-size:13px}
+ main{padding-top:15px}.hero{padding:23px 20px;background-position:64% center}.hero p{font-size:14px;max-width:80%}
+ #pedido,.fields,.destination{gap:14px}.destination{grid-template-columns:1fr}
+ section{padding:17px;border-radius:14px}h2{font-size:18px;gap:8px;margin-bottom:16px}
+ .person{display:grid;gap:2px}.person span{font-size:12px}
+ input,select,textarea,.picker-control,.picker-filters select{font-size:16px}
+ .picker-filters{padding:8px}.picker-filters select{padding:4px}
+ .picker-list{max-height:210px}.picker-list [role=option]{padding:12px 9px}
+ .line input{width:65px}#vacio{padding:16px 0}#vacio svg{display:none}
+ #historial summary strong{display:inline-block;margin-top:6px}
 }
-* { box-sizing: border-box; }
-body {
-    margin: 0;
-    color: #162347;
-    background: #f3f5f8 url("../brand/wp/trama-epp.svg") repeat;
-    font: 16px/1.5 Onest, system-ui, sans-serif;
-}
-header { background: #101b40; border-bottom: 3px solid #ff7a41; }
-header > div, main { max-width: 980px; margin: auto; padding: 20px; }
-header > div, .person, .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-header img { width: 154px; max-width: 45%; height: auto; }
-header span { color: white; font-weight: 700; }
-main { padding-bottom: 60px; }
-.epp-hero {
-    color: #fff;
-    background: linear-gradient(90deg, #101b40 12%, rgba(16,27,64,.94) 42%, rgba(16,27,64,.28) 100%), url("../brand/wp/optimized/header_servicios_logistica.webp") center 45% / cover;
-    border-radius: 16px;
-    padding: clamp(24px, 5vw, 52px);
-}
-.epp-hero > div { max-width: 510px; }
-.epp-hero p { margin: 12px 0 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.06; letter-spacing: -.035em; margin: 0; }
-h2 { font-size: 1.3rem; margin: 0 0 12px; }
-h3 { font-size: 1rem; }
-small { color: #52617c; font-size: .8rem; font-weight: 700; }
-section { background: white; border: 1px solid #dbe0e8; border-radius: 14px; padding: clamp(18px,4vw,30px); margin: 16px 0; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-label, .person > div { display: grid; gap: 5px; }
-label { font-weight: 700; margin-bottom: 14px; }
-input, select, textarea, button, .button { font: inherit; padding: 11px 14px; border-radius: 8px; }
-input, select, textarea { width: 100%; min-width: 0; color: inherit; border: 1px solid #acb6c7; background: white; font-weight: 400; }
-.button, button { display: inline-block; color: white; background: #152552; border: 0; font-weight: 700; cursor: pointer; text-decoration: none; }
-.button:hover, button:hover { background: #263d73; }
-.secondary { background: #edf0f7; color: #182c54; }
-.secondary:hover { background: #dde5f1; }
-:focus-visible { outline: 3px solid #da682c; outline-offset: 2px; }
-.line { padding: 10px 0; border-bottom: 1px solid #dbe0e8; }
-.line span { flex: 1; }
-.line input { width: 82px; }
-.line small { display: block; }
-summary { cursor: pointer; padding: 8px 0; }
-button:disabled { opacity: .55; }
-@media (max-width: 580px) {
-    header > div, main { padding: 15px; }
-    header img { width: 128px; }
-    .grid { grid-template-columns: 1fr; gap: 0; }
-    .line { flex-wrap: wrap; }
-    .line span { min-width: 55%; }
-    .epp-hero { background-position: 61% center; }
-}
-.epp-history small { display:block; color:#526079; } .epp-history li { margin-bottom:.7rem; }
