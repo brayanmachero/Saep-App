@@ -36,10 +36,9 @@ class MatrizEppController extends Controller
             'version' => 'required|integer|min:0',
             'variantes' => 'required_if:accion,publicar|array|max:500',
             'variantes.*' => 'integer|min:1|distinct',
-            'motivo' => 'required|string|max:500',
+            'motivo' => 'nullable|string|max:500',
         ], [
             'variantes.required_if' => 'Elige al menos una talla o artículo para publicar.',
-            'motivo.required' => 'Registra el motivo del cambio.',
             'motivo.max' => 'El motivo admite hasta 500 caracteres.',
         ]);
         DB::transaction(function () use ($centro, $data, $request) {
@@ -54,7 +53,7 @@ class MatrizEppController extends Controller
             }
             DB::table('epp_matrices')->insert([
                 'centro_id'=>$centro, 'usuario_id'=>$request->user()->id, 'autor'=>$request->user()->name,
-                'accion'=>$data['accion'], 'motivo'=>$data['motivo'], 'variantes'=>json_encode($ids, JSON_THROW_ON_ERROR),
+                'accion'=>$data['accion'], 'motivo'=>($data['motivo'] ?? ''), 'variantes'=>json_encode($ids, JSON_THROW_ON_ERROR),
                 'created_at'=>now(),
             ]);
         });

@@ -131,7 +131,7 @@
                                 <strong>{{ ['general'=>'Catálogo general','publicar'=>'Publicación','borrador'=>'Borrador'][$h->accion] }}</strong>
                                 · {{ \Illuminate\Support\Carbon::parse($h->created_at)->format('d/m/Y · H:i') }} · {{ $h->autor }}
                             </summary>
-                            <p>{{ $h->motivo }}</p>
+                            @if(filled($h->motivo))<p>{{ $h->motivo }}</p>@endif
                             <small>{{ $catalogo->flatten(1)->whereIn('id',json_decode($h->variantes,true))->map(fn($v)=>$v->producto->nombre.' '.$v->talla)->implode(', ') }}</small>
                         </details>
                     @empty
@@ -166,8 +166,8 @@
                     @endif
                 </p>
                 @if($editar)
-                    <label for="mx-reason">Motivo del cambio</label>
-                    <textarea id="mx-reason" name="motivo" rows="2" maxlength="500" required placeholder="Describe el ajuste para este centro">{{ old('motivo') }}</textarea>
+                    <label for="mx-reason">Motivo del cambio (opcional)</label>
+                    <textarea id="mx-reason" name="motivo" rows="2" maxlength="500" placeholder="Describe el ajuste para este centro">{{ old('motivo') }}</textarea>
                     <div class="mx-actions">
                         <button name="accion" value="borrador">Guardar borrador</button>
                         <button name="accion" value="publicar">Publicar lista</button>

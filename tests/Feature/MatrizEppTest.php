@@ -38,19 +38,21 @@ class MatrizEppTest extends TestCase
             ->variantes()->create(['talla'=>'S','activo'=>true])->id;
         $url = route('inventario-bodega.epp.matriz.guardar',$center);
         $view = route('inventario-bodega.epp.matriz',['centro'=>$center->id]);
-        $input = ['accion'=>'publicar','version'=>0,'variantes'=>[$first],'motivo'=>'Selección por centro'];
+        $input = ['accion'=>'publicar','version'=>0,'variantes'=>[$first]];
         $this->post($url, $input)->assertForbidden();
         $user->update(['rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
         $this->actingAs($user->fresh());
         $this->get($view)->assertOk()->assertSee('CCU Modelo Sub')->assertSee('Guante especial')->assertDontSee('TEST-EXC');
         $this->post($url, ['variantes'=>[$excluded]]+$input)->assertSessionHasErrors('variantes');
-        $this->post($url, ['accion'=>'borrador']+$input)->assertSessionHasNoErrors();
+        $this->post($url, ['motivo'=>str_repeat('a',501)]+$input)->assertSessionHasErrors('motivo');
+        $this->post($url, ['accion'=>'borrador','motivo'=>'']+$input)->assertSessionHasNoErrors();
         $this->assertSame([],MatrizEpp::publicadas());
         $this->post($url, $input)->assertSessionHasErrors('version');
         $this->post($url, ['version'=>1]+$input)->assertSessionHasNoErrors();
-        $this->post($url, ['version'=>2,'accion'=>'borrador','variantes'=>[$second]]+$input)->assertSessionHasNoErrors();
+        $this->post($url, ['version'=>2,'accion'=>'borrador','motivo'=>'Selección por centro','variantes'=>[$second]]+$input)->assertSessionHasNoErrors();
         $this->get(route('epp.portal'))->assertOk()->assertViewHas('matrices',[$center->id=>[$first]])->assertViewHas('suggestions', []);
         $this->get($view)->assertOk()->assertSee('Borrador sin publicar')
+            ->assertSee('Motivo del cambio (opcional)')->assertSee('Selección por centro')
             ->assertSee('Lista publicada · 1 variante')->assertSee('Solo seleccionados')
             ->assertSee('Historial de cambios')->assertSee('Ver tallas')
             ->assertViewHas('seleccion', [$second])->assertViewHas('vigentes', [$center->id=>[$first]]);
@@ -62,6 +64,9 @@ class MatrizEppTest extends TestCase
         $this->post($url, ['version'=>3,'accion'=>'general']+$input)->assertSessionHasNoErrors();
         $this->assertSame([],MatrizEpp::publicadas());
         $this->assertDatabaseCount('epp_matrices',4);
+        foreach (['borrador', 'publicar', 'general'] as $action) {
+            $this->assertDatabaseHas('epp_matrices', ['centro_id'=>$center->id, 'accion'=>$action, 'motivo'=>'']);
+        }
 
         \App\Models\InventarioUbicacion::create(['nombre'=>'Central','codigo'=>'SAEP-CENTRAL','activo'=>true]);
         $inbox = route('inventario-bodega.epp.index');
