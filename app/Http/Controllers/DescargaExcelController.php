@@ -8,6 +8,8 @@ use App\Services\Contenedores\Libro;
 use App\Services\Contenedores\ProduccionVariable;
 use App\Services\Contenedores\ProformaRecepcion;
 use App\Services\Contenedores\TablaDescargas;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -16,6 +18,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class DescargaExcelController extends Controller
 {
+    private const LIMITE = 2000;
+
     public function index(Request $request)
     {
         abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
@@ -31,19 +35,60 @@ class DescargaExcelController extends Controller
         ]);
     }
 
-    public function descargar(Request $request)
+    private function reglasSeleccion(): array
     {
-        abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
-        $f = $request->validate([
-            'tipo' => ['required', 'in:general,proforma,produccion'],
+        return [
             'centro_costo_id' => ['required', 'integer', 'exists:centros_costo,id'],
             'desde' => ['required', 'date_format:Y-m-d'],
             'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde'],
-            'periodo' => ['required', 'date_format:Y-m'],
             'estado' => ['required', 'in:borrador,validado,liquidado,confirmados,todos'],
-            'formato' => ['required', Rule::in(['auto', ...array_keys(TablaDescargas::FORMATOS)])],
             'facturacion_mes' => ['nullable', 'string', 'max:60'],
             'cliente' => ['nullable', 'string', 'max:80'],
+        ];
+    }
+
+    private function seleccion(array $f): Builder
+    {
+        $consulta = DescargaContenedor::where('centro_costo_id', $f['centro_costo_id'])
+            ->where('fecha', '>=', $f['desde'])
+            ->where('fecha', '<', \Carbon\CarbonImmutable::parse($f['hasta'])->addDay()->toDateString())
+            ->when(filled($f['facturacion_mes'] ?? null), fn ($q) => $q->where('facturacion_mes', $f['facturacion_mes']))
+            ->when(filled($f['cliente'] ?? null), fn ($q) => $q->where('tarifa_cliente_snapshot', $f['cliente']));
+
+        return match ($f['estado']) {
+            'todos' => $consulta,
+            'confirmados' => $consulta->whereIn('estado', ['validado', 'liquidado']),
+            default => $consulta->where('estado', $f['estado']),
+        };
+    }
+
+    public function conteo(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
+        $f = $request->validate($this->reglasSeleccion());
+        $resumen = $this->seleccion($f)
+            ->selectRaw('COUNT(*) as total, COUNT(DISTINCT tarifa_cliente_snapshot) as clientes')->first();
+        $total = (int) $resumen->total;
+        $borradores = 0;
+        if (!$total && !in_array($f['estado'], ['todos', 'borrador'], true)) {
+            $borradores = $this->seleccion(['estado' => 'borrador'] + $f)->count();
+        }
+
+        return response()->json([
+            'total' => $total,
+            'borradores' => $borradores,
+            'clientes' => (int) $resumen->clientes,
+            'limite' => self::LIMITE,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function descargar(Request $request)
+    {
+        abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
+        $f = $request->validate($this->reglasSeleccion() + [
+            'tipo' => ['required', 'in:general,proforma,produccion'],
+            'periodo' => ['required', 'date_format:Y-m'],
+            'formato' => ['required', Rule::in(['auto', ...array_keys(TablaDescargas::FORMATOS)])],
             'ajuste' => ['exclude_unless:tipo,proforma', 'nullable', 'integer', 'between:-999999999,999999999'],
             'motivo' => ['exclude_unless:tipo,proforma', 'nullable', 'string', 'max:140'],
             'variable' => ['exclude_unless:tipo,produccion', 'required', 'numeric', 'between:0,100'],
@@ -51,7 +96,7 @@ class DescargaExcelController extends Controller
             'divisor' => ['exclude_unless:tipo,produccion', 'required', 'integer', 'between:1,31'],
             'corte' => ['exclude_unless:tipo,produccion', 'nullable', 'date_format:Y-m-d'],
         ]);
-        if (!empty($f['ajuste']) && empty($f['motivo'])) {
+        if ((int) ($f['ajuste'] ?? 0) !== 0 && blank($f['motivo'] ?? null)) {
             throw ValidationException::withMessages(['motivo' => 'Indica el motivo del ajuste de la proforma.']);
         }
         $produccion = $f['tipo'] === 'produccion';
@@ -63,18 +108,10 @@ class DescargaExcelController extends Controller
             $f['formato'] = TablaDescargas::formato($f['centro']);
         }
         $f['prefijo'] = 'P'.substr($f['periodo'], 5);
-        $consulta = DescargaContenedor::where('centro_costo_id', $f['centro_costo_id'])
-            ->whereBetween('fecha', [$f['desde'], $f['hasta']])
-            ->when($request->filled('facturacion_mes'), fn ($q) => $q->where('facturacion_mes', $f['facturacion_mes']))
-            ->when($request->filled('cliente'), fn ($q) => $q->where('tarifa_cliente_snapshot', $f['cliente']))
-            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,fecha_ingreso'));
-        if ($f['estado'] === 'confirmados') {
-            $consulta->whereIn('estado', ['validado', 'liquidado']);
-        } elseif ($f['estado'] !== 'todos') {
-            $consulta->where('estado', $f['estado']);
-        }
-        $datos = $consulta->orderBy('fecha')->orderBy('id')->limit(2001)->get();
-        if ($datos->isEmpty() || $datos->count() > 2000) {
+        $datos = $this->seleccion($f)
+            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,fecha_ingreso'))
+            ->orderBy('fecha')->orderBy('id')->limit(self::LIMITE + 1)->get();
+        if ($datos->isEmpty() || $datos->count() > self::LIMITE) {
             throw ValidationException::withMessages(['desde' => $datos->isEmpty()
                 ? 'No hay descargas con estos filtros. Revisa el centro, las fechas y el estado.'
                 : 'Hay más de 2.000 descargas. Divide el período para generar el Excel.']);

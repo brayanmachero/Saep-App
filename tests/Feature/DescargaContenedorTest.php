@@ -2609,6 +2609,7 @@ class DescargaContenedorTest extends TestCase
     {
         $this->actingAs($this->createContainerModuleUser(true,'CONTENEDORES_LLENADOR','Llenador'));
         $this->get(route('descarga-contenedores.excel'))->assertForbidden();
+        $this->getJson(route('descarga-contenedores.excel.conteo'))->assertForbidden();
         $this->post(route('descarga-contenedores.excel.descargar'))->assertForbidden();
         $tarifa = $this->createTarifa('CAJ001', 97, 33);
         $this->assertTrue($tarifa->importes([])['requiere_revision_tarifa']);
@@ -2655,6 +2656,40 @@ class DescargaContenedorTest extends TestCase
         $this->patchJson(route('descarga-contenedores.rapido', $d), ['cajas' => 50])
             ->assertUnprocessable()->assertJsonValidationErrors('cajas');
         $this->assertEquals(1352, $d->fresh()->cajas);
+    }
+
+    public function test_excel_conteo_respeta_filtros_y_ofrece_borradores_del_mismo_centro(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS QUILICURA SUB');
+        $otro = $this->createCentroCosto('LTS EL PEÑÓN SUB');
+        $f = $this->filtrosExcel($centro);
+        $this->get(route('descarga-contenedores.excel'))->assertOk()
+            ->assertSee('contenedores-excel.js')->assertSee('contenedores-excel.css');
+        $crear = fn ($codigo, $cambios = []) => DescargaContenedor::create($cambios + [
+            'centro_costo_id' => $centro->id, 'estado' => 'borrador', 'origen' => 'manual',
+            'creado_por' => auth()->id(), 'fecha' => '2026-11-30', 'contenedor' => $codigo,
+            'tarifa_cliente_snapshot' => 'WM', 'facturacion_mes' => 'NOVIEMBRE',
+        ]);
+        $crear('UNO');
+        $crear('DOS', ['fecha' => '2026-11-01']);
+        $crear('TRES', ['tarifa_cliente_snapshot' => 'OTRO']);
+        $crear('CUATRO', ['facturacion_mes' => 'DICIEMBRE']);
+        $crear('CINCO', ['fecha' => '2026-12-01']);
+        $crear('SEIS', ['centro_costo_id' => $otro->id]);
+        $crear('SIETE')->delete();
+
+        $contar = fn ($datos) => $this->getJson(route('descarga-contenedores.excel.conteo', $datos + $f));
+        $filtros = ['cliente' => 'WM', 'facturacion_mes' => 'NOVIEMBRE'];
+        $contar(['estado' => 'confirmados'] + $filtros)->assertOk()
+            ->assertExactJson(['total' => 0, 'clientes' => 0, 'borradores' => 2, 'limite' => 2000]);
+        $contar([])->assertJson(['total' => 4, 'clientes' => 2, 'borradores' => 0]);
+        $cantidad = $contar($filtros)->assertJson(['total' => 2, 'clientes' => 1])->json('total');
+        $this->assertSame($cantidad + 1, $this->excelGenerado($filtros + $f)->getActiveSheet()->getHighestDataRow());
+        $crear('OCHO', ['estado' => 'validado']);
+        $crear('NUEVE', ['estado' => 'liquidado']);
+        $contar(['estado' => 'confirmados'])->assertJson(['total' => 2, 'borradores' => 0]);
+        $contar(['hasta' => '2026-10-31'])->assertUnprocessable()->assertJsonValidationErrors('hasta');
     }
 
     private function filtrosExcel(CentroCosto $centro): array

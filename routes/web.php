@@ -291,6 +291,9 @@ Route::middleware('auth')->group(function () {
         Route::get('descarga-contenedores/excel', [\App\Http\Controllers\DescargaExcelController::class, 'index'])
             ->name('descarga-contenedores.excel')
             ->middleware('modulo:descarga_contenedores,puede_editar');
+        Route::get('descarga-contenedores/excel/conteo', [\App\Http\Controllers\DescargaExcelController::class, 'conteo'])
+            ->name('descarga-contenedores.excel.conteo')
+            ->middleware('modulo:descarga_contenedores,puede_editar');
         Route::post('descarga-contenedores/excel', [\App\Http\Controllers\DescargaExcelController::class, 'descargar'])
             ->name('descarga-contenedores.excel.descargar')
             ->middleware('modulo:descarga_contenedores,puede_editar');
