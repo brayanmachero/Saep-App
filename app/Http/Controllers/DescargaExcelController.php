@@ -31,6 +31,8 @@ class DescargaExcelController extends Controller
                 ->orderBy('facturacion_mes')->pluck('facturacion_mes'),
             'clientes' => DescargaContenedor::whereNotNull('tarifa_cliente_snapshot')->distinct()
                 ->orderBy('tarifa_cliente_snapshot')->pluck('tarifa_cliente_snapshot'),
+            'grupos' => DescargaContenedor::whereNotNull('centro_costo_id')->whereNotNull('raw_row->grupo')
+                ->select(['centro_costo_id', 'raw_row->grupo as grupo'])->distinct()->orderBy('grupo')->get(),
             'formatos' => TablaDescargas::FORMATOS,
         ]);
     }
@@ -44,6 +46,8 @@ class DescargaExcelController extends Controller
             'estado' => ['required', 'in:borrador,validado,liquidado,confirmados,todos'],
             'facturacion_mes' => ['nullable', 'string', 'max:60'],
             'cliente' => ['nullable', 'string', 'max:80'],
+            'grupo' => ['nullable', 'string', 'max:100'],
+            'parcial' => ['exclude_unless:tipo,produccion', 'nullable', 'boolean'],
         ];
     }
 
@@ -53,6 +57,12 @@ class DescargaExcelController extends Controller
             ->where('fecha', '>=', $f['desde'])
             ->where('fecha', '<', \Carbon\CarbonImmutable::parse($f['hasta'])->addDay()->toDateString())
             ->when(filled($f['facturacion_mes'] ?? null), fn ($q) => $q->where('facturacion_mes', $f['facturacion_mes']))
+            ->when(filled($f['grupo'] ?? null), fn ($q) => $q->where('raw_row->grupo', $f['grupo']))
+            ->when(!empty($f['parcial']), fn ($q) => $q->has('participantes')
+                ->whereDoesntHave('participantes', fn ($p) => $p->whereNull('monto_calculado'))
+                ->whereNotNull('pago_colaborador_snapshot')->whereNotNull('pago_unitario_snapshot')
+                ->whereNotNull('unidad_pago_snapshot')->where('requiere_revision_tarifa', false)
+                ->whereNotNull('equipo_descarga')->where('equipo_descarga', '<>', ''))
             ->when(filled($f['cliente'] ?? null), fn ($q) => $q->where('tarifa_cliente_snapshot', $f['cliente']));
 
         return match ($f['estado']) {
@@ -79,6 +89,7 @@ class DescargaExcelController extends Controller
             'borradores' => $borradores,
             'clientes' => (int) $resumen->clientes,
             'limite' => self::LIMITE,
+            ...(!empty($f['parcial']) ? ['excluidos' => $this->seleccion(['parcial' => false] + $f)->count() - $total] : []),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -91,6 +102,7 @@ class DescargaExcelController extends Controller
             'formato' => ['required', Rule::in(['auto', ...array_keys(TablaDescargas::FORMATOS)])],
             'ajuste' => ['exclude_unless:tipo,proforma', 'nullable', 'integer', 'between:-999999999,999999999'],
             'motivo' => ['exclude_unless:tipo,proforma', 'nullable', 'string', 'max:140'],
+            'base_reparto' => ['exclude_unless:tipo,produccion', 'nullable', 'in:descarga,diaria'],
             'variable' => ['exclude_unless:tipo,produccion', 'required', 'numeric', 'between:0,100'],
             'bono' => ['exclude_unless:tipo,produccion', 'nullable', 'integer', 'between:0,99999999'],
             'divisor' => ['exclude_unless:tipo,produccion', 'required', 'integer', 'between:1,31'],
@@ -116,6 +128,9 @@ class DescargaExcelController extends Controller
                 ? 'No hay descargas con estos filtros. Revisa el centro, las fechas y el estado.'
                 : 'Hay más de 2.000 descargas. Divide el período para generar el Excel.']);
         }
+        if (!empty($f['parcial'])) {
+            $f['excluidos'] = $this->seleccion(['parcial' => false] + $f)->count() - $datos->count();
+        }
         if ($f['tipo'] === 'proforma') {
             $libro = (new ProformaRecepcion())->crear($datos, $f);
         } elseif ($produccion) {
@@ -126,7 +141,9 @@ class DescargaExcelController extends Controller
             $libro->excel->setActiveSheetIndex(0);
         }
 
-        $nombre = $f['tipo'].'-'.$f['periodo'].'-'.Str::slug($f['centro']).'-'.$f['estado'].'.xlsx';
+        $nombre = $f['tipo'].'-'.$f['periodo'].'-'.Str::slug($f['centro']).'-'.$f['estado']
+            .(filled($f['grupo'] ?? null) ? '-'.Str::slug($f['grupo']) : '')
+            .(!empty($f['parcial']) ? '-parcial' : '').'.xlsx';
 
         return response()->streamDownload(function () use ($libro) {
             try {

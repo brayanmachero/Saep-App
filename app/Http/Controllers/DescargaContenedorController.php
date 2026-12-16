@@ -61,8 +61,13 @@ class DescargaContenedorController extends Controller
             $query->where('centro_costo_id', $request->input('centro_costo_id'));
         }
 
+        if ($request->input('revision_origen') === 'repetida') {
+            $query->whereJsonContains('raw_row->alertas', 'Fila repetida en origen');
+        } elseif ($request->input('revision_origen') === 'sin_centro') {
+            $query->whereNull('centro_costo_id');
+        }
         if ($puedeGestionarCostos && $request->input('tarifa_estado') === 'revision') {
-            $query->where('requiere_revision_tarifa', true);
+            $this->conTarifaPendiente($query);
         } elseif ($puedeGestionarCostos && $request->input('tarifa_estado') === 'sin_tarifa') {
             $query->whereNull('tarifa_id');
         } elseif ($puedeGestionarCostos && $request->input('tarifa_estado') === 'con_tarifa') {
@@ -101,13 +106,13 @@ class DescargaContenedorController extends Controller
             'validadas' => DescargaContenedor::where('estado', 'validado')->count(),
             'liquidadas' => DescargaContenedor::where('estado', 'liquidado')->count(),
             'revision_tarifa' => $puedeGestionarCostos
-                ? DescargaContenedor::where('requiere_revision_tarifa', true)->count()
+                ? $this->conTarifaPendiente(DescargaContenedor::query())->count()
                 : 0,
             'listos_validar' => $this->readyForValidationQuery()->count(),
             'pendientes_validar' => $this->pendingValidationQuery()->count(),
         ];
 
-        $filterKeys = ['buscar', 'centro_costo_id', 'estado', 'validacion_estado', 'tarifa_estado', 'equipo_estado', 'fecha_desde', 'fecha_hasta'];
+        $filterKeys = ['revision_origen', 'buscar', 'centro_costo_id', 'estado', 'validacion_estado', 'tarifa_estado', 'equipo_estado', 'fecha_desde', 'fecha_hasta'];
         $showValidationQueue = $puedeEditarContenedores
             && !collect($filterKeys)->contains(fn (string $key) => $request->filled($key));
 
@@ -127,6 +132,12 @@ class DescargaContenedorController extends Controller
             'trabajadores' => $form['trabajadores'],
             'perPage' => $perPage,
         ]);
+    }
+
+    private function conTarifaPendiente($query)
+    {
+        return $query->where(fn ($q) => $q->where('requiere_revision_tarifa', true)
+            ->orWhereNull('pago_colaborador_snapshot'));
     }
 
     public function create()
@@ -324,6 +335,7 @@ class DescargaContenedorController extends Controller
         abort_unless(auth()->user()?->tieneAcceso('descarga_contenedores'), 403);
 
         $data = $request->validate([
+            'equipo_descarga' => ['nullable', 'string', 'max:120'],
             'descargas' => ['required', 'array', 'min:1', 'max:200'],
             'descargas.*' => ['integer', 'exists:descarga_contenedores,id'],
             'participantes_json' => ['required', 'string'],
@@ -344,13 +356,25 @@ class DescargaContenedorController extends Controller
 
         DB::transaction(function () use ($data, $payload, &$rows, &$updated, &$skipped) {
             foreach ($data['descargas'] as $id) {
-                $descarga = DescargaContenedor::find($id);
+                $descarga = DescargaContenedor::lockForUpdate()->find($id);
                 if (!$descarga || !$this->canQuickEdit($descarga)) {
                     $skipped++;
                     continue;
                 }
 
+                if (filled($data['equipo_descarga'] ?? null)) {
+                    if ($descarga->estado !== 'borrador') {
+                        $skipped++;
+                        continue;
+                    }
+                    $descarga->update(['equipo_descarga' => trim($data['equipo_descarga'])]);
+                }
                 $this->syncParticipantes($descarga, $payload);
+                if ($descarga->participantes()->count() !== $this->normalizeParticipantesPayload($payload)->count()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'participantes_json' => 'La dotación cambió. Actualiza el listado y revisa los RUT. No se guardó la tanda.',
+                    ]);
+                }
                 $updated++;
                 $rows[] = $this->listRowPayload(
                     $descarga->fresh(['participantes', 'tarifa', 'centroCosto']),
@@ -1531,6 +1555,9 @@ class DescargaContenedorController extends Controller
         })->where(function ($cargoQuery) {
             $this->applyKeywordFilter($cargoQuery, 'cargo_nombre', $this->descargaDotacionCargoKeywords());
 
+            foreach (config('descarga_contenedores.cargos_por_centro', []) as $centro => $cargos) {
+                $cargoQuery->orWhere(fn ($q) => $q->where('centro_costo_nombre', $centro)->whereIn('cargo_nombre', $cargos));
+            }
             $cargoQuery->orWhereHas('cargo', function ($cargo) {
                 $this->applyKeywordFilter($cargo, 'nombre', $this->descargaDotacionCargoKeywords());
             });

@@ -22,9 +22,12 @@ class ContenedoresDotacionSync
             || in_array($c->codigo_talana ?? null, $codigos, true))->pluck('id')->all();
         $nombres = array_map($normal, config('descarga_contenedores.centros', []));
         $cargos = array_map($normal, config('descarga_contenedores.cargos', []));
+        $locales = collect(config('descarga_contenedores.cargos_por_centro', []))
+            ->mapWithKeys(fn ($puestos, $centro) => [$normal($centro) => array_map($normal, $puestos)]);
         $incluido = static fn ($centro, $id, $cargo) =>
             (in_array($id, $ids, true) || Str::contains($normal($centro), $nombres))
-            && Str::contains($normal($cargo), $cargos);
+            && (Str::contains($normal($cargo), $cargos)
+                || in_array($normal($cargo), $locales->get($normal($centro), []), true));
         $cargosPorNombre = DB::table('cargos')->get(['id','nombre'])->keyBy(fn ($c) => $normal($c->nombre));
         $rutKey = static fn ($rut) => strtoupper(preg_replace('/[.\s-]/', '', (string) $rut));
 
@@ -32,7 +35,13 @@ class ContenedoresDotacionSync
         $contratos = DB::table('talana_contratos as c')
             ->leftJoin('talana_personas as p', 'p.talana_id', '=', 'c.persona_talana_id')
             ->where(fn ($q) => $q->whereNull('c.desde')->orWhereDate('c.desde', '<=', now('America/Santiago')->toDateString()))
-            ->orderByDesc('c.desde')->orderByDesc('c.id')
+            ->orderByDesc('c.desde')
+            // En altas simultáneas preferir el vínculo con la ficha de persona confirmada.
+            ->orderByRaw("CASE WHEN p.rut IS NOT NULL
+                AND UPPER(REPLACE(REPLACE(REPLACE(p.rut, '.', ''), '-', ''), ' ', '')) =
+                    UPPER(REPLACE(REPLACE(REPLACE(c.persona_rut, '.', ''), '-', ''), ' ', ''))
+                THEN 0 ELSE 1 END")
+            ->orderByDesc('c.id')
             ->select(['c.id', 'c.talana_id', 'c.persona_talana_id', 'c.persona_nombre', 'c.persona_rut',
                 'c.centro_costo_nombre', 'c.cargo_nombre', 'c.empresa_nombre', 'c.tipo_contrato_nombre',
                 'c.desde', 'c.hasta', 'c.finiquitado', 'c.activo_talana', 'p.rut', 'p.nombre', 'p.apellido_paterno', 'p.apellido_materno']);

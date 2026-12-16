@@ -2424,6 +2424,93 @@ class DescargaContenedorTest extends TestCase
         $this->assertStringNotContainsString('"cámara"', $disposition);
     }
 
+    public function test_gruas_de_penon_y_contratos_simultaneos_usan_la_persona_verificada(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $ayer = now('America/Santiago')->subDay();
+        $data = ['desde' => $ayer, 'persona_rut' => '12345678K', 'cargo_nombre' => 'OPERADOR DE GRUA',
+            'centro_costo_nombre' => 'LTS PEÑON SUB', 'finiquitado' => false];
+        \App\Models\TalanaPersona::create(['talana_id' => 71, 'rut' => '12.345.678-k', 'nombre' => 'Operador QA']);
+        \App\Models\TalanaContrato::create(['talana_id' => 271, 'persona_talana_id' => 71, 'activo_talana' => true] + $data);
+        \App\Models\TalanaContrato::create(['talana_id' => 272, 'persona_talana_id' => 72, 'centro_costo_nombre' => 'LTS PEÑON EST'] + $data);
+        \App\Models\TalanaContrato::create(['talana_id' => 273, 'persona_talana_id' => 73, 'persona_nombre' => 'Grúa externa',
+            'centro_costo_nombre' => 'LTS QUILICURA SUB', 'persona_rut' => '12456789K'] + $data);
+        $sync = app(\App\Services\ContenedoresDotacionSync::class);
+        $this->assertSame(1, $sync->run()['nuevos']);
+        $this->assertSame(0, $sync->run()['nuevos']);
+        $this->assertDatabaseHas('talana_trabajadores', ['rut' => '12345678K', 'talana_id' => 71]);
+        $this->assertDatabaseMissing('talana_trabajadores', ['rut' => '12456789K']);
+        $this->get(route('descarga-contenedores.dotacion', ['buscar' => '12345678K']))
+            ->assertOk()->assertViewHas('trabajadores', fn ($p) => $p->count() === 1);
+    }
+
+    public function test_revisar_repeticiones_y_asignar_equipo_sin_perder_fila_original(): void
+    {
+        $this->actingAs($u = $this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS CAMPOS DE CHILE QA');
+        $worker = $this->createTalanaWorker('Integrante', $centro);
+        $base = ['estado' => 'borrador', 'origen' => 'manual', 'equipo_descarga' => '6012 - CDCH',
+            'creado_por' => $u->id, 'centro_costo_id' => $centro->id];
+        $a = DescargaContenedor::create(['contenedor' => 'OBS001',
+            'raw_row' => ['fila' => 31, 'alertas' => ['Fila repetida en origen']]] + $base);
+        $b = DescargaContenedor::create(['contenedor' => 'OTRO002', 'estado' => 'validado'] + $base);
+        $this->get(route('descarga-contenedores.index', ['revision_origen' => 'repetida', 'tarifa_estado' => 'revision']))
+            ->assertOk()->assertViewHas('descargas', fn ($p) => $p->pluck('id')->all() === [$a->id])
+            ->assertSee('Revisar repetición');
+        $this->postJson(route('descarga-contenedores.equipo-masivo'), [
+            'descargas' => [$a->id, $b->id], 'equipo_descarga' => 'Equipo 2',
+            'participantes_json' => json_encode([['id' => $worker->id, 'porcentaje' => 100]]),
+        ])->assertOk();
+        $this->assertSame('Equipo 2', $a->fresh()->equipo_descarga);
+        $this->assertSame(31, $a->fresh()->raw_row['fila']);
+        $this->assertSame(1, $a->participantes()->count());
+        $this->assertSame('6012 - CDCH', $b->fresh()->equipo_descarga);
+        $this->assertSame(0, $b->participantes()->count());
+        $this->postJson(route('descarga-contenedores.equipo-masivo'), [
+            'descargas' => [$a->id], 'equipo_descarga' => 'Equipo 3',
+            'participantes_json' => json_encode([999999]),
+        ])->assertUnprocessable();
+        $this->assertSame('Equipo 2', $a->fresh()->equipo_descarga);
+        $this->assertSame(1, $a->participantes()->count());
+    }
+
+    public function test_simulacion_por_descarga_conserva_los_saldos_y_muestra_diferencia_diaria(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS QUILICURA SUB');
+        $tarifa = $this->createTarifa('QA001', 75000, 10000);
+        $persona = collect(['Uno','Dos','Tres'])->map(fn ($p) => [
+            'id' => $this->createTalanaWorker($p, $centro)->id, 'porcentaje' => 33.33,
+        ]);
+        foreach (range(1, 3) as $i) {
+            $this->post(route('descarga-contenedores.store'), [
+                'centro_costo_id' => $centro->id, 'equipo_descarga' => 'EQUIPO 1', 'fecha' => '2026-11-02',
+                'facturacion_mes' => 'NOVIEMBRE', 'turno' => 'NOCHE', 'tarifa_id' => $tarifa->id,
+                'participantes_json' => $persona->toJson(), 'contenedor' => 'QATEST'.$i,
+            ])->assertSessionHasNoErrors();
+        }
+        $f = ['tipo' => 'produccion', 'variable' => 0, 'divisor' => 30] + $this->filtrosExcel($centro);
+        $item = DescargaContenedor::where('contenedor', 'QATEST1')->firstOrFail();
+        $item->update(['raw_row' => ['grupo' => 'Operación A']]);
+        $this->get(route('descarga-contenedores.excel'))->assertOk()->assertSee('Operación A');
+        $this->getJson(route('descarga-contenedores.excel.conteo', ['grupo' => 'Operación A'] + $f))->assertJson(['total' => 1]);
+        foreach (['descarga' => 9999, 'diaria' => 10000] as $modo => $esperado) {
+            $libro = $this->excelGenerado(['base_reparto' => $modo] + $f);
+            $this->assertEquals($esperado, $libro->getSheetByName('CTRL')->getCell('I2')->getCalculatedValue());
+            $r = $libro->getSheetByName('RESUMEN_GENERAL');
+            $this->assertEquals($esperado * 3, $r->getCell('O11')->getCalculatedValue());
+            $this->assertEquals($esperado * 3 - 29997, $r->getCell('Q8')->getCalculatedValue());
+        }
+        $item->participantes()->delete();
+        $this->getJson(route('descarga-contenedores.excel.conteo', ['parcial' => 1] + $f))
+            ->assertOk()->assertJson(['total' => 2, 'excluidos' => 1]);
+        $resumen = $this->excelGenerado(['parcial' => 1] + $f)->getSheetByName('RESUMEN_GENERAL');
+        $this->assertStringContainsString('PARCIAL · 1 excluidos', $resumen->getCell('C8')->getValue());
+        $this->assertEquals(19998, $resumen->getCell('O11')->getCalculatedValue());
+        $this->getJson(route('descarga-contenedores.excel.conteo', ['tipo' => 'general', 'parcial' => 1] + $f))
+            ->assertJson(['total' => 3]);
+    }
+
     public function test_contract_refresh_updates_the_directory_and_all_crew_pickers_without_changing_overrides(): void
     {
         $this->actingAs($this->createSuperAdminUser());
@@ -2564,7 +2651,7 @@ class DescargaContenedorTest extends TestCase
         $this->assertEqualsWithDelta(133089 / 11, $res->getCell('O9')->getCalculatedValue(), 0.01);
         $this->assertEquals(0, $res->getCell('O10')->getCalculatedValue());
         $asist = $prod->getSheetByName('ASIST');
-        $this->assertCount(2, $asist->getDataValidationCollection());
+        $this->assertCount(3, $asist->getDataValidationCollection());
         $asist->setCellValue('F2', 'SÍ');
         $asist->setCellValue('F3', 'SÍ');
         $asist->setCellValue('D3', 1);
@@ -2574,6 +2661,13 @@ class DescargaContenedorTest extends TestCase
         $this->assertEquals(2823, $res->getCell('O10')->getCalculatedValue());
         $this->assertEquals(0, $asist->getCell('G3')->getCalculatedValue());
         $this->assertEquals(0, $asist->getCell('G4')->getCalculatedValue());
+        $this->assertEquals(0, $res->getCell('Q8')->getCalculatedValue());
+        $asist->setCellValue('I2', 31);
+        $prod->getCalculationEngine()->clearCalculationCache();
+        $this->assertEquals(87500, $res->getCell('O10')->getCalculatedValue());
+        $asist->setCellValue('I2', 0);
+        $prod->getCalculationEngine()->clearCalculationCache();
+        $this->assertEquals(0, $res->getCell('O10')->getCalculatedValue());
         $this->assertSame('borrador', $d->fresh()->estado);
         $d->participantes()->first()->update(['porcentaje_participacion' => 60]);
         $this->post(route('descarga-contenedores.excel.descargar'), ['tipo'=>'produccion','variable'=>0,'divisor'=>30]+$f)

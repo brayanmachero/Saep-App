@@ -210,6 +210,14 @@
             </div>
             @endif
             <div>
+                <label style="font-size:.75rem;color:var(--text-muted)" for="revision_origen">Revisión</label>
+                <select id="revision_origen" name="revision_origen" class="form-control">
+                    <option value="">Todas las filas</option>
+                    <option value="repetida" @selected(request('revision_origen') === 'repetida')>Repetidas en origen</option>
+                    <option value="sin_centro" @selected(request('revision_origen') === 'sin_centro')>Sin centro de costo</option>
+                </select>
+            </div>
+            <div>
                 <label style="font-size:.75rem;color:var(--text-muted)">Equipo</label>
                 <select name="equipo_estado" class="form-control">
                     <option value="">Todos</option>
@@ -234,7 +242,7 @@
                 </select>
             </div>
             <button type="submit" class="btn-premium" style="height:fit-content"><i class="bi bi-search"></i> Filtrar</button>
-            @if(request()->hasAny(['buscar','centro_costo_id','estado','validacion_estado','tarifa_estado','equipo_estado','fecha_desde','fecha_hasta']))
+            @if(request()->hasAny(['revision_origen','buscar','centro_costo_id','estado','validacion_estado','tarifa_estado','equipo_estado','fecha_desde','fecha_hasta']))
                 <a href="{{ route('descarga-contenedores.index', (int) $perPage === 20 ? [] : ['per_page' => $perPage]) }}" class="btn-secondary" style="height:fit-content"><i class="bi bi-x-lg"></i> Limpiar</a>
             @endif
         </form>
@@ -282,7 +290,11 @@
                                 <input type="checkbox" class="contenedores-select" value="{{ $descarga->id }}" title="Seleccionar {{ $descarga->contenedor ?: 'contenedor' }}">
                             @endif
                         </td>
-                        <td data-cell="fecha">{{ $descarga->fecha?->format('d/m/Y') ?? '—' }}</td>
+                        <td data-cell="fecha">{{ $descarga->fecha?->format('d/m/Y') ?? '—' }}
+                            @if(in_array('Fila repetida en origen', $descarga->raw_row['alertas'] ?? [], true))
+                                <div class="badge warning">Revisar repetición · fila {{ $descarga->raw_row['fila'] ?? '—' }}</div>
+                            @endif
+                        </td>
                         <td data-cell="contenedor">
                             <strong>{{ $descarga->contenedor ?: 'Sin contenedor' }}</strong>
                             <div style="font-size:.75rem;color:var(--text-muted)">{{ $descarga->operacion ?: 'Sin operación' }}</div>

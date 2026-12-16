@@ -71,6 +71,11 @@ return [
         'SUPERVISOR DE OPERACIONES',
     ],
 
+    // Funciones que solo participan en la dotación del centro indicado.
+    'cargos_por_centro' => [
+        'LTS PEÑON SUB' => ['OPERADOR DE GRUA'],
+    ],
+
     // Centros que deben existir en centros_costo (código Talana y modalidad).
     // SUB = empresa propia (NORMAL), EST = servicios transitorios (TRANSITORIO).
     'centros_requeridos' => [

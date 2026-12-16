@@ -39,6 +39,14 @@
                         @endforeach
                     </select>
                 </label>
+                <label>Operación de origen
+                    <select name="grupo" class="form-control">
+                        <option value="">Todas las del centro</option>
+                        @foreach($grupos as $item)
+                            <option value="{{ $item->grupo }}" data-centro="{{ $item->centro_costo_id }}" @selected(old('grupo') === $item->grupo && old('centro_costo_id') == $item->centro_costo_id)>{{ $item->grupo }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <label>Estado
                     <select name="estado" class="form-control">
                         @foreach(['confirmados'=>'Validados y liquidados','validado'=>'Validados','liquidado'=>'Liquidados','borrador'=>'Borradores','todos'=>'Todos, incluidos borradores'] as $key => $label)
@@ -92,12 +100,24 @@
         <section class="excel-panel" data-tipo="produccion" @if(old('tipo', request('tipo')) !== 'produccion') hidden @endif>
             <h3>Simulación de producción</h3>
             <div class="excel-fields">
+                <label>Alcance
+                    <select name="parcial" class="form-control">
+                        <option value="0">Completo · exigir todas las filas</option>
+                        <option value="1" @selected(old('parcial') == '1')>Parcial · solo con equipo y monto</option>
+                    </select>
+                </label>
+                <label>Base del reparto
+                    <select name="base_reparto" class="form-control">
+                        <option value="descarga" @selected(old('base_reparto', 'descarga') === 'descarga')>Por descarga · coincide con SAEP</option>
+                        <option value="diaria" @selected(old('base_reparto') === 'diaria')>Por equipo y turno diario · simulación</option>
+                    </select>
+                </label>
                 <label>Productividad (%)<input name="variable" type="number" step="any" class="form-control" min="0" max="100" value="{{ old('variable', '9.09090909') }}" required></label>
                 <label>Ingreso anterior al corte (opcional)<input name="corte" type="date" value="{{ old('corte') }}" class="form-control"></label>
                 <label>Bono mensual en pesos<input type="number" name="bono" min="0" max="99999999" value="{{ old('bono', 0) }}" class="form-control"></label>
                 <label>Divisor de días<input name="divisor" type="number" min="1" max="31" required class="form-control" value="{{ old('divisor', 31) }}"></label>
             </div>
-            <p class="excel-help">Solo reparto igual, con dotación coincidente por día, equipo y turno. La base diaria se reparte en pesos enteros. El bono se activa al confirmar asistencia en la hoja ASIST. Una falta o licencia lo deja en cero.</p>
+            <p class="excel-help">Solo reparto igual, con dotación coincidente por día, equipo y turno. El reparto diario puede cambiar los saldos por redondeo. En ASIST puedes indicar días de bono verificados antes de confirmar. En blanco se usan los días con dotación. Una falta o licencia lo deja en cero.</p>
         </section>
         <div class="excel-actions">
             <div id="excel-scope" role="status" aria-live="polite" aria-atomic="true">

@@ -3,7 +3,7 @@
     if (!form) return;
 
     const fields = form.elements;
-    const filterKeys = ['centro_costo_id', 'estado', 'desde', 'hasta', 'cliente', 'facturacion_mes'];
+    const filterKeys = ['centro_costo_id', 'estado', 'desde', 'hasta', 'cliente', 'facturacion_mes', 'grupo', 'tipo'];
     const reports = { general: 'Tabla general', proforma: 'Proforma de recepción', produccion: 'Producción simulada' };
     const total = document.getElementById('excel-total');
     const help = document.getElementById('excel-ayuda');
@@ -30,6 +30,11 @@
     function describe() {
         const type = fields.tipo.value;
         const center = fields.centro_costo_id.selectedOptions[0];
+        for (const option of fields.grupo.options) {
+            if (!option.dataset.centro) continue;
+            option.disabled = option.hidden = option.dataset.centro !== fields.centro_costo_id.value;
+            if (option.hidden && option.selected) fields.grupo.selectedIndex = 0;
+        }
         const format = fields.formato.value === 'auto' ? center?.dataset.format : fields.formato.value;
         const notes = [fields.cliente.value, fields.facturacion_mes.value];
         if (type !== 'produccion' && format) {
@@ -42,7 +47,7 @@
         document.getElementById('formato-excel').hidden = type === 'produccion';
         form.querySelectorAll('[data-tipo]').forEach(panel => {
             panel.hidden = panel.dataset.tipo !== type;
-            panel.querySelectorAll('input').forEach(input => input.disabled = panel.hidden);
+            panel.querySelectorAll('input, select').forEach(input => input.disabled = panel.hidden);
         });
         const needsReason = type === 'proforma' && Number(fields.ajuste.value) !== 0;
         fields.motivo.required = needsReason;
@@ -100,7 +105,9 @@
             if (!fields.bono.validity.valid) return status(title, 'Ingresa el bono en pesos enteros, entre 0 y 99.999.999.', false, true);
             if (!fields.divisor.validity.valid) return status(title, 'El divisor debe ser un número entero entre 1 y 31.', false, true);
             if (!fields.corte.validity.valid) return status(title, 'Revisa la fecha de ingreso.', false, true);
-            hint = 'Simulación interna. No modifica pagos.';
+            hint = fields.parcial.value === '1'
+                ? 'Simulación parcial · ' + number.format(results.excluidos) + ' sin equipo o monto fuera del informe.'
+                : 'Simulación interna. No modifica pagos.';
         }
         status(title, hint, true);
     }
@@ -137,7 +144,7 @@
         if (downloading) return;
         form.querySelector('.excel-error')?.remove();
         describe();
-        const query = new URLSearchParams(filterKeys.map(key => [key, fields[key].value])).toString();
+        const query = new URLSearchParams((fields.tipo.value === 'produccion' ? [...filterKeys, 'parcial'] : filterKeys).map(key => [key, fields[key].value])).toString();
         if (force || selection !== query) {
             selection = query;
             request?.abort();

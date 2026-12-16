@@ -91,6 +91,10 @@
             <small class="muted-hint" data-fact-hint>Buscador con dependencias: cliente según operación y tarifas del centro. Si el código es único, se asocia solo.</small>
         </section>
         <section class="contenedores-detail-card" data-drawer-workers>
+            <label data-bulk-team hidden>Equipo de descarga (opcional)
+                <input type="text" maxlength="120" class="form-control" placeholder="Ej. Equipo 1" data-bulk-team-name>
+                <small class="muted-hint">Si indicas un equipo, se aplicará junto con la dotación solo a borradores. En blanco conserva el equipo actual.</small>
+            </label>
             <h4>Trabajadores</h4>
             <div class="worker-picker compact" data-drawer-crew></div>
         </section>
@@ -387,6 +391,7 @@
         fieldsSection.hidden = isBulk || !isEdit;
         factSection.hidden = isBulk ? true : !isEdit;
         workersSection.hidden = !isEdit;
+        drawer.querySelector('[data-bulk-team]').hidden = !isBulk;
         tabsEl.hidden = isBulk || !currentCanEdit;
         tabsEl.querySelectorAll('[data-drawer-tab]').forEach(tab => {
             tab.classList.toggle('is-active', tab.dataset.drawerTab === (isEdit ? 'edit' : 'detail'));
@@ -1270,6 +1275,7 @@
             return;
         }
         mode = 'bulk';
+        drawer.querySelector('[data-bulk-team-name]').value = '';
         currentId = null;
         currentCanEdit = true;
         currentCanDelete = false;
@@ -1291,6 +1297,7 @@
                     method: 'POST',
                     body: JSON.stringify({
                         descargas: [...selectedIds],
+                        equipo_descarga: drawer.querySelector('[data-bulk-team-name]').value.trim(),
                         participantes_json: JSON.stringify(payload),
                     }),
                 });
