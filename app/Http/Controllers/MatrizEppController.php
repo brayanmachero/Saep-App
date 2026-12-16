@@ -12,7 +12,7 @@ class MatrizEppController extends Controller
 {
     public function index(Request $request)
     {
-        $base = json_decode(file_get_contents(resource_path('epp-centros-rv01.json')), true, 512, JSON_THROW_ON_ERROR);
+        $base = MatrizEpp::referencias();
         $centros = InventarioCentroCosto::where('activo', true)->orderBy('nombre')->get(['id','codigo_origen','nombre']);
         $centro = $request->has('centro') ? $centros->firstWhere('id', $request->integer('centro'))
             : ($centros->first(fn ($c) => isset($base[$c->codigo_origen])) ?? $centros->first());
@@ -24,13 +24,9 @@ class MatrizEppController extends Controller
         $catalogo = MatrizEpp::catalogo()->get()->filter([MatrizEpp::class, 'visible'])
             ->toBase()->sortBy('producto.nombre')->groupBy('producto.codigo');
         $filas = collect($referencia['filas'] ?? []);
-        $sugeridos = $filas->filter(fn ($f) => $f['cantidad'] !== null && !$f['nota'] && empty($referencia['nota']))
-            ->keyBy('codigo');
-        $seleccion = $ultima ? json_decode($ultima->variantes, true)
-            : $catalogo->only($sugeridos->keys()->all())->flatten(1)
-                ->filter(fn ($v) => in_array($v->talla, $sugeridos[$v->producto->codigo]['tallas'], true))
-                ->pluck('id')->all();
-        return view('epp.matriz', compact('centros','centro','base','referencia','vigentes','historial','ultima','catalogo','filas','seleccion'));
+        $sugeridos = MatrizEpp::sugeridas($referencia, $catalogo);
+        $seleccion = $ultima ? json_decode($ultima->variantes, true) : $sugeridos;
+        return view('epp.matriz', compact('centros','centro','base','referencia','vigentes','historial','ultima','catalogo','filas','seleccion','sugeridos'));
     }
 
     public function guardar(Request $request, int $centro)

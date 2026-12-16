@@ -1,10 +1,10 @@
 (() => {
     const $ = id => document.getElementById(id);
-    const label = item => [item.nombre, item.talla?.trim()].filter(Boolean).join(' · ');
+    const label = item => [item.nombre, ['estandar','na','n/a'].includes(item.talla?.trim().toLowerCase()) ? '' : item.talla?.trim()].filter(Boolean).join(' · ');
     const centers = window.eppCenters.map(c => ({
         id: c.id, name: [c.codigo_origen, c.nombre].filter(Boolean).join(' · ')
     }));
-    let available = [];
+    let available = [], shown = [], suggestions = [];
 
     function update() {
         const rows = [...$('lineas').children];
@@ -53,14 +53,12 @@
         update();
     }
 
-    const closeArticle = window.eppPicker('variante',()=>available.filter(i=>
+    const refreshArticles = window.eppPicker('variante',()=>shown.filter(i=>
         (!$('categoria').value || $('categoria').value===i.categoria) &&
         (!$('talla').value || $('talla').value===i.talla)
-    ).map(i=>({item:i,name:label(i),keywords:[i.codigo,i.categoria].join(' ')})), o=>{
+    ).map(i=>({item:i,name:label(i),keywords:[i.codigo,i.categoria,i.talla].join(' ')})), o=>{
         $('aviso').textContent='Agregado al pedido · '+o.name;
         add(o.item,1);
-        $('categoria').value='';
-        $('talla').value='';
         $('variante-search').blur();
     });
 
@@ -68,18 +66,34 @@
         $('centro').value=center?.id || '';
         const ids=window.eppMatrices[center?.id];
         available=!center?[]:ids?window.eppCatalog.filter(i=>ids.includes(i.id)):window.eppCatalog;
-        $('alcance').textContent=!center?'Selecciona un centro para ver sus artículos.':ids?
-            (available.length?'Lista de EPP asignados a este centro.':'No hay artículos activos en la lista. Contacta a Bodega.'):'Catálogo general de Bodega.';
-        $('variante-search').disabled=!available.length;
+        const ref = window.eppSuggestions[center?.id];
+        suggestions = ref ? available.filter(item=>ref.includes(item.id)) : [];
+        $('scope').hidden = !suggestions.length;
+        $('picker-variante').hidden = !available.length;
+        $('pick-center').hidden = !!center;
+        $('alcance').textContent = !center ? '' : ids
+            ? (available.length ? 'Lista publicada por Bodega para '+center.name+'.' : 'La lista publicada no tiene artículos activos. Contacta a Bodega.')
+            : suggestions.length ? 'Sugerencias para '+center.name+'. Puedes elegir otros artículos hasta que Bodega publique la lista.'
+            : 'Este centro aún no tiene una lista publicada. Se muestra el catálogo general de Bodega.';
+        $('suggested').textContent = 'Sugeridos ('+suggestions.length+')';
+        setScope(suggestions.length>0);
+        update();
+    }
+
+    function setScope(onlySuggested) {
+        shown = onlySuggested ? suggestions : available;
+        $('suggested').setAttribute('aria-pressed',String(onlySuggested));
+        $('all').setAttribute('aria-pressed',String(!onlySuggested));
         $('aviso').textContent='';
         for(const key of ['categoria','talla']) {
-            const values=[...new Set(available.map(i=>i[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+            const values=[...new Set(shown.map(i=>i[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
             $(key).replaceChildren($(key).options[0],...values.map(v=>new Option(v,v)));
             $(key).value='';
         }
-        closeArticle();
-        update();
+        refreshArticles();
     }
+    $('suggested').onclick=()=>setScope(true);
+    $('all').onclick=()=>setScope(false);
 
     const initial = centers.find(c=>String(c.id)===$('centro').value);
     window.eppPicker('centro',()=>centers,changeCenter,initial);

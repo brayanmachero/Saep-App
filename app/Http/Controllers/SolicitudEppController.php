@@ -46,15 +46,26 @@ class SolicitudEppController extends Controller
             return redirect()->route('epp.portal', ['pedido'=>$target])->withFragment('pedido-'.$target);
         }
         $centers = $identity ? InventarioCentroCosto::where('activo', true)->orderBy('nombre')->get(['id','nombre','codigo_origen']) : collect();
-        $catalog = $identity ? MatrizEpp::catalogo()->get()->filter(fn ($v) => MatrizEpp::visible($v))->map(fn ($v) => $this->item($v))->sortBy('nombre')->values() : collect();
+        $variants = $identity ? MatrizEpp::catalogo()->get()->filter([MatrizEpp::class, 'visible'])->toBase() : collect();
+        $catalog = $variants->map(fn ($v) => $this->item($v))->sortBy('nombre')->values();
+        $matrices = $identity ? MatrizEpp::publicadas() : [];
+        $suggestions = [];
+        if ($identity) {
+            $references = MatrizEpp::referencias();
+            $byCode = $variants->groupBy('producto.codigo');
+            foreach ($centers as $center) {
+                if (!isset($matrices[$center->id]) && isset($references[$center->codigo_origen])) {
+                    $suggestions[$center->id] = MatrizEpp::sugeridas($references[$center->codigo_origen], $byCode);
+                }
+            }
+        }
         $history = $identity ? $this->orders()->where('email', $identity['email'])->latest('id')->limit(10)->get() : collect();
         if ($identity && $target && !$history->contains('id', $target)) {
             $requested = $this->orders()->where('email',$identity['email'])->find($target);
             if ($requested) $history->prepend($requested);
         }
         $history->each(fn ($order) => $this->prepareOrder($order));
-        $matrices = $identity ? MatrizEpp::publicadas() : [];
-        return view('epp.portal', compact('identity','centers','catalog','history','matrices'));
+        return view('epp.portal', compact('identity','centers','catalog','history','matrices','suggestions'));
     }
 
     private function item(InventarioVariante $v): array

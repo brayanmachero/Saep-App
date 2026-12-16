@@ -4,14 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Solicitud de EPP | SAEP</title>
-    <link rel="stylesheet" href="{{ asset('css/epp-portal.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('css/epp-portal.css') }}?v=20261216e">
 </head>
-<body>
+<body class="{{ $identity ? 'signed' : 'guest' }}">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
     <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
     <symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></symbol>
     <symbol id="send" viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/></symbol>
 </svg>
+@if($identity)
 <header><div class="wrap top">
     <img src="{{ asset('brand/wp/Logo_Saep.svg') }}" alt="SAEP"><span class="division">Bodega</span>
     @if($identity)
@@ -22,8 +23,17 @@
         </details>
     @endif
 </div></header>
+@endif
 <main class="wrap">
+@if($identity)
 <div class="hero"><h1>Solicitud de EPP</h1><p>Equipos de protección e insumos para tu centro de trabajo.</p></div>
+@else
+<div class="login-photo"><div><span>Bodega SAEP</span><h1>Solicitud de EPP</h1><p>Solicita equipos de protección para tu centro y revisa el estado de tus pedidos.</p></div></div>
+<div class="login-panel"><div class="login-content">
+    <img src="{{ asset('brand/wp/Logo_Saep.svg') }}" alt="SAEP" width="145">
+    <h2>Inicia sesión</h2>
+    <p>Usa tu cuenta corporativa <strong>@saep.cl</strong> para acceder a Bodega.</p>
+@endif
 @if($errors->any())
     <section role="alert"><strong>Revisa la solicitud</strong><ul>
     @foreach($errors->messages() as $field => $messages)
@@ -32,7 +42,13 @@
     @endforeach</ul></section>
 @endif
 @if(!$identity)
-    <section><h2>Ingresa con tu cuenta SAEP</h2><p>Tu nombre y correo se completarán con tu cuenta corporativa.</p><a class="button" href="{{ route('epp.login') }}">Continuar con Microsoft</a></section>
+    <a class="ms-signin" href="{{ route('epp.login') }}">
+        <svg viewBox="0 0 21 21" aria-hidden="true" style="stroke:none">
+            <path fill="#f25022" d="M0 0h10v10H0z"/><path fill="#7fba00" d="M11 0h10v10H11z"/>
+            <path fill="#00a4ef" d="M0 11h10v10H0z"/><path fill="#ffb900" d="M11 11h10v10H11z"/>
+        </svg>Iniciar sesión con Microsoft
+    </a>
+</div></div>
 @else
     @if(session('pedido_ok'))<section class="success" role="status"><strong>Bodega recibió tu solicitud #{{ session('pedido_ok') }}.</strong> <a href="#pedido-{{ session('pedido_ok') }}">Ver seguimiento</a></section>@endif
     <form method="post" action="{{ route('epp.store') }}" id="pedido">
@@ -47,13 +63,18 @@
                     <label>Mes del pedido<input type="month" name="mes" required value="{{ old('mes', now()->format('Y-m')) }}"></label>
                 </div>
             </section>
-            <section>
+            <section class="products">
                 <h2><b>2</b>Artículos de protección</h2>
-                @include('epp.selector',['key'=>'variante','title'=>'Agregar artículo','placeholder'=>'Nombre, código o talla'])
                 <p id="alcance" class="hint" role="status"></p>
+                <div class="scope" id="scope" hidden>
+                    <button type="button" id="suggested" aria-pressed="true">Sugeridos</button>
+                    <button type="button" id="all" aria-pressed="false">Catálogo completo</button>
+                </div>
+                @include('epp.selector',['key'=>'variante','title'=>'Agregar artículo','placeholder'=>'Nombre, código o talla'])
+                <div id="pick-center"><svg><use href="#box"/></svg>Elige un centro de costo para ver los artículos.</div>
                 <p id="aviso" role="status"></p>
             </section>
-            <section>
+            <section class="supplies">
                 <h2><b>3</b>Insumos generales <small>Opcional</small></h2>
                 <label for="insumos">Insumos y cantidades</label>
                 <textarea id="insumos" name="insumos" maxlength="3000" rows="3" placeholder="Ej. 2 resmas de papel tamaño carta">{{ old('insumos') }}</textarea>
@@ -78,12 +99,13 @@
     </section>
     <script>
         window.eppCenters={{ Illuminate\Support\Js::from($centers) }};
+        window.eppSuggestions={{ Illuminate\Support\Js::from($suggestions) }};
         window.eppMatrices={{ Illuminate\Support\Js::from($matrices) }};
         window.eppCatalog={{ Illuminate\Support\Js::from($catalog) }};
         window.eppOld={{ Illuminate\Support\Js::from(old('cantidades', [])) }};
     </script>
-    <script src="{{ asset('js/epp-picker.js') }}?v=20261216c"></script>
-    <script src="{{ asset('js/epp-portal.js') }}?v=20261216c"></script>
+    <script src="{{ asset('js/epp-picker.js') }}?v=20261216e"></script>
+    <script src="{{ asset('js/epp-portal.js') }}?v=20261216e"></script>
 @endif
 </main>
 </body></html>

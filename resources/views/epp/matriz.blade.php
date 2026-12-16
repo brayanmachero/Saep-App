@@ -36,7 +36,7 @@ $marcados=$errors->any() && !$errors->has('version') ? old('variantes',[]) : $se
 </form>
 <section class="epp-request">
 <h3>{{ $centro->codigo_origen }} {{ $centro->nombre }}</h3>
-<p>Formulario actual <strong class="epp-ok">{{ $activa===null ? 'Catálogo general' : count($activa).' variantes asignadas' }}</strong>
+<p>Formulario actual <strong class="epp-ok">{{ $activa===null ? ($sugeridos ? count($sugeridos).' sugerencias y catálogo general' : 'Catálogo general') : count($activa).' variantes asignadas' }}</strong>
 @if($ultima?->accion==='borrador') <span class="epp-warn">Borrador sin publicar</span>@endif</p>
 @if($referencia)
 <details open><summary><strong>Referencia del 21/10/2026 · {{ $referencia['nombre'] }} · {{ $referencia['personas'] }} personas</strong></summary>

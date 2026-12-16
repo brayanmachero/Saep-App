@@ -30,6 +30,10 @@ class MatrizEppTest extends TestCase
         $item = InventarioProducto::create(['nombre'=>'Guante especial','codigo'=>'TEST-EPP','activo'=>true]);
         $first = $item->variantes()->create(['talla'=>'S','activo'=>true])->id;
         $second = $item->variantes()->create(['talla'=>'M','activo'=>true])->id;
+        $guante = InventarioProducto::create(['nombre'=>'Guante Pu-Flex','codigo'=>'GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC','activo'=>true]);
+        $suggested = $guante->variantes()->create(['talla'=>'7','activo'=>true])->id;
+        $guante->variantes()->create(['talla'=>'11','activo'=>true]);
+        $this->get(route('epp.portal'))->assertOk()->assertViewHas('suggestions', [$center->id=>[$suggested]]);
         $excluded = InventarioProducto::create(['nombre'=>'Chaleco Citylux','codigo'=>'TEST-EXC','activo'=>true])
             ->variantes()->create(['talla'=>'S','activo'=>true])->id;
         $url = route('inventario-bodega.epp.matriz.guardar',$center);
@@ -45,7 +49,7 @@ class MatrizEppTest extends TestCase
         $this->post($url, $input)->assertSessionHasErrors('version');
         $this->post($url, ['version'=>1]+$input)->assertSessionHasNoErrors();
         $this->post($url, ['version'=>2,'accion'=>'borrador','variantes'=>[$second]]+$input)->assertSessionHasNoErrors();
-        $this->get(route('epp.portal'))->assertOk()->assertViewHas('matrices',[$center->id=>[$first]]);
+        $this->get(route('epp.portal'))->assertOk()->assertViewHas('matrices',[$center->id=>[$first]])->assertViewHas('suggestions', []);
         $this->get($view)->assertOk()->assertSee('Borrador sin publicar');
         $order = ['folio'=>(string) Str::uuid(),'centro_id'=>$center->id,'mes'=>'2026-12','cantidades'=>[$second=>1]];
         $this->post(route('epp.store'),$order)->assertSessionHasErrors('cantidades');

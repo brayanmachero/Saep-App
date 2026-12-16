@@ -3,6 +3,7 @@
     const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     window.eppPicker = function(key, options, onPick, current) {
         const root = $('picker-'+key), input = $(key+'-search'), list = $(key+'-list');
+        const inline = key==='variante';
         const panel = root.querySelector('.picker-panel');
         let results = [], active = -1, selected = current?.name || '';
         input.value = selected;
@@ -25,6 +26,12 @@
                 option.id = key+'-option-'+index;
                 option.setAttribute('role','option');
                 option.textContent = item.name;
+                if(inline) {
+                    const icon = document.createElement('span');
+                    icon.setAttribute('aria-hidden','true');
+                    icon.textContent = '+';
+                    option.append(icon);
+                }
                 option.addEventListener('mousedown',e=>e.preventDefault());
                 option.addEventListener('click',()=>choose(item));
                 return option;
@@ -37,6 +44,11 @@
         }
 
         function close() {
+            if(inline) {
+                input.value='';
+                show();
+                return;
+            }
             input.setCustomValidity('');
             input.value = selected;
             panel.hidden = true;
@@ -46,7 +58,7 @@
 
         function choose(item) {
             selected = key === 'variante' ? '' : item.name;
-            close();
+            if(!inline) close();
             onPick(item);
         }
 
@@ -76,9 +88,9 @@
             if(results.length) highlight(e.key==='ArrowDown' ? (active+1)%results.length : active<=0 ? results.length-1 : active-1);
         });
         root.addEventListener('focusout',e=>{
-            if(e.relatedTarget && !root.contains(e.relatedTarget)) close();
+            if(!inline && e.relatedTarget && !root.contains(e.relatedTarget)) close();
         });
-        document.addEventListener('pointerdown', e=>{if(!root.contains(e.target)) close();});
+        document.addEventListener('pointerdown', e=>{if(!inline && !root.contains(e.target)) close();});
         root.querySelectorAll('select').forEach(el=>el.addEventListener('change',show));
         input.form?.addEventListener('reset',close);
         return close;
