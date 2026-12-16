@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\InventarioCentroCosto;
+use App\Services\MatrizEpp;
 use App\Models\InventarioVariante;
 use App\Models\InventarioUbicacion;
 use App\Services\InventarioStockService;
@@ -25,20 +26,6 @@ class SolicitudEppController extends Controller
         return $request->session()->get('epp.microsoft_identity');
     }
 
-    private function variants()
-    {
-        return InventarioVariante::with('producto')->where('activo', true)->whereHas('producto', fn ($q) => $q->where('activo', true));
-    }
-
-    private function publicItem(InventarioVariante $variant): bool
-    {
-        $type = Str::lower(trim(Str::ascii($variant->producto->tipo ?? '')));
-        $category = Str::lower(trim(Str::ascii($variant->producto->categoria ?? '')));
-        if (in_array($type, ['uniforme', 'uniformes'], true) || $category === 'calzado') return false;
-        $name = Str::lower(Str::ascii($variant->producto->nombre));
-        return !preg_match('/\b(poleras?|pantalon(?:es)?|zapatos?|botin(?:es)?|micropolar(?:es)?|parkas?|jardineras?|primeras?\s+capas?|cuellos?|gorros?|geologos?|chalecos?\s+citylux)\b/', $name);
-    }
-
     public function login(Request $request, ReservaVehiculoMicrosoftAuthService $auth)
     {
         if (! $auth->estaConfigurado()) {
@@ -59,14 +46,15 @@ class SolicitudEppController extends Controller
             return redirect()->route('epp.portal', ['pedido'=>$target])->withFragment('pedido-'.$target);
         }
         $centers = $identity ? InventarioCentroCosto::where('activo', true)->orderBy('nombre')->get(['id','nombre','codigo_origen']) : collect();
-        $catalog = $identity ? $this->variants()->get()->filter(fn ($v) => $this->publicItem($v))->map(fn ($v) => $this->item($v))->sortBy('nombre')->values() : collect();
+        $catalog = $identity ? MatrizEpp::catalogo()->get()->filter(fn ($v) => MatrizEpp::visible($v))->map(fn ($v) => $this->item($v))->sortBy('nombre')->values() : collect();
         $history = $identity ? $this->orders()->where('email', $identity['email'])->latest('id')->limit(10)->get() : collect();
         if ($identity && $target && !$history->contains('id', $target)) {
             $requested = $this->orders()->where('email',$identity['email'])->find($target);
             if ($requested) $history->prepend($requested);
         }
         $history->each(fn ($order) => $this->prepareOrder($order));
-        return view('epp.portal', compact('identity','centers','catalog','history'));
+        $matrices = $identity ? MatrizEpp::publicadas() : [];
+        return view('epp.portal', compact('identity','centers','catalog','history','matrices'));
     }
 
     private function item(InventarioVariante $v): array
@@ -123,7 +111,11 @@ class SolicitudEppController extends Controller
             if ($existing) { abort_unless($existing->email === $identity['email'], 409); return $existing->id; }
             $ids = array_keys($quantities);
             if (array_filter($ids, fn ($id) => !ctype_digit((string)$id) || (int)$id < 1)) throw ValidationException::withMessages(['cantidades'=>'Selección de artículo inválida.'])->redirectTo(route('epp.portal'));
-            $variants = $this->variants()->whereKey($ids)->lockForUpdate()->get()->filter(fn ($v) => $this->publicItem($v));
+            $allowed = MatrizEpp::publicadas($center->id)[$center->id] ?? null;
+            if ($allowed !== null && array_diff($ids, $allowed)) {
+                throw ValidationException::withMessages(['cantidades'=>'Hay artículos que no corresponden al centro seleccionado. Revisa las líneas indicadas.'])->redirectTo(route('epp.portal'));
+            }
+            $variants = MatrizEpp::catalogo()->whereKey($ids)->lockForUpdate()->get()->filter(fn ($v) => MatrizEpp::visible($v));
             if ($variants->count() !== count($ids)) throw ValidationException::withMessages(['cantidades'=>'Un artículo ya no está disponible en el catálogo. Revisa el pedido.'])->redirectTo(route('epp.portal'));
             $items = $variants->map(fn ($v) => $this->item($v) + ['cantidad'=>(int)$quantities[$v->id]])->values();
             $id = DB::table('solicitudes_epp')->insertGetId(['folio'=>$data['folio'],'nombre'=>$identity['name'],'email'=>$identity['email'],'centro_id'=>$center->id,'centro'=>trim($center->codigo_origen.' '.$center->nombre),'mes'=>$data['mes'],'articulos'=>$items->toJson(),'insumos'=>$data['insumos'] ?? null,'created_at'=>now(),'updated_at'=>now()]);
@@ -173,9 +165,10 @@ class SolicitudEppController extends Controller
         $central = $this->central();
         $balances = $central && $requests->isNotEmpty() ? app(InventarioStockService::class)->balances($central) : collect();
         $stock = $this->stockByVariant($central);
+        $published = $requests->isEmpty() ? [] : MatrizEpp::publicadas();
         foreach ($requests as $order) {
             $this->prepareOrder($order);
-            $order->options = $this->alternatives($order, $balances, $stock);
+            $order->options = $this->alternatives($order, $balances, $stock, $published);
         }
         return view('epp.inbox', compact('requests', 'filters', 'counts', 'central', 'stock'));
     }
@@ -221,9 +214,10 @@ class SolicitudEppController extends Controller
         $order->estado = $order->completada_en ? 'Completada' : ($order->events ? 'En gestión' : 'Pendiente');
     }
 
-    private function alternatives($order, $balances, $stock): array
+    private function alternatives($order, $balances, $stock, ?array $published = null): array
     {
         $options = [];
+        $allowed = ($published ?? MatrizEpp::publicadas($order->centro_id))[$order->centro_id] ?? null;
         $demand = clone $order->demand;
         foreach ($order->pending as $proposal) {
             $id = $proposal['nuevo']['id'];
@@ -240,6 +234,7 @@ class SolicitudEppController extends Controller
                 continue;
             }
             foreach ($balances as $variant) {
+                if ($allowed !== null && (!in_array($variant->id, $allowed, true) || !MatrizEpp::visible($variant))) continue;
                 if ($variant->id == $item['id'] || $variant->stock_actual - $demand->get($variant->id, 0) < $item['cantidad']) {
                     continue;
                 }
@@ -358,6 +353,13 @@ class SolicitudEppController extends Controller
             $event = $events[$index];
             if ($event['respuesta'] === $answer) return;
             abort_if($order->completada_en || $event['respuesta'] !== 'pendiente',409,'Esta propuesta ya fue resuelta.');
+            if ($answer === 'aceptada') {
+                $allowed = MatrizEpp::publicadas($order->centro_id)[$order->centro_id] ?? null;
+                $variant = MatrizEpp::catalogo()->find($event['nuevo']['id']);
+                if ($allowed !== null && (!$variant || !MatrizEpp::visible($variant) || !in_array($variant->id, $allowed, true))) {
+                    throw ValidationException::withMessages(['reemplazo'=>'El reemplazo ya no está disponible para este centro. Solicita otra alternativa a Bodega.']);
+                }
+            }
             $event['respuesta'] = $answer;
             $event['respondida_en'] = now()->toDateTimeString();
             $event['respondida_por'] = $identity['email'];

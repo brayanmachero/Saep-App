@@ -1,0 +1,3722 @@
+{
+  "25-SUB": {
+    "nombre": "CCU Calera de Tango Sub",
+    "personas": 0,
+    "nota": "Centro activo sin trabajadores vigentes: stock crítico 0 hasta que tenga dotación. Se mantiene en la lista.",
+    "filas": []
+  },
+  "105-SUB": {
+    "nombre": "CCU Central Quilicura Sub",
+    "personas": 97,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 9,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 96,
+        "cantidad": 96,
+        "frecuencia": "Todos los meses",
+        "reserva": 10,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 10,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 96,
+        "cantidad": 96,
+        "frecuencia": "Todos los meses",
+        "reserva": 10,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 11,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 56,
+        "cantidad": 120,
+        "frecuencia": "Todos los meses",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 12,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Todos los meses",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 13,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 96,
+        "cantidad": 96,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 10,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 14,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 56,
+        "cantidad": 56,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 15,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 56,
+        "cantidad": 56,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 16,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 87,
+        "cantidad": 87,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 9,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 17,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 18,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 9,
+        "cantidad": 9,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 19,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 96,
+        "cantidad": 96,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 10,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "124-SUB": {
+    "nombre": "CCU La Vara Sub",
+    "personas": 5,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 23,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 24,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 25,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 1,
+        "cantidad": 3,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 26,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 3,
+        "cantidad": 3,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 27,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 28,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 29,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 30,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 31,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 32,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "15-SUB": {
+    "nombre": "CCU Lampa Sub",
+    "personas": 32,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 36,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Todos los meses",
+        "reserva": 4,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 37,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Todos los meses",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 38,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 8,
+        "cantidad": 18,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 39,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 21,
+        "cantidad": 21,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 40,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 41,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 42,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 43,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 29,
+        "cantidad": 29,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 44,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 45,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 46,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "8-SUB": {
+    "nombre": "CCU Modelo Sub",
+    "personas": 80,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 50,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 80,
+        "cantidad": 80,
+        "frecuencia": "Todos los meses",
+        "reserva": 8,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 51,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 80,
+        "cantidad": 80,
+        "frecuencia": "Todos los meses",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 52,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 59,
+        "cantidad": 127,
+        "frecuencia": "Todos los meses",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 53,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 54,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 80,
+        "cantidad": 80,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 55,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 59,
+        "cantidad": 59,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 56,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 59,
+        "cantidad": 59,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 57,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 69,
+        "cantidad": 69,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 7,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 58,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 11,
+        "cantidad": 11,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 59,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 80,
+        "cantidad": 80,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "42-SUB": {
+    "nombre": "CCU Planta Circular Sub",
+    "personas": 10,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 63,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 64,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 65,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 6,
+        "cantidad": 13,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 66,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 67,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 68,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 6,
+        "cantidad": 6,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 69,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 6,
+        "cantidad": 6,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 70,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 71,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "20-SUB": {
+    "nombre": "CCU Rancagua Sub",
+    "personas": 23,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 75,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 23,
+        "cantidad": 23,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 76,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 23,
+        "cantidad": 23,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 77,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 19,
+        "cantidad": 41,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 78,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 79,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 23,
+        "cantidad": 23,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 80,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 81,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 82,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 21,
+        "cantidad": 21,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 83,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 84,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 23,
+        "cantidad": 23,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "19-SUB": {
+    "nombre": "CCU Renca Planta Sub",
+    "personas": 9,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 88,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 89,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 90,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 6,
+        "cantidad": 6,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 91,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 92,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 6,
+        "cantidad": 6,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 93,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 94,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 95,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "134-SUB": {
+    "nombre": "CCU Renca Sub",
+    "personas": 83,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 99,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 83,
+        "cantidad": 83,
+        "frecuencia": "Todos los meses",
+        "reserva": 9,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 100,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 83,
+        "cantidad": 83,
+        "frecuencia": "Todos los meses",
+        "reserva": 9,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 101,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 44,
+        "cantidad": 95,
+        "frecuencia": "Todos los meses",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 102,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 29,
+        "cantidad": 29,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 103,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 83,
+        "cantidad": 83,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 9,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 104,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 44,
+        "cantidad": 44,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 105,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 44,
+        "cantidad": 44,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 106,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 73,
+        "cantidad": 73,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 107,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 108,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 83,
+        "cantidad": 83,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 9,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "114-SUB": {
+    "nombre": "CCU Sur Sub",
+    "personas": 45,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 112,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 45,
+        "cantidad": 45,
+        "frecuencia": "Todos los meses",
+        "reserva": 5,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 113,
+        "nombre": "Sobre Lente OX Claro 3M 12163 URZKEN",
+        "codigo": "SOBRE-LENTE-OX-CLARO-3M-12163-URZKEN",
+        "duracion": "1 mes",
+        "personas": 45,
+        "cantidad": 45,
+        "frecuencia": "Todos los meses",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 114,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 30,
+        "cantidad": 65,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 115,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 10,
+        "cantidad": 10,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 116,
+        "nombre": "Casco Activex I Amarillo Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-AMARILLO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 45,
+        "cantidad": 45,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 117,
+        "nombre": "Visor Malla 8x16 Adosable al Casco URZKEN",
+        "codigo": "VISOR-MALLA-8X16-ADOSABLE-AL-CASCO-URZKEN",
+        "duracion": "3 meses",
+        "personas": 30,
+        "cantidad": 30,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 118,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "2 meses",
+        "personas": 30,
+        "cantidad": 30,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 119,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 40,
+        "cantidad": 40,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 120,
+        "nombre": "Geologo CoverWork Engineer Amarillo - Supervisor Saep RAC",
+        "codigo": "GEOLOGO-COVERWORK-ENGINEER-AMARILLO-SUPERVISOR-SAEP-RAC",
+        "duracion": "1 año",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Cada 1 año: Nov",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 121,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 45,
+        "cantidad": 45,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "37-SUB": {
+    "nombre": "DHL Global Sub",
+    "personas": 21,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 125,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 21,
+        "cantidad": 21,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 126,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": "GUANTE-CABRITILLA-ACTIVEX-SIN-FORRO-GRIS-CABRITILLA-TRECK",
+        "duracion": "2 meses",
+        "personas": 13,
+        "cantidad": 13,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "XL"
+        ]
+      },
+      {
+        "fila": 127,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 13,
+        "cantidad": 13,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 128,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 129,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 21,
+        "cantidad": 21,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "18-SUB": {
+    "nombre": "DHL Lo Aguirre Sub",
+    "personas": 1,
+    "nota": "CD NO ESTA CONSIDERADO, NO TENEMOS ESA OPERACIÓN. ",
+    "filas": [
+      {
+        "fila": 133,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 134,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 135,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "132-SUB": {
+    "nombre": "La Polar Subcontrato Sub",
+    "personas": 73,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 139,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": "GUANTE-CABRITILLA-ACTIVEX-SIN-FORRO-GRIS-CABRITILLA-TRECK",
+        "duracion": "2 meses",
+        "personas": 39,
+        "cantidad": 39,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 4,
+        "nota": "No aplica ese epp",
+        "tallas": [
+          "XL"
+        ]
+      },
+      {
+        "fila": 140,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "2 meses",
+        "personas": 1,
+        "cantidad": 39,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 4,
+        "nota": "Solo  lo usa una persona que esta en el sorter.",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 141,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "3 meses",
+        "personas": 39,
+        "cantidad": 39,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 142,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 18,
+        "cantidad": 18,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 143,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 73,
+        "cantidad": 73,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "23-SUB": {
+    "nombre": "LTS Campos de Chile Sub",
+    "personas": 25,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 147,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "ELIMANAR",
+        "tallas": []
+      },
+      {
+        "fila": 148,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": null,
+        "duracion": "1 mes",
+        "personas": 23,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "3 unidades Preguntar a",
+        "tallas": []
+      },
+      {
+        "fila": 149,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "1 semana",
+        "personas": 23,
+        "cantidad": 99,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 150,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "ELIMANAR",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 151,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 24,
+        "cantidad": 24,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 152,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 153,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 25,
+        "cantidad": 25,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "44-SUB": {
+    "nombre": "LTS LOA Logistica Inversa Sub",
+    "personas": 19,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 157,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 15,
+        "cantidad": 15,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "NO ESTA EN TARIFA\nVer  JR",
+        "tallas": []
+      },
+      {
+        "fila": 158,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": null,
+        "duracion": "1 mes",
+        "personas": 15,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "reemplazo pu flex",
+        "tallas": []
+      },
+      {
+        "fila": 159,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 15,
+        "cantidad": 15,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "elimanr",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 160,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 15,
+        "cantidad": 15,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 161,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 162,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      },
+      {
+        "fila": 163,
+        "nombre": "Gorro tipo legionario",
+        "codigo": null,
+        "duracion": "6 meses",
+        "personas": 15,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "NO ESTA EN TARIFA, INCORPORAR.",
+        "tallas": []
+      }
+    ]
+  },
+  "9-SUB": {
+    "nombre": "LTS Lo Aguirre Sub",
+    "personas": 2,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 167,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 168,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "136-SUB": {
+    "nombre": "LTS Peñon (Walmart) Sub",
+    "personas": 30,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 172,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 6,
+        "cantidad": 4,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 173,
+        "nombre": "Gorro tipo legionario",
+        "codigo": null,
+        "duracion": "6 meses",
+        "personas": 6,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "NO ESTA EN TARIFA, INCORPORAR",
+        "tallas": []
+      },
+      {
+        "fila": 174,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": null,
+        "duracion": "1 mes",
+        "personas": 24,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "3 maquinas postura de film",
+        "tallas": []
+      },
+      {
+        "fila": 175,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "1 semana",
+        "personas": 24,
+        "cantidad": 103,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 176,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 6,
+        "cantidad": 4,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "SOLO GRUA",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 177,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 28,
+        "cantidad": 28,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 178,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 179,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 30,
+        "cantidad": 30,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "43-SUB": {
+    "nombre": "LTS Peñon Logistica Inversa Sub",
+    "personas": 25,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 183,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 184,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": null,
+        "duracion": "1 mes",
+        "personas": 19,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "REEMPLAZA PU FLEX",
+        "tallas": []
+      },
+      {
+        "fila": 185,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "ELIMNAR",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 186,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 187,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 3,
+        "cantidad": 6,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 188,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 25,
+        "cantidad": 25,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      },
+      {
+        "fila": 189,
+        "nombre": "Gorro tipo legionario",
+        "codigo": "Gorro tipo legionario",
+        "duracion": "6 meses",
+        "personas": 19,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "NO ESTA EN TARIFA, CONSIDERAR",
+        "tallas": []
+      }
+    ]
+  },
+  "106-SUB": {
+    "nombre": "LTS Quilicura (Walmart) Sub",
+    "personas": 33,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 193,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 3,
+        "cantidad": 3,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "ELIMINAR",
+        "tallas": []
+      },
+      {
+        "fila": 194,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": null,
+        "duracion": "1 mes",
+        "personas": 22,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "3 maquinas postura film",
+        "tallas": []
+      },
+      {
+        "fila": 195,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "1 semana",
+        "personas": 22,
+        "cantidad": 95,
+        "frecuencia": "Todos los meses",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 196,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 mes",
+        "personas": 3,
+        "cantidad": 3,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "ELIMNAR",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 197,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 25,
+        "cantidad": 25,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 198,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 199,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 33,
+        "cantidad": 33,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "30-SUB": {
+    "nombre": "Maersk Deposito Sub",
+    "personas": 8,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 203,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 204,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "1 mes",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 205,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "CASCO CAFÉ",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 206,
+        "nombre": "Cubre Nuca Naranjo URZKEN",
+        "codigo": "CUBRE-NUCA-NARANJO-URZKEN",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 207,
+        "nombre": "Respirador Medio Rostro 3M 6200 RAC",
+        "codigo": "RESPIRADOR-MEDIO-ROSTRO-3M-6200-RAC",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "ELIMAR",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 208,
+        "nombre": "Filtro 3M 7093c Mixto P100 VAP. ORG. Y GASES ACIDOS RAC",
+        "codigo": "FILTRO-3M-7093C-MIXTO-P100-VAP-ORG-Y-GASES-ACIDOS-RAC",
+        "duracion": "2 meses",
+        "personas": 8,
+        "cantidad": 16,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "ALIMINAR",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 209,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 210,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "38-SUB": {
+    "nombre": "Maersk Malvilla Sub",
+    "personas": 7,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 214,
+        "nombre": "Lente Spy SteelPro (claro o in-out, según tarea)",
+        "codigo": "LENTE-SPY-STEELPRO (CLARO / IN-OUT)",
+        "duracion": "1 mes",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": []
+      },
+      {
+        "fila": 215,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "1 mes",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Todos los meses",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 216,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "CASCO GRIS",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 217,
+        "nombre": "Cubre Nuca Naranjo URZKEN",
+        "codigo": "CUBRE-NUCA-NARANJO-URZKEN",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 218,
+        "nombre": "Respirador Medio Rostro 3M 6200 RAC",
+        "codigo": "RESPIRADOR-MEDIO-ROSTRO-3M-6200-RAC",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 219,
+        "nombre": "Filtro 3M 7093c Mixto P100 VAP. ORG. Y GASES ACIDOS RAC",
+        "codigo": "FILTRO-3M-7093C-MIXTO-P100-VAP-ORG-Y-GASES-ACIDOS-RAC",
+        "duracion": "2 meses",
+        "personas": 7,
+        "cantidad": 14,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 220,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 221,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 7,
+        "cantidad": 7,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "40-SUB": {
+    "nombre": "Medtronic Concepcion Sub",
+    "personas": 2,
+    "nota": "NO ENTRAGAMOS EPP, CARGOS ADMINISTRATIVOS.",
+    "filas": [
+      {
+        "fila": 225,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 226,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 227,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 2,
+        "cantidad": 2,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "34-SUB": {
+    "nombre": "Medtronic Rosario Sub",
+    "personas": 8,
+    "nota": "NO ENTRAGAMOS EPP, CARGOS ADMINISTRATIVOS.",
+    "filas": [
+      {
+        "fila": 231,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 232,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 233,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 8,
+        "cantidad": 8,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "26-SUB": {
+    "nombre": "Medtronic Sub",
+    "personas": 56,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 237,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 56,
+        "cantidad": 56,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 6,
+        "nota": "CASCO GRIS",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 238,
+        "nombre": "Guante de PVC Rojo 18\" Eurogloves - PVC RAC",
+        "codigo": "GUANTE-DE-PVC-ROJO-18-EUROGLOVES-PVC-RAC",
+        "duracion": "6 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "NA"
+        ]
+      },
+      {
+        "fila": 239,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 25,
+        "cantidad": 25,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 3,
+        "nota": "ELIMNAR",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 240,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 4,
+        "nota": "Se entrega geologo reflectante, a todos los operarios.",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 241,
+        "nombre": "Pechera PVC Blanca Doble Faz 0,70 x1,10 mts RAC",
+        "codigo": "PECHERA-PVC-BLANCA-DOBLE-FAZ-070-X110-MTS-RAC",
+        "duracion": "6 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 242,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 56,
+        "cantidad": 56,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "41-SUB": {
+    "nombre": "MM Group Sub",
+    "personas": 12,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 246,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "1 mes",
+        "personas": 11,
+        "cantidad": 11,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 247,
+        "nombre": "Manguilla Anticorte Deltaplus VenicutCM1 Rac",
+        "codigo": "MANGUILLA-ANTICORTE-DELTAPLUS-VENICUTCM1-RAC",
+        "duracion": "3 meses",
+        "personas": 11,
+        "cantidad": 11,
+        "frecuencia": "Cada 3 meses: Nov, Feb, May, Ago",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 248,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 249,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 12,
+        "cantidad": 12,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      },
+      {
+        "fila": 250,
+        "nombre": "Protección del torso frente a roce y abrasión. (pechera de cuero – por comprar)",
+        "codigo": "SIN CÓDIGO",
+        "duracion": "6 meses",
+        "personas": 11,
+        "cantidad": 11,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": []
+      }
+    ]
+  },
+  "14-SUB": {
+    "nombre": "Unimarc Central Sub",
+    "personas": 58,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 254,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 58,
+        "cantidad": 58,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 6,
+        "nota": "CASCO CAFÉ",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 255,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "2 meses",
+        "personas": 52,
+        "cantidad": 52,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 256,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 52,
+        "cantidad": 52,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 257,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 6,
+        "cantidad": 6,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 258,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 58,
+        "cantidad": 58,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "101-SUB": {
+    "nombre": "Sodimac Cont. La Farfana Sub",
+    "personas": 51,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 262,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 46,
+        "cantidad": 99,
+        "frecuencia": "Todos los meses",
+        "reserva": 5,
+        "nota": "ELIMINAR",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 263,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": null,
+        "duracion": "2 días",
+        "personas": 46,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "AGREGAR, REVISAR CANTIDAD",
+        "tallas": []
+      },
+      {
+        "fila": 264,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": null,
+        "duracion": "2 días",
+        "personas": 46,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "AGREGAR, REVISAR CANTIDAD",
+        "tallas": []
+      },
+      {
+        "fila": 265,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 266,
+        "nombre": "Casco Seguridad Café URZKEN",
+        "codigo": "CASCO-SEGURIDAD-CAFE-URZKEN",
+        "duracion": "6 meses",
+        "personas": 46,
+        "cantidad": 46,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 5,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 267,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 46,
+        "cantidad": 46,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 5,
+        "nota": "SEGÚN PERSONAL DEL CD, DURACIÓN 2 SEMANAS MAXIMO.",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 268,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 5,
+        "cantidad": 5,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 269,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 51,
+        "cantidad": 51,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 6,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "100-SUB": {
+    "nombre": "Sodimac Cont. Lo Espejo Sub",
+    "personas": 71,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 273,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "2 semanas",
+        "personas": 67,
+        "cantidad": 144,
+        "frecuencia": "Todos los meses",
+        "reserva": 7,
+        "nota": "ELIMINAR",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 274,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": null,
+        "duracion": "2 días",
+        "personas": 67,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "AGREGAR, REVISAR CANTIDAD",
+        "tallas": []
+      },
+      {
+        "fila": 275,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": null,
+        "duracion": "2 días",
+        "personas": 67,
+        "cantidad": null,
+        "frecuencia": null,
+        "reserva": null,
+        "nota": "AGREGAR, REVISAR CANTIDAD",
+        "tallas": []
+      },
+      {
+        "fila": 276,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 277,
+        "nombre": "Casco Seguridad Café URZKEN",
+        "codigo": "CASCO-SEGURIDAD-CAFE-URZKEN",
+        "duracion": "6 meses",
+        "personas": 67,
+        "cantidad": 67,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 7,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 278,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 67,
+        "cantidad": 67,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 7,
+        "nota": "SEGÚN PERSONAL DEL CD, DURACIÓN 2 SEMANAS MAXIMO.",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 279,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 4,
+        "cantidad": 4,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 280,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 71,
+        "cantidad": 71,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 8,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "119-SUB": {
+    "nombre": "Sodimac Enc. La Farfana Sub",
+    "personas": 34,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 284,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 3,
+        "cantidad": 3,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 285,
+        "nombre": "Casco Seguridad Café URZKEN",
+        "codigo": "CASCO-SEGURIDAD-CAFE-URZKEN",
+        "duracion": "6 meses",
+        "personas": 19,
+        "cantidad": 19,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 286,
+        "nombre": "Casco Alpinex ABS Activex TRECK",
+        "codigo": "CASCO-ALPINEX-ABS-ACTIVEX-TRECK",
+        "duracion": "6 meses",
+        "personas": 12,
+        "cantidad": 12,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 287,
+        "nombre": "Guante Cabritilla Activex Sin Forro Gris - Cabritilla TRECK",
+        "codigo": "GUANTE-CABRITILLA-ACTIVEX-SIN-FORRO-GRIS-CABRITILLA-TRECK",
+        "duracion": "2 meses",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 4,
+        "nota": "DISCREPACIA DE DURACIÓN",
+        "tallas": [
+          "XL"
+        ]
+      },
+      {
+        "fila": 288,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 31,
+        "cantidad": 31,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 4,
+        "nota": "DISCREPACIA DE DURACIÓN",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 289,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 3,
+        "cantidad": 3,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 290,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 34,
+        "cantidad": 34,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 4,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      },
+      {
+        "fila": 291,
+        "nombre": "Arnés de cuerpo completo con tres argollas (por comprar)",
+        "codigo": "SIN CÓDIGO",
+        "duracion": "6 meses",
+        "personas": 12,
+        "cantidad": 12,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": []
+      }
+    ]
+  },
+  "33-SUB": {
+    "nombre": "Tottus La Farfana Sub",
+    "personas": 13,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 295,
+        "nombre": "Guante Activex Multiflex - Multiflex URZKEN",
+        "codigo": "GUANTE-ACTIVEX-MULTIFLEX-MULTIFLEX-URZKEN",
+        "duracion": "1 semana",
+        "personas": 12,
+        "cantidad": 52,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "PENDIENTE , SI ES ANTE CORTE O PONEMOS LA MAQUINA DE FILM",
+        "tallas": [
+          "L"
+        ]
+      },
+      {
+        "fila": 296,
+        "nombre": "Guante Pu-Flex Eurogloves - Nitrilo RAC",
+        "codigo": "GUANTE-PU-FLEX-EUROGLOVES-NITRILO-RAC",
+        "duracion": "1 semana",
+        "personas": 12,
+        "cantidad": 52,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "10",
+          "7"
+        ]
+      },
+      {
+        "fila": 297,
+        "nombre": "Casco Activex I Blanco Arnes Cinta 6 Punta Ratchet TRECK",
+        "codigo": "CASCO-ACTIVEX-I-BLANCO-ARNES-CINTA-6-PUNTA-RATCHET-TRECK",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 298,
+        "nombre": "Casco Seguridad Café URZKEN",
+        "codigo": "CASCO-SEGURIDAD-CAFE-URZKEN",
+        "duracion": "6 meses",
+        "personas": 12,
+        "cantidad": 12,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 299,
+        "nombre": "Chaleco Citylux Amarillo URZKEN",
+        "codigo": "CHALECO-CITYLUX-AMARILLO-URZKEN",
+        "duracion": "2 meses",
+        "personas": 12,
+        "cantidad": 12,
+        "frecuencia": "Cada 2 meses: Nov, Ene, Mar, May, Jul, Sep",
+        "reserva": 2,
+        "nota": "DISCREPANCIA POR DURACIÓN",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XXL",
+          "XXXL"
+        ]
+      },
+      {
+        "fila": 300,
+        "nombre": "Chaleco Geologo 360° Amarillo Fluor RAC",
+        "codigo": "CHALECO-GEOLOGO-360-AMARILLO-FLUOR-RAC",
+        "duracion": "6 meses",
+        "personas": 1,
+        "cantidad": 1,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 1,
+        "nota": "",
+        "tallas": [
+          "L",
+          "M",
+          "S",
+          "XL",
+          "XXL"
+        ]
+      },
+      {
+        "fila": 301,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 13,
+        "cantidad": 13,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  },
+  "36-SUB": {
+    "nombre": "Tottus Quilicura Sub",
+    "personas": 14,
+    "nota": "",
+    "filas": [
+      {
+        "fila": 305,
+        "nombre": "Guante Ultra Cut Flex Nivel 5 Anticorte - Anticorte URZKEN",
+        "codigo": "GUANTE-ULTRA-CUT-FLEX-NIVEL-5-ANTICORTE-ANTICORTE-URZKEN",
+        "duracion": "1 mes",
+        "personas": 14,
+        "cantidad": 14,
+        "frecuencia": "Todos los meses",
+        "reserva": 2,
+        "nota": "REVISA SI ES MULTI FLEX",
+        "tallas": [
+          "10",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "fila": 306,
+        "nombre": "Casco Activex III Gris Arnes Boton TRECK",
+        "codigo": "CASCO-ACTIVEX-III-GRIS-ARNES-BOTON-TRECK",
+        "duracion": "6 meses",
+        "personas": 14,
+        "cantidad": 14,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "ESTANDAR"
+        ]
+      },
+      {
+        "fila": 307,
+        "nombre": "Botin ST 435 Anticlavo TRECK",
+        "codigo": "BOTIN-ST-435-ANTICLAVO-TRECK",
+        "duracion": "6 meses",
+        "personas": 14,
+        "cantidad": 14,
+        "frecuencia": "Cada 6 meses: Nov, May",
+        "reserva": 2,
+        "nota": "",
+        "tallas": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ]
+      }
+    ]
+  }
+}

@@ -7,6 +7,9 @@
 <div class="epp-inbox">
     <header class="epp-heading">
         <div><p>Bodega SAEP</p><h2>Pedidos recibidos</h2></div>
+        @if(auth()->user()->tieneAcceso('inventario_bodega'))
+        <a class="epp-action" href="{{ route('inventario-bodega.epp.matriz') }}">Matriz por centro</a>
+        @endif
         <a class="epp-action" href="{{ route('epp.portal') }}">Abrir formulario de solicitud ↗</a>
     </header>
     <form class="epp-filters" action="{{ route('inventario-bodega.epp.index') }}">

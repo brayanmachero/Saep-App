@@ -581,6 +581,10 @@ Route::middleware('auth')->group(function () {
 
       // --- BODEGA: INVENTARIO Y CONTEOS FISICOS ---
       Route::middleware('modulo:solicitudes_epp')->prefix('inventario-bodega')->name('inventario-bodega.')->group(function () {
+        Route::get('solicitudes-epp/matriz', [\App\Http\Controllers\MatrizEppController::class, 'index'])
+            ->middleware('modulo:inventario_bodega')->name('epp.matriz');
+        Route::post('solicitudes-epp/matriz/{centro}', [\App\Http\Controllers\MatrizEppController::class, 'guardar'])
+            ->whereNumber('centro')->middleware(['modulo:inventario_bodega,puede_editar', 'modulo:solicitudes_epp,puede_editar'])->name('epp.matriz.guardar');
         Route::get('solicitudes-epp', [SolicitudEppController::class, 'inbox'])->name('epp.index');
         Route::patch('solicitudes-epp/{pedido}/gestionar', [SolicitudEppController::class, 'manage'])
             ->whereNumber('pedido')->middleware('modulo:solicitudes_epp,puede_editar')->name('epp.manage');
