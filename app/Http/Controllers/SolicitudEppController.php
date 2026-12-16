@@ -76,6 +76,15 @@ class SolicitudEppController extends Controller
     public function store(Request $request)
     {
         abort_unless($identity = $this->identity($request), 403);
+        // Conserva el formato de los pedidos y admite formularios abiertos antes del cambio.
+        if ($request->hasAny(['anio', 'mes_numero'])) {
+            $anio = $request->input('anio');
+            $mes = $request->input('mes_numero');
+            $request->merge(['mes' => is_scalar($anio) && is_scalar($mes)
+                && preg_match('/^[1-9][0-9]{3}$/D', (string) $anio)
+                && preg_match('/^(0[1-9]|1[0-2])$/D', (string) $mes)
+                    ? $anio.'-'.$mes : null]);
+        }
         $input = $request->all();
         if (is_array($input['cantidades'] ?? null)) {
             foreach ($input['cantidades'] as $id => $quantity) {
@@ -96,7 +105,7 @@ class SolicitudEppController extends Controller
             'folio.uuid' => 'Vuelve a abrir el formulario para generar el número de envío.',
             'centro_id.required' => 'Selecciona un centro de trabajo de la lista.',
             'centro_id.integer' => 'Selecciona un centro de trabajo de la lista.',
-            'mes.required' => 'Selecciona el mes del pedido.',
+            'mes.required' => 'Selecciona el mes e indica el año del pedido con cuatro dígitos.',
             'mes.date_format' => 'Selecciona el mes del pedido.',
             'cantidades.array' => 'Vuelve a seleccionar los artículos del pedido.',
             'cantidades.max' => 'Puedes agregar hasta 200 artículos por solicitud.',

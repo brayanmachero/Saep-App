@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Solicitud de EPP | SAEP</title>
-    <link rel="stylesheet" href="{{ asset('css/epp-portal.css') }}?v=20261216e">
+    <link rel="stylesheet" href="{{ asset('css/epp-portal.css') }}?v=20261216g">
 </head>
 <body class="{{ $identity ? 'signed' : 'guest' }}">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
@@ -37,7 +37,7 @@
 @if($errors->any())
     <section role="alert"><strong>Revisa la solicitud</strong><ul>
     @foreach($errors->messages() as $field => $messages)
-        @php($item = str_starts_with($field, 'cantidades.') ? $catalog->firstWhere('id', substr($field, strlen('cantidades.'))) : null)
+        @php $item = str_starts_with($field, 'cantidades.') ? $catalog->firstWhere('id', substr($field, strlen('cantidades.'))) : null; @endphp
         @foreach($messages as $error)<li>@if($item){{ $item['nombre'] }} {{ $item['talla'] }} · @endif{{ $error }}</li>@endforeach
     @endforeach</ul></section>
 @endif
@@ -60,7 +60,25 @@
                 <div class="destination">
                     <input type="hidden" id="centro" name="centro_id" value="{{ old('centro_id') }}">
                     @include('epp.selector',['key'=>'centro','title'=>'Centro de costo','placeholder'=>'Buscar por nombre o código'])
-                    <label>Mes del pedido<input type="month" name="mes" required value="{{ old('mes', now()->format('Y-m')) }}"></label>
+                    @php
+                        $periodo = old('mes');
+                        if (!is_string($periodo) || !preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $periodo)) {
+                            $periodo = now()->format('Y-m');
+                        }
+                        $meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                    @endphp
+                    <div class="order-period">
+                        <label>Mes del pedido
+                            <select name="mes_numero" required>
+                                @foreach($meses as $numero => $nombre)
+                                    <option value="{{ sprintf('%02d', $numero + 1) }}" @selected((int) substr($periodo, 5) === $numero + 1)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>Año
+                            <input type="number" name="anio" inputmode="numeric" min="1000" max="9999" required value="{{ substr($periodo, 0, 4) }}">
+                        </label>
+                    </div>
                 </div>
             </section>
             <section class="products">
@@ -91,8 +109,19 @@
     </form>
     <section id="historial"><h2><svg><use href="#clock"/></svg>Mis solicitudes recientes</h2>
     @forelse($history as $r)
-        <details id="pedido-{{ $r->id }}" @if(request('pedido') == $r->id || session('pedido_ok') == $r->id) open @endif>
-            <summary>Pedido #{{ $r->id }} · {{ $r->mes }} · {{ $r->centro }} <strong>{{ $r->estado }}</strong></summary>
+        @php
+            $focus = request('pedido') ?: session('pedido_ok');
+            $state = $r->completada_en ? 'done' : ($r->pending ? 'reply' : ($r->events ? 'working' : 'waiting'));
+            $period = $meses[(int) substr($r->mes, 5, 2) - 1] ?? '';
+        @endphp
+        <details class="order-card" id="pedido-{{ $r->id }}" @if($focus ? $focus == $r->id : $loop->first) open @endif>
+            <summary>
+                <span class="order-number">Pedido #{{ $r->id }}</span>
+                <span class="order-center">{{ $r->centro }}</span>
+                <span class="order-period-label">{{ $period }} {{ substr($r->mes,0,4) }}</span>
+                <span class="order-state {{ $state }}">{{ $r->pending ? 'Requiere tu respuesta' : $r->estado }}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
             @include('epp.lines',['r'=>$r])
         </details>
     @empty<p class="hint">Aún no tienes solicitudes registradas.</p>@endforelse
@@ -105,7 +134,7 @@
         window.eppOld={{ Illuminate\Support\Js::from(old('cantidades', [])) }};
     </script>
     <script src="{{ asset('js/epp-picker.js') }}?v=20261216e"></script>
-    <script src="{{ asset('js/epp-portal.js') }}?v=20261216e"></script>
+    <script src="{{ asset('js/epp-portal.js') }}?v=20261216g"></script>
 @endif
 </main>
 </body></html>

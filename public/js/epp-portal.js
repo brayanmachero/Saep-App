@@ -95,6 +95,23 @@
     $('suggested').onclick=()=>setScope(true);
     $('all').onclick=()=>setScope(false);
 
+    document.querySelectorAll('.order-progress').forEach(panel => {
+        const steps = panel.querySelector('.order-steps');
+        const nav = panel.querySelector('.step-nav');
+        const [previous, next] = nav.children;
+        function sync() {
+            nav.hidden = steps.scrollWidth <= steps.clientWidth + 1;
+            previous.disabled = steps.scrollLeft <= 1;
+            next.disabled = steps.scrollLeft + steps.clientWidth >= steps.scrollWidth - 1;
+        }
+        previous.onclick = () => steps.scrollBy(-steps.firstElementChild.offsetWidth, 0);
+        next.onclick = () => steps.scrollBy(steps.firstElementChild.offsetWidth, 0);
+        steps.addEventListener('scroll', sync);
+        panel.closest('details').addEventListener('toggle', sync);
+        window.addEventListener('resize', sync);
+        sync();
+    });
+
     const initial = centers.find(c=>String(c.id)===$('centro').value);
     window.eppPicker('centro',()=>centers,changeCenter,initial);
     $('insumos').oninput=update;
