@@ -37,7 +37,7 @@
         @if($lotes->isNotEmpty())
             <section class="excel-panel" data-tipo="proforma" @if(old('tipo', request('tipo')) !== 'proforma') hidden @endif>
                 <h3>Proformas conciliadas por lote</h3>
-                <p class="excel-help">Descarga el período completo, incluidos los borradores. Cada lote conserva los ajustes del original y se descarga sin aplicar los filtros de abajo.</p>
+                <p class="excel-help">Descarga el período completo, incluidos los borradores. El neto se muestra sin descuentos. Los filtros de abajo no afectan estas descargas.</p>
                 <div class="excel-lotes">
                     @foreach($lotes as $lote)
                         @php($info = $lote->raw_payload['proforma'])
@@ -45,9 +45,6 @@
                             <strong>{{ $info['grupo'] }} <i class="bi bi-download" aria-hidden="true"></i></strong>
                             <span>{{ $info['periodo'] }} · {{ $lote->filas_creadas }} {{ $lote->filas_creadas == 1 ? 'descarga' : 'descargas' }}</span>
                             <span>Neto {{ '$'.number_format($info['neto'], 0, ',', '.') }}</span>
-                            @if(isset($info['descuento']))
-                                <small>Incluye descuento de apoyo Hauler</small>
-                            @endif
                         </button>
                     @endforeach
                 </div>
@@ -115,12 +112,8 @@
             </details>
         </section>
         <section class="excel-panel" data-tipo="proforma" @if(old('tipo', request('tipo')) !== 'proforma') hidden @endif>
-            <h3>Ajuste opcional del cliente</h3>
-            <div class="excel-fields">
-                <label>Ajuste neto en pesos<input type="number" class="form-control" name="ajuste" min="-999999999" max="999999999" value="{{ old('ajuste') }}" placeholder="Ej. -15000"></label>
-                <label><span id="excel-motivo">Motivo visible en la glosa</span><input name="motivo" maxlength="140" class="form-control" value="{{ old('motivo') }}"></label>
-            </div>
-            <p class="excel-help">El ajuste afecta solo este Excel. En El Peñón se incluyen las hojas por servicio. Las notas internas y los pagos del equipo quedan fuera de la proforma.</p>
+            <h3>Descuento manual en Excel</h3>
+            <p class="excel-help">La proforma se descarga sin descuentos. Si corresponde, escribe el porcentaje en la celda amarilla de GLOSA_CLIENTE. Excel actualizará el neto, el IVA y el total. En El Peñón, si hay apoyo Hauler, el porcentaje se aplica solo a ese servicio.</p>
         </section>
         <section class="excel-panel" data-tipo="produccion" @if(old('tipo', request('tipo')) !== 'produccion') hidden @endif>
             <h3>Simulación de producción</h3>

@@ -49,10 +49,6 @@
             panel.hidden = panel.dataset.tipo !== type;
             panel.querySelectorAll('input, select').forEach(input => input.disabled = panel.hidden);
         });
-        const needsReason = type === 'proforma' && Number(fields.ajuste.value) !== 0;
-        fields.motivo.required = needsReason;
-        document.getElementById('excel-motivo').textContent = needsReason
-            ? 'Motivo del ajuste (obligatorio)' : 'Motivo visible en la glosa';
         fields.hasta.min = fields.desde.value;
     }
 
@@ -97,8 +93,6 @@
                 });
                 return status(title, 'Elige un solo cliente para la proforma.', false, true);
             }
-            if (!fields.ajuste.validity.valid) return status(title, 'Indica un ajuste entero de hasta nueve dígitos.', false, true);
-            if (fields.motivo.required && !fields.motivo.value.trim()) return status(title, 'Escribe el motivo del ajuste.', false, true);
             hint = 'Vista previa sin pagos del equipo ni notas internas.';
         } else if (type === 'produccion') {
             if (fields.hasta.valueAsNumber - fields.desde.valueAsNumber >= 31 * 86400000) {

@@ -121,7 +121,7 @@ class DescargaExcelController extends Controller
         abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
         if ($request->has('carga_id')) {
             $lote = $request->validate([
-                'tipo' => 'required|in:proforma', 'carga_id' => 'required|integer|min:1', 'ajuste' => 'prohibited',
+                'tipo' => 'required|in:proforma', 'carga_id' => 'required|integer|min:1', 'ajuste' => 'prohibited', 'motivo' => 'prohibited',
             ]);
 
             return $this->porLote((int) $lote['carga_id']);
@@ -130,17 +130,14 @@ class DescargaExcelController extends Controller
             'tipo' => ['required', 'in:general,proforma,produccion'],
             'periodo' => ['required', 'date_format:Y-m'],
             'formato' => ['required', Rule::in(['auto', ...array_keys(TablaDescargas::FORMATOS)])],
-            'ajuste' => ['exclude_unless:tipo,proforma', 'nullable', 'integer', 'between:-999999999,999999999'],
-            'motivo' => ['exclude_unless:tipo,proforma', 'nullable', 'string', 'max:140'],
+            'ajuste' => ['prohibited'],
+            'motivo' => ['prohibited'],
             'base_reparto' => ['exclude_unless:tipo,produccion', 'nullable', 'in:descarga,diaria'],
             'variable' => ['exclude_unless:tipo,produccion', 'required', 'numeric', 'between:0,100'],
             'bono' => ['exclude_unless:tipo,produccion', 'nullable', 'integer', 'between:0,99999999'],
             'divisor' => ['exclude_unless:tipo,produccion', 'required', 'integer', 'between:1,31'],
             'corte' => ['exclude_unless:tipo,produccion', 'nullable', 'date_format:Y-m-d'],
         ]);
-        if ((int) ($f['ajuste'] ?? 0) !== 0 && blank($f['motivo'] ?? null)) {
-            throw ValidationException::withMessages(['motivo' => 'Indica el motivo del ajuste de la proforma.']);
-        }
         $produccion = $f['tipo'] === 'produccion';
         if ($produccion && \Carbon\CarbonImmutable::parse($f['desde'])->diffInDays($f['hasta']) >= 31) {
             throw ValidationException::withMessages(['hasta' => 'El calculador admite un máximo de 31 días por período.']);

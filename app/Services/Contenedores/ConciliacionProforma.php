@@ -50,11 +50,8 @@ final class ConciliacionProforma
                 if ($filtros['periodo'] !== $info['periodo'] || $filtros['formato'] !== TablaDescargas::formatoGrupo($info['grupo'])) {
                     throw ValidationException::withMessages(['tipo' => 'El período o el formato difiere del original. Usa la descarga por lote conciliado.']);
                 }
-                if (!empty($filtros['ajuste']) && isset($info['descuento'])) {
-                    throw ValidationException::withMessages(['ajuste' => 'El lote ya incluye el descuento de la proforma original. Deja el ajuste vacío.']);
-                }
                 $ficha = $info;
-            } elseif (isset($info['descuento'])) {
+            } else {
                 $parcial = true;
             }
         }

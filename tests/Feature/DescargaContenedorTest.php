@@ -2675,6 +2675,14 @@ class DescargaContenedorTest extends TestCase
         $this->assertSame(5, $general->getActiveSheet()->getHighestDataRow());
         $proforma = $this->excelGenerado(['tipo'=>'proforma'] + $f);
         $this->assertEquals(325201, $proforma->getSheetByName('GLOSA_CLIENTE')->getCell('F28')->getCalculatedValue());
+        $hojaCliente = $proforma->getSheetByName('GLOSA_CLIENTE');
+        $filaDescuento = collect($hojaCliente->toArray(null, false, false, true))
+            ->search(fn ($fila) => $fila['B'] === 'DESCUENTO');
+        $this->assertNotFalse($filaDescuento);
+        $this->assertEquals(0, $hojaCliente->getCell("D$filaDescuento")->getValue());
+        $hojaCliente->setCellValue("D$filaDescuento", 0.1);
+        $proforma->getCalculationEngine()->clearCalculationCache();
+        $this->assertEquals(292680.9, $hojaCliente->getCell('F28')->getCalculatedValue());
         $this->assertSame('s', $proforma->getSheetByName('LTS_QUILICURA')->getCell('O2')->getDataType());
         $this->assertStringNotContainsString('NO PUBLICAR', json_encode($proforma->getSheetByName('LTS_QUILICURA')->toArray()));
         $prod = $this->excelGenerado(['tipo'=>'produccion', 'variable'=>9.09090909,'divisor'=>31,'bono'=>87500,'corte'=>'2026-11-01'] + $f);
@@ -2711,23 +2719,28 @@ class DescargaContenedorTest extends TestCase
         $this->assertSame('borrador', $d->fresh()->estado);
     }
 
-    public function test_excel_penon_separa_hojas_y_aplica_ajuste_solo_en_la_glosa(): void
+    public function test_excel_penon_deja_descuento_en_cero_hasta_editar_el_porcentaje_en_excel(): void
     {
         $this->actingAs($this->createSuperAdminUser());
         $centro = $this->createCentroCosto('EL PEÑÓN');
-        $f = ['tipo'=>'proforma', 'ajuste'=>-1837000] + $this->filtrosExcel($centro);
-        $this->post(route('descarga-contenedores.excel.descargar'), $f)->assertSessionHasErrors('motivo');
+        $f = ['tipo'=>'proforma'] + $this->filtrosExcel($centro);
+        $this->post(route('descarga-contenedores.excel.descargar'), $f+['ajuste'=>-1837000])->assertSessionHasErrors('ajuste');
         $tarifa = $this->createTarifa('AHL001', 500, 320.83, 'APOYO HAULER');
         $this->post(route('descarga-contenedores.store'), [
             'centro_costo_id'=>$centro->id, 'fecha'=>'2026-11-02', 'contenedor'=>'HAULER',
             'pallets'=>7348, 'tarifa_id'=>$tarifa->id,
         ])->assertSessionHasNoErrors();
-        $excel = $this->excelGenerado($f + ['motivo'=>'Pendiente diciembre']);
+        $excel = $this->excelGenerado($f);
         $this->assertNotNull($excel->getSheetByName('P11_LTS_EL_PEÑON_CONT'));
         $this->assertNotNull($excel->getSheetByName('P11_MMPP_ACEITES'));
         $this->assertSame('AHL001', $excel->getSheetByName('P11_ADICIONALES')->getCell('U2')->getValue());
         $glosa = $excel->getSheetByName('GLOSA_CLIENTE');
         $this->assertEquals(3674000, $glosa->getCell('F14')->getCalculatedValue());
+        $this->assertEquals(0, $glosa->getCell('D15')->getValue());
+        $this->assertEquals(0, $glosa->getCell('F15')->getCalculatedValue());
+        $this->assertEquals(3674000, $glosa->getCell('F35')->getCalculatedValue());
+        $glosa->setCellValue('D15', 0.5);
+        $excel->getCalculationEngine()->clearCalculationCache();
         $this->assertEquals(1837000, $glosa->getCell('F35')->getCalculatedValue());
         $this->assertEquals(2186030, $glosa->getCell('F37')->getCalculatedValue());
         $this->assertEquals(3674000, DescargaContenedor::where('contenedor', 'HAULER')->value('cobro_total_snapshot'));
@@ -2754,22 +2767,28 @@ class DescargaContenedorTest extends TestCase
         $d = $datos->first();
         $lote->update(['raw_payload'=>['proforma'=>[
             'grupo'=>'El Peñón', 'periodo'=>'2026-11', 'firma'=>ConciliacionProforma::firma($datos),
-            'neto'=>80000, 'fila_neto'=>35,
+            'neto'=>85000, 'fila_neto'=>35, 'fila_descuento'=>32,
             'lineas'=>[
                 'CNT001'=>['fila'=>17, 'detalle'=>'Estándar', 'item'=>'CNT001'],
                 'AHL001'=>['fila'=>23, 'detalle'=>'Hauler', 'item'=>'AHL001'],
             ],
-            'descuento'=>['fila'=>32, 'detalle'=>'Pendiente', 'fact'=>'AHL001', 'porcentaje'=>50],
             'correcciones'=>[$d->id=>['origen'=>ConciliacionProforma::huella($d), 'fact'=>'CNT001',
                 'proceso'=>'Estándar', 'precio'=>75000, 'cajas'=>null, 'pallets'=>12]],
         ]]]);
         $this->get(route('descarga-contenedores.excel',['tipo'=>'proforma']))->assertOk()
-            ->assertSee('Proformas conciliadas')->assertSee('80.000')->assertSee('form="excel-lote"', false);
+            ->assertSee('Proformas conciliadas')->assertSee('85.000')->assertDontSee('name="ajuste"', false)->assertSee('form="excel-lote"', false);
         $post = ['tipo'=>'proforma', 'carga_id'=>$lote->id];
         $url = route('descarga-contenedores.excel.descargar');
         $excel = $this->excelGenerado($post);
         $glosa = $excel->getSheetByName('GLOSA_CLIENTE');
         $this->assertEquals(75000, $glosa->getCell('F17')->getCalculatedValue());
+        $this->assertEquals(0, $glosa->getCell('D32')->getValue());
+        $this->assertEquals(10000, $glosa->getCell('E32')->getCalculatedValue());
+        $this->assertEquals(0, $glosa->getCell('F32')->getCalculatedValue());
+        $this->assertEquals(85000, $glosa->getCell('F35')->getCalculatedValue());
+        $this->assertEquals(101150, $glosa->getCell('F37')->getCalculatedValue());
+        $glosa->setCellValue('D32', 0.5);
+        $excel->getCalculationEngine()->clearCalculationCache();
         $this->assertEquals(-5000, $glosa->getCell('F32')->getCalculatedValue());
         $this->assertEquals(95200, $glosa->getCell('F37')->getCalculatedValue());
         $hoja = $excel->getSheetByName('P11_LTS_EL_PEÑON_CONT');
@@ -2785,7 +2804,7 @@ class DescargaContenedorTest extends TestCase
         $this->post($url, $post+['ajuste'=>-5000])->assertSessionHasErrors('ajuste');
         $f = ['tipo'=>'proforma']+$this->filtrosExcel($centro);
         $this->post($url, $f+['ajuste'=>-5000,'motivo'=>'Ajuste'])->assertSessionHasErrors('ajuste');
-        $this->assertEquals(80000, $this->excelGenerado($f)->getSheetByName('_control')->getCell('B10')->getCalculatedValue());
+        $this->assertEquals(85000, $this->excelGenerado($f)->getSheetByName('_control')->getCell('B10')->getCalculatedValue());
         $d->update(['cajas'=>500]);
         $this->post($url, $post)->assertSessionHasErrors('tipo');
         $lote->update(['origen'=>'pegado']);

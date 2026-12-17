@@ -4,6 +4,7 @@ namespace App\Services\Contenedores;
 
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class ProformaRecepcion
@@ -45,7 +46,7 @@ final class ProformaRecepcion
         $libro->encabezado($glosa, ['ITEM', 'DESCRIPCIÓN', 'Cantidad', 'Precio unitario', 'Total'], 13, 2);
 
         if ($parcial) {
-            $libro->titulo($glosa, 'B12:F12', 'Selección parcial o mixta · Sin descuento automático del lote completo', '955019');
+            $libro->titulo($glosa, 'B12:F12', 'Selección parcial o mixta', '955019');
         }
 
         $tabla = new TablaDescargas();
@@ -96,6 +97,7 @@ final class ProformaRecepcion
         $resumen->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
         $n = 13;
         $origen = 2;
+        $hauler = [];
         $i = 1;
         foreach ($grupos as $grupo) {
             ++$i;
@@ -103,6 +105,9 @@ final class ProformaRecepcion
             $codigo = $d->fact_codigo;
             $lineaCliente = $lineas[$codigo] ?? [];
             $n = $lineaCliente['fila'] ?? ($n + 1);
+            if ($penon && $codigo === 'AHL001') {
+                $hauler[] = "F$n";
+            }
             $unidad = $d->unidad_cobro_snapshot;
             $precio = (float) $d->costo_unitario_snapshot;
             $proceso = $lineaCliente['detalle'] ?? ($d->tarifa_proceso_snapshot ?: $codigo);
@@ -129,24 +134,26 @@ final class ProformaRecepcion
             $glosa->setCellValue("E$n", "=Consolidado!D$i");
             $glosa->setCellValue("F$n", "=ROUND(D$n*E$n,2)");
         }
-        if (isset($ficha['descuento'])) {
-            $descuento = $ficha['descuento'];
-            $origenDescuento = $lineas[$descuento['fact']]['fila'];
-            $n = $descuento['fila'];
-            $libro->fila($glosa, $n, [$descuento['fact'], $descuento['detalle']], 2);
-            $glosa->setCellValue("D$n", "=D$origenDescuento");
-            $glosa->setCellValue("E$n", "=E$origenDescuento");
-            $glosa->setCellValue("F$n", "=ROUND(-D$n*E$n*".(int) $descuento['porcentaje']."%,2)");
-            $glosa->getRowDimension($n)->setRowHeight(32);
-        }
-        if ((float) ($filtros['ajuste'] ?? 0) != 0) {
-            ++$n;
-            $libro->fila($glosa, $n, ['AJUSTE', $filtros['motivo'], 1, (float) $filtros['ajuste']], 2);
-            $glosa->setCellValue("F$n", "=D$n*E$n");
-            $glosa->getStyle("C$n")->getAlignment()->setWrapText(true);
-            $glosa->getRowDimension($n)->setRowHeight(mb_strlen($filtros['motivo']) > 42 ? 60 : 22);
-        }
-        $neto = max($n + 3, $ficha['fila_neto'] ?? ($penon ? 35 : ($quilicura ? 28 : 20)));
+        // La base es el importe del servicio, incluso cuando hay varias tarifas de Hauler.
+        $baseDescuento = $hauler ? implode(',', $hauler) : "F14:F$n";
+        $n = max($n + 1, $ficha['fila_descuento'] ?? 0);
+        $libro->fila($glosa, $n, [$hauler ? 'AHL001' : 'DESCUENTO',
+            $hauler ? 'Descuento manual sobre apoyo Hauler (%)' : 'Descuento manual sobre el subtotal (%)', 0], 2);
+        $glosa->setCellValue("E$n", "=SUM($baseDescuento)");
+        $glosa->setCellValue("F$n", "=ROUND(-D$n*E$n,2)");
+        $glosa->getRowDimension($n)->setRowHeight(32);
+        $entrada = $glosa->getStyle("D$n");
+        $entrada->getNumberFormat()->setFormatCode('0.00%');
+        $entrada->getFont()->setBold(true)->getColor()->setRGB('174EA6');
+        $entrada->getFill()->setFillType('solid')->getStartColor()->setRGB('FFF2BC');
+        $glosa->getCell("D$n")->getDataValidation()
+            ->setType(DataValidation::TYPE_DECIMAL)->setOperator(DataValidation::OPERATOR_BETWEEN)
+            ->setFormula1('0')->setFormula2('1')->setAllowBlank(true)
+            ->setShowInputMessage(true)->setPromptTitle('Descuento opcional')
+            ->setPrompt('Escribe el porcentaje con el signo %. Deja 0 % si no corresponde.')
+            ->setShowErrorMessage(true)->setErrorStyle(DataValidation::STYLE_STOP)
+            ->setError('Escribe un porcentaje entre 0 % y 100 %.');
+        $neto = max($n + 2, $ficha['fila_neto'] ?? ($penon ? 35 : ($quilicura ? 28 : 20)));
         $iva = $neto + 1;
         $total = $iva + 1;
         $glosa->setCellValue("E$neto", 'Neto')->setCellValue("F$neto", "=SUM(F14:F$n)");
@@ -156,10 +163,11 @@ final class ProformaRecepcion
         $glosa->getStyle("C14:C$n")->getAlignment()->setWrapText(true);
         $glosa->getStyle("E14:E$n")->getNumberFormat()->setFormatCode(Libro::TARIFA);
         $glosa->getStyle("F14:F$total")->getNumberFormat()->setFormatCode(Libro::PESOS);
-        if ($ficha && empty($filtros['ajuste']) && round((float) $glosa->getCell("F$neto")->getCalculatedValue(), 2) !== (float) $ficha['neto']) {
+        $glosa->getStyle("F$n")->getNumberFormat()->setFormatCode('"$"#,##0.00;[Red]("$"#,##0.00);"$"0');
+        if ($ficha && round((float) $glosa->getCell("F$neto")->getCalculatedValue(), 2) !== (float) $ficha['neto']) {
             throw ValidationException::withMessages(['tipo' => 'El neto calculado no coincide con la proforma de referencia.']);
         }
-        $glosa->getStyle("F$iva:F$total")->getNumberFormat()->setFormatCode(Libro::TARIFA);
+        $glosa->getStyle("F$neto:F$total")->getNumberFormat()->setFormatCode(Libro::TARIFA);
         $libro->banda($glosa, "E$total:F$total", '0B776F');
         $glosa->getRowDimension($total)->setRowHeight(27);
         $libro->titulo($control, 'A1:B1', 'CONTROL DE PROFORMA');
