@@ -101,7 +101,11 @@
                 <label>Fecha de descarga hasta<input type="date" name="hasta" class="form-control" value="{{ old('hasta', request('fecha_hasta') ?: now()->endOfMonth()->toDateString()) }}" required></label>
                 <label>Mes del informe<input type="month" name="periodo" required class="form-control" value="{{ old('periodo', is_string(request('fecha_hasta')) && request('fecha_hasta') ? substr(request('fecha_hasta'), 0, 7) : now()->format('Y-m')) }}"></label>
             </div>
-            <p class="excel-help">El mes da nombre al Excel. Las fechas, el estado y los filtros seleccionan los registros.</p>
+            <div class="excel-periodo">
+                <button class="btn btn-sm btn-outline-primary" type="button" id="excel-mes-completo">Usar mes completo</button>
+                <span class="excel-help" id="excel-rango" role="status"></span>
+            </div>
+            <p class="excel-help">El mes identifica el informe. El botón ajusta las fechas al mes elegido y conserva el estado y los demás filtros. Para un cierre entre dos meses puedes editar las fechas.</p>
             <details id="excel-filtros" @if(old('cliente') || old('facturacion_mes') || old('formato', 'auto') !== 'auto') open @endif>
                 <summary><span id="excel-leyenda">Cliente, facturación y formato</span> <span id="excel-activos"></span></summary>
                 <div class="excel-fields">
@@ -138,6 +142,7 @@
         </section>
         <section class="excel-panel" data-tipo="produccion" @if(old('tipo', request('tipo')) !== 'produccion') hidden @endif>
             <h3>Simulación de producción</h3>
+            <p class="excel-help">FORMATO_CENTRO muestra el resumen para coordinación. Revisa la nómina en ASIST y los parámetros en RESUMEN_GENERAL. Los cambios en esas hojas recalculan los importes. PENDIENTES identifica exclusiones y posibles repeticiones cuando corresponda.</p>
             <div class="excel-fields">
                 <label>Alcance
                     <select name="parcial" class="form-control">

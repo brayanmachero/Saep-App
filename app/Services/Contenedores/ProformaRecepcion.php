@@ -34,17 +34,14 @@ final class ProformaRecepcion
         $quilicura = $formato === 'quilicura';
         $libro = new Libro();
         $control = $libro->hoja('_control', [26, 48]);
-        $glosa = $libro->hoja('GLOSA_CLIENTE', [3, 18, 46, 14, 19, 21]);
-        $cliente = $datos->first()->tarifa_cliente_snapshot;
-        $libro->titulo($glosa, 'B3:F3', 'PROFORMA DE RECEPCIÓN  ·  '.$filtros['periodo']);
-        $libro->fila($glosa, 5, ['Cliente', $cliente], 2);
-        $libro->fila($glosa, 6, ['Centro', $filtros['centro']], 2);
-        $libro->fila($glosa, 7, ['Desde', $filtros['desde'], 'Hasta', $filtros['hasta']], 2);
-        $libro->fila($glosa, 8, ['Facturación', $filtros['facturacion_mes'] ?? 'Según rango de fechas'], 2);
-        $libro->fila($glosa, 9, ['Emisión', now()->format('d-m-Y')], 2);
-        $libro->titulo($glosa, 'B11:F11', 'Vista previa · '.$datos->count().' registros · '.$filtros['estado'], '0B776F');
-        $libro->encabezado($glosa, ['ITEM', 'DESCRIPCIÓN', 'Cantidad', 'Precio unitario', 'Total'], 13, 2);
-
+        $origenes = $datos->map(fn ($d) => $d->raw_row['grupo'] ?? null)->unique();
+        $grupo = $ficha['grupo'] ?? $filtros['grupo'] ?? ($origenes->count() === 1 ? $origenes->first() : null);
+        $plantilla = FormatoProforma::plantilla($grupo ?: $filtros['centro'], $filtros['prefijo']);
+        if ($plantilla && TablaDescargas::formatoGrupo($plantilla['grupo']) !== $formato) {
+            $plantilla = [];
+        }
+        $glosa = $libro->hoja('GLOSA_CLIENTE', [4, 23, 41, 14, 19, 48]);
+        FormatoProforma::cabecera($libro, $glosa, $filtros, $plantilla, $datos->first()->tarifa_cliente_snapshot, $datos->count());
         if ($parcial) {
             $libro->titulo($glosa, 'B12:F12', 'Selección parcial o mixta', '955019');
         }
@@ -79,8 +76,21 @@ final class ProformaRecepcion
             }
             $grupos = $grupos->sortBy(fn ($grupo) => $lineas[$grupo->first()->fact_codigo]['fila']);
         }
-        $nombre = $quilicura ? 'LTS_QUILICURA' : 'Recepcion';
-        $base = $tabla->agregar($libro, $grupos->flatten(1), $nombre, $formato, true);
+        $nombre = $plantilla['hoja'] ?? ($quilicura ? 'LTS_QUILICURA' : 'Recepcion');
+        $formatoDetalle = match ($plantilla['grupo'] ?? '') {
+            'E-COMMERCE' => 'general',
+            'CAMPOS DE CHILE' => 'maersk',
+            default => $formato,
+        };
+        $base = $tabla->agregar($libro, $grupos->flatten(1), $nombre, $formatoDetalle, true);
+        $referencia = "'$nombre'";
+        foreach ($plantilla['filas'] ?? [] as $pos => [$etiqueta, $descripcion]) {
+            if ($plantilla['grupo'] === 'MATTEL' && isset($lineas['CNT001'])) {
+                $etiqueta = $lineas['CNT001']['item'];
+            }
+            $libro->fila($glosa, $pos, [$etiqueta, $descripcion, 0], 2);
+            $glosa->setCellValue("F$pos", "=ROUND(D$pos*E$pos,2)");
+        }
         if ($ficha && ($penon || $quilicura)) {
             $this->marcasOriginales($base, $grupos->flatten(1));
         }
@@ -95,7 +105,8 @@ final class ProformaRecepcion
         $resumen = $libro->hoja('Consolidado', [16, 40, 14, 19, 18]);
         $libro->encabezado($resumen, ['FACT', 'Servicio', 'Cantidad', 'Tarifa', 'Unidad']);
         $resumen->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
-        $n = 13;
+        $n = max(array_keys($plantilla['filas'] ?? [13 => null]));
+        $ocupadas = [];
         $origen = 2;
         $hauler = [];
         $i = 1;
@@ -104,9 +115,17 @@ final class ProformaRecepcion
             $d = $grupo->first();
             $codigo = $d->fact_codigo;
             $lineaCliente = $lineas[$codigo] ?? [];
-            $n = $lineaCliente['fila'] ?? ($n + 1);
+            $item = $quilicura ? (self::QUILICURA[$codigo] ?? $codigo) : $codigo;
+            $pos = $lineaCliente['fila'] ?? FormatoProforma::posicion($plantilla, $codigo, $item);
+            $modelo = $plantilla['filas'][$pos] ?? [];
+            // Dos tarifas históricas del mismo servicio necesitan líneas independientes.
+            if ($pos === null || isset($ocupadas[$pos])) {
+                $pos = $n + 1;
+            }
+            $ocupadas[$pos] = true;
+            $n = max($n, $pos);
             if ($penon && $codigo === 'AHL001') {
-                $hauler[] = "F$n";
+                $hauler[] = "F$pos";
             }
             $unidad = $d->unidad_cobro_snapshot;
             $precio = (float) $d->costo_unitario_snapshot;
@@ -114,25 +133,25 @@ final class ProformaRecepcion
             $libro->fila($tarifa, $i, [$codigo, $proceso, $precio, $unidad]);
             $libro->fila($resumen, $i, [$codigo, $proceso, null, null, $unidad]);
             $col = match ($unidad) {
-                'caja' => $formato === 'transporte' ? 'K' : 'L',
-                'pallet' => $formato === 'transporte' ? 'L' : 'M',
-                default => $quilicura ? 'V' : ($formato === 'transporte' ? 'T' : 'U'),
+                'caja' => $formatoDetalle === 'transporte' ? 'K' : 'L',
+                'pallet' => $formatoDetalle === 'transporte' ? 'L' : 'M',
+                default => $quilicura ? 'V' : ($formatoDetalle === 'transporte' ? 'T' : 'U'),
             };
             $fin = $origen + $grupo->count() - 1;
             for ($linea = $origen; $linea <= $fin; ++$linea) {
                 $base->setCellValue("X$linea", $i);
             }
-            $rango = "$nombre!X2:X$ultima";
+            $rango = "$referencia!X2:X$ultima";
             $resumen->setCellValue("C$i", $unidad === 'descarga'
                 ? "=COUNTIF($rango,$i)"
-                : "=SUMIF($rango,$i,$nombre!{$col}2:$col$ultima)");
+                : "=SUMIF($rango,$i,$referencia!{$col}2:$col$ultima)");
             $resumen->setCellValue("D$i", "=Tarifa!C$i");
             $origen = $fin + 1;
-            $item = $quilicura ? (self::QUILICURA[$codigo] ?? $codigo) : $codigo;
-            $libro->fila($glosa, $n, [$lineaCliente['item'] ?? $item, $lineaCliente['detalle'] ?? "$proceso · $unidad"], 2);
-            $glosa->setCellValue("D$n", "=Consolidado!C$i");
-            $glosa->setCellValue("E$n", "=Consolidado!D$i");
-            $glosa->setCellValue("F$n", "=ROUND(D$n*E$n,2)");
+            $libro->fila($glosa, $pos, [$lineaCliente['item'] ?? $modelo[0] ?? $item,
+                $lineaCliente['detalle'] ?? $modelo[1] ?? "$proceso · $unidad"], 2);
+            $glosa->setCellValue("D$pos", "=Consolidado!C$i");
+            $glosa->setCellValue("E$pos", "=Consolidado!D$i");
+            $glosa->setCellValue("F$pos", "=ROUND(D$pos*E$pos,2)");
         }
         // La base es el importe del servicio, incluso cuando hay varias tarifas de Hauler.
         $baseDescuento = $hauler ? implode(',', $hauler) : "F14:F$n";
@@ -153,7 +172,7 @@ final class ProformaRecepcion
             ->setPrompt('Escribe el porcentaje con el signo %. Deja 0 % si no corresponde.')
             ->setShowErrorMessage(true)->setErrorStyle(DataValidation::STYLE_STOP)
             ->setError('Escribe un porcentaje entre 0 % y 100 %.');
-        $neto = max($n + 2, $ficha['fila_neto'] ?? ($penon ? 35 : ($quilicura ? 28 : 20)));
+        $neto = max($n + 2, $ficha['fila_neto'] ?? $plantilla['neto'] ?? ($penon ? 35 : ($quilicura ? 28 : 20)));
         $iva = $neto + 1;
         $total = $iva + 1;
         $glosa->setCellValue("E$neto", 'Neto')->setCellValue("F$neto", "=SUM(F14:F$n)");
@@ -170,10 +189,12 @@ final class ProformaRecepcion
         $glosa->getStyle("F$neto:F$total")->getNumberFormat()->setFormatCode(Libro::TARIFA);
         $libro->banda($glosa, "E$total:F$total", '0B776F');
         $glosa->getRowDimension($total)->setRowHeight(27);
+        FormatoProforma::terminar($glosa, $n, $neto, $total);
         $libro->titulo($control, 'A1:B1', 'CONTROL DE PROFORMA');
         $libro->fila($control, 3, ['Centro', $filtros['centro']]);
         $libro->fila($control, 4, ['Período', $filtros['periodo']]);
         $libro->fila($control, 6, ['Registros', $datos->count()]);
+        $libro->fila($control, 7, ['Facturación', $filtros['facturacion_mes'] ?? 'Según rango de fechas']);
         $control->setCellValue('A10', 'Neto facturado')->setCellValue('B10', "=GLOSA_CLIENTE!F$neto");
         $control->getStyle('B10')->getNumberFormat()->setFormatCode(Libro::PESOS);
         $libro->fila($control, 12, ['Emisión', now()->format('d-m-Y')]);

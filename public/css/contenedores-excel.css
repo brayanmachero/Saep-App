@@ -79,6 +79,8 @@
 }
 .excel-page :focus-visible { outline: 2px solid var(--excel-accent); outline-offset: 2px; }
 .excel-help { margin: 14px 0 0; }
+.excel-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.excel-periodo .excel-help { margin: 0; font-weight: 600; color: var(--excel-accent); }
 .excel-lotes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 10px; margin-top: 14px; }
 .excel-lotes button {
     display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;

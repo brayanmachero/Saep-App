@@ -2540,7 +2540,16 @@ class DescargaContenedorTest extends TestCase
         $item->participantes()->delete();
         $this->getJson(route('descarga-contenedores.excel.conteo', ['parcial' => 1] + $f))
             ->assertOk()->assertJson(['total' => 2, 'excluidos' => 1]);
-        $resumen = $this->excelGenerado(['parcial' => 1] + $f)->getSheetByName('RESUMEN_GENERAL');
+        DescargaContenedor::where('contenedor', 'QATEST2')->firstOrFail()
+            ->update(['raw_row'=>['alertas'=>['Fila repetida en origen']]]);
+        $parcial = $this->excelGenerado(['parcial' => 1] + $f);
+        $pendientes = $parcial->getSheetByName('PENDIENTES');
+        $this->assertSame('QATEST1', $pendientes->getCell('C2')->getValue());
+        $this->assertSame('No', $pendientes->getCell('H2')->getValue());
+        $this->assertSame('Falta nómina', $pendientes->getCell('I2')->getValue());
+        $this->assertSame('QATEST2', $pendientes->getCell('C3')->getValue());
+        $this->assertSame('Sí', $pendientes->getCell('H3')->getValue());
+        $resumen = $parcial->getSheetByName('RESUMEN_GENERAL');
         $this->assertStringContainsString('PARCIAL · 1 excluidos', $resumen->getCell('C8')->getValue());
         $this->assertEquals(19998, $resumen->getCell('O11')->getCalculatedValue());
         $this->getJson(route('descarga-contenedores.excel.conteo', ['tipo' => 'general', 'parcial' => 1] + $f))
@@ -2703,6 +2712,7 @@ class DescargaContenedorTest extends TestCase
         $asist->setCellValue('E4', 1);
         $prod->getCalculationEngine()->clearCalculationCache();
         $this->assertEquals(2823, $res->getCell('O10')->getCalculatedValue());
+        $this->assertEquals(2823, $prod->getSheetByName('FORMATO_CENTRO')->getCell('O10')->getCalculatedValue());
         $this->assertEquals(0, $asist->getCell('G3')->getCalculatedValue());
         $this->assertEquals(0, $asist->getCell('G4')->getCalculatedValue());
         $this->assertEquals(0, $res->getCell('Q8')->getCalculatedValue());
@@ -2717,6 +2727,45 @@ class DescargaContenedorTest extends TestCase
         $this->post(route('descarga-contenedores.excel.descargar'), ['tipo'=>'produccion','variable'=>0,'divisor'=>30]+$f)
             ->assertSessionHasErrors('tipo');
         $this->assertSame('borrador', $d->fresh()->estado);
+    }
+
+    public function test_formato_mensual_cruza_el_ano_y_conserva_tarifas_y_todas_las_filas(): void
+    {
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS CAMPOS DE CHILE SUB');
+        $personas = collect(range(1, 18))->map(fn ($i) => $this->createTalanaWorker('Operario '.$i, $centro)->id);
+        $tarifa = $this->createTarifa('CNT001', 75000, 33000);
+        foreach (['2026-12-31', '2027-01-01', '2027-01-31', '2027-02-01'] as $i=>$fecha) {
+            if ($i === 2) {
+                $tarifa->update(['costo_unitario'=>80000]);
+            }
+            $this->post(route('descarga-contenedores.store'), [
+                'centro_costo_id'=>$centro->id, 'fecha'=>$fecha, 'contenedor'=>'QA-MES-'.$i,
+                'equipo_descarga'=>'Equipo 1', 'tarifa_id'=>$tarifa->id,
+                'participantes_json'=>$personas->toJson(),
+            ])->assertSessionHasNoErrors();
+        }
+        $f = ['desde'=>'2027-01-01','hasta'=>'2027-01-31','periodo'=>'2027-01'] + $this->filtrosExcel($centro);
+        $this->get(route('descarga-contenedores.excel'))->assertOk()->assertSee('Usar mes completo');
+        $libro = $this->excelGenerado(['tipo'=>'proforma']+$f);
+        $glosa = $libro->getSheetByName('GLOSA_CLIENTE');
+        $this->assertSame('PROFORMA ENERO 2027', $glosa->getCell('B3')->getValue());
+        $this->assertSame('P012027', $glosa->getCell('F4')->getValue());
+        $this->assertSame('CTN001', $glosa->getCell('B14')->getValue());
+        $this->assertSame('CTN001', $glosa->getCell('B19')->getValue());
+        $this->assertEquals(155000, $glosa->getCell('F22')->getCalculatedValue());
+        $this->assertEquals(184450, $glosa->getCell('F24')->getCalculatedValue());
+        $this->assertEquals(3, $libro->getSheetByName('CAMPOS DE CHILE')->getHighestDataRow());
+        $prod = $this->excelGenerado(['tipo'=>'produccion','variable'=>10,'divisor'=>31]+$f);
+        $vista = $prod->getSheetByName('FORMATO_CENTRO');
+        $this->assertSame('2027-01', $vista->getCell('O2')->getValue());
+        $this->assertEquals(32, $vista->getHighestDataRow());
+        $this->assertEquals(1833*18*2, $vista->getCell('O8')->getCalculatedValue());
+        $this->assertEqualsWithDelta(1833*18*2*1.10, $vista->getCell('O11')->getCalculatedValue(), .001);
+        $this->assertEquals($prod->getSheetByName('RESUMEN_GENERAL')->getCell('O11')->getCalculatedValue(),
+            $vista->getCell('O11')->getCalculatedValue());
+        $this->assertEquals(0, $vista->getCell('O10')->getCalculatedValue());
+        $this->assertSame(4, DescargaContenedor::where('centro_costo_id',$centro->id)->where('estado','borrador')->count());
     }
 
     public function test_excel_penon_deja_descuento_en_cero_hasta_editar_el_porcentaje_en_excel(): void
@@ -2735,11 +2784,11 @@ class DescargaContenedorTest extends TestCase
         $this->assertNotNull($excel->getSheetByName('P11_MMPP_ACEITES'));
         $this->assertSame('AHL001', $excel->getSheetByName('P11_ADICIONALES')->getCell('U2')->getValue());
         $glosa = $excel->getSheetByName('GLOSA_CLIENTE');
-        $this->assertEquals(3674000, $glosa->getCell('F14')->getCalculatedValue());
-        $this->assertEquals(0, $glosa->getCell('D15')->getValue());
-        $this->assertEquals(0, $glosa->getCell('F15')->getCalculatedValue());
+        $this->assertEquals(3674000, $glosa->getCell('F23')->getCalculatedValue());
+        $this->assertEquals(0, $glosa->getCell('D32')->getValue());
+        $this->assertEquals(0, $glosa->getCell('F32')->getCalculatedValue());
         $this->assertEquals(3674000, $glosa->getCell('F35')->getCalculatedValue());
-        $glosa->setCellValue('D15', 0.5);
+        $glosa->setCellValue('D32', 0.5);
         $excel->getCalculationEngine()->clearCalculationCache();
         $this->assertEquals(1837000, $glosa->getCell('F35')->getCalculatedValue());
         $this->assertEquals(2186030, $glosa->getCell('F37')->getCalculatedValue());

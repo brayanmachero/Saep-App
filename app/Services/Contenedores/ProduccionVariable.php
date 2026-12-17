@@ -98,12 +98,23 @@ final class ProduccionVariable
         $diasBono = Coordinate::stringFromColumnIndex(8 + $fechas->count());
         $asist->getColumnDimension($diasBono)->setWidth(24);
         $ingresos = $this->ingresosDelPeriodo($personas);
+        $filasCentro = [];
         $a = 1;
         foreach ($personas as $id => $persona) {
             ++$a;
             $r = $a + 13;
             $p = $persona['persona'];
             [$ingreso, $origen] = $ingresos[$id];
+            $ficha = $p->talanaTrabajador;
+            $coincide = $ficha && filled($ficha->nombre) && $ficha->nombre_completo === $p->nombre_snapshot;
+            $termino = $origen === 'Ficha del trabajador' ? $ficha?->fecha_termino : null;
+            $filasCentro[] = [
+                'rut' => $p->rut_snapshot, 'nombre' => $coincide ? $ficha->nombre : $p->nombre_snapshot,
+                'paterno' => $coincide ? $ficha->apellido_paterno : null,
+                'materno' => $coincide ? $ficha->apellido_materno : null,
+                'ingreso' => $ingreso, 'termino' => $termino, 'cargo' => $p->cargo_snapshot,
+                'estado' => !$ingreso ? 'Revisar ingreso' : ($termino && $termino->toDateString() < max(array_keys($persona['dias'])) ? 'Revisar término' : 'Con registro'),
+            ];
             $libro->fila($asist, $a, [$p->rut_snapshot, $p->nombre_snapshot, null, 0, 0, 'NO']);
             foreach ($fechas as $pos => $fecha) {
                 if (isset($persona['dias'][$fecha])) {
@@ -153,9 +164,60 @@ final class ProduccionVariable
         $resumen->getStyle('O8:O11')->getNumberFormat()->setFormatCode(Libro::PESOS);
         $libro->banda($resumen, 'N11:O11', '0B776F');
         $resumen->freezePane('E15');
-        $libro->excel->setActiveSheetIndex(0);
+        $this->pendientes($libro, $datos, $filtros['pendientes'] ?? collect());
+        FormatoProduccion::agregar($libro, $filtros['periodo'], ($filtros['grupo'] ?? null) ?: $filtros['centro'],
+            $filasCentro, $alcance.' · '.$datos->count().' descargas · '.$filtros['desde'].' al '.$filtros['hasta'].' · Sin cambios en liquidaciones');
 
         return $libro;
+    }
+
+    private function pendientes(Libro $libro, Collection $incluidas, Collection $excluidas): void
+    {
+        $repetida = fn ($d) => in_array('Fila repetida en origen', $d->raw_row['alertas'] ?? [], true);
+        $revisar = $incluidas->filter($repetida);
+        if ($excluidas->isEmpty() && $revisar->isEmpty()) {
+            return;
+        }
+        $hoja = $libro->hoja('PENDIENTES', [12, 15, 27, 20, 15, 16, 18, 16, 62], '9D5618');
+        $libro->encabezado($hoja, ['ID SAEP', 'Fecha', 'Contenedor', 'Equipo', 'FACT', 'Fila origen',
+            'Base conocida', 'Simulada', 'Qué revisar']);
+        $n = 1;
+        foreach ([[$excluidas, false], [$revisar, true]] as [$registros, $incluida]) {
+            foreach ($registros as $d) {
+                $motivos = [];
+                if (!$incluida) {
+                    if (!$d->participantes_count) {
+                        $motivos[] = 'Falta nómina';
+                    }
+                    if (blank($d->equipo_descarga)) {
+                        $motivos[] = 'Falta equipo';
+                    }
+                    if ($d->unidad_pago_snapshot === 'caja' && !$d->cajas) {
+                        $motivos[] = 'Faltan cajas';
+                    }
+                    if ($d->unidad_pago_snapshot === 'pallet' && (float) $d->pallets <= 0) {
+                        $motivos[] = 'Faltan pallets';
+                    }
+                    if ($d->requiere_revision_tarifa || $d->pago_unitario_snapshot === null || !$d->unidad_pago_snapshot) {
+                        $motivos[] = 'Revisar tarifa de pago';
+                    }
+                    if (!$motivos) {
+                        $motivos[] = 'Revisar montos del reparto';
+                    }
+                }
+                if ($repetida($d)) {
+                    $motivos[] = 'Fila repetida en origen. Verificar respaldo';
+                }
+                $libro->fila($hoja, ++$n, [$d->id, $d->fecha->toDateString(), $d->contenedor, $d->equipo_descarga,
+                    $d->fact_codigo, $d->raw_row['fila'] ?? null,
+                    $d->pago_colaborador_snapshot === null ? null : (float) $d->pago_colaborador_snapshot,
+                    $incluida ? 'Sí' : 'No', implode(' · ', $motivos)]);
+                $hoja->getRowDimension($n)->setRowHeight(34);
+            }
+        }
+        $hoja->getStyle("G2:G$n")->getNumberFormat()->setFormatCode(Libro::TARIFA);
+        $hoja->getStyle("I2:I$n")->getAlignment()->setWrapText(true);
+        $libro->tabla($hoja, 'I', $n);
     }
 
     /** Una renovación posterior no debe alterar la elegibilidad de un mes ya trabajado. */

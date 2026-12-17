@@ -163,7 +163,7 @@ class DescargaExcelController extends Controller
         }
         $f['prefijo'] = 'P'.substr($f['periodo'], 5);
         $datos = $this->seleccion($f)
-            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,talana_id,fecha_ingreso'))
+            ->when($produccion, fn ($q) => $q->with('participantes.talanaTrabajador:id,talana_id,fecha_ingreso,fecha_termino,nombre,apellido_paterno,apellido_materno'))
             ->orderBy('fecha')->orderBy('id')->limit(self::LIMITE + 1)->get();
         if ($datos->isEmpty() || $datos->count() > self::LIMITE) {
             throw ValidationException::withMessages(['desde' => $datos->isEmpty()
@@ -171,7 +171,13 @@ class DescargaExcelController extends Controller
                 : 'Hay más de 2.000 descargas. Divide el período para generar el Excel.']);
         }
         if (!empty($f['parcial'])) {
-            $f['excluidos'] = $this->seleccion(['parcial' => false] + $f)->count() - $datos->count();
+            $f['pendientes'] = $this->seleccion(['parcial' => false] + $f)
+                ->whereNotIn('id', $datos->modelKeys())->withCount('participantes')
+                ->orderBy('fecha')->orderBy('id')->limit(self::LIMITE + 1)->get();
+            if ($f['pendientes']->count() > self::LIMITE) {
+                throw ValidationException::withMessages(['desde' => 'Hay más de 2.000 pendientes. Acorta el período del informe.']);
+            }
+            $f['excluidos'] = $f['pendientes']->count();
         }
         if ($f['tipo'] === 'proforma') {
             $libro = (new ProformaRecepcion())->crear($datos, $f);

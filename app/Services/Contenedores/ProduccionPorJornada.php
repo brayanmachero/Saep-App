@@ -183,7 +183,10 @@ final class ProduccionPorJornada
             [$ctrl, "F2:J$i"], [$nomina, "F2:F$n"], [$pend, 'E2:E'.max(2, $p)], [$asist, "D2:$fin$a"]] as [$hoja, $rango]) {
             $hoja->getStyle($rango)->getNumberFormat()->setFormatCode(Libro::TARIFA);
         }
-        $libro->excel->setActiveSheetIndex(0);
+        FormatoProduccion::agregar($libro, $fuente['periodo'], $fuente['grupo'],
+            collect($fuente['personas'])->sortBy('fila')->values()->all(),
+            'Simulación por jornada · '.$res->getCell('C8')->getCalculatedValue().' con nómina · '
+            .$res->getCell('C9')->getCalculatedValue().' pendientes · Sin cambios en liquidaciones', true);
 
         return $libro;
     }

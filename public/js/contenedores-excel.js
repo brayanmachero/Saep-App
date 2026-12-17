@@ -27,6 +27,22 @@
         action.onclick = callback;
     }
 
+    function rangoMensual() {
+        const periodo = fields.periodo.value;
+        if (!/^\d{4}-\d{2}$/.test(periodo)) return null;
+        const [year, month] = periodo.split('-').map(Number);
+        const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return [periodo + '-01', periodo + '-' + last];
+    }
+
+    const monthButton = document.getElementById('excel-mes-completo');
+    monthButton.addEventListener('click', () => {
+        const rango = rangoMensual();
+        if (!rango) return;
+        [fields.desde.value, fields.hasta.value] = rango;
+        refresh();
+    });
+
     function describe() {
         const type = fields.tipo.value;
         const center = fields.centro_costo_id.selectedOptions[0];
@@ -50,6 +66,11 @@
             panel.querySelectorAll('input, select').forEach(input => input.disabled = panel.hidden);
         });
         fields.hasta.min = fields.desde.value;
+        const rango = rangoMensual();
+        const completo = rango && fields.desde.value === rango[0] && fields.hasta.value === rango[1];
+        monthButton.disabled = !rango || completo;
+        document.getElementById('excel-rango').textContent = !rango ? 'Elige el mes del informe'
+            : completo ? 'Mes completo · ' + Number(rango[1].slice(-2)) + ' días' : 'Rango personalizado';
     }
 
     function render() {
@@ -139,7 +160,7 @@
 
     function refresh(force = false) {
         if (downloading) return;
-        form.querySelector('.excel-error')?.remove();
+        if (selection !== undefined) form.querySelector('.excel-error')?.remove();
         describe();
         const query = new URLSearchParams((fields.tipo.value === 'produccion' ? [...filterKeys, 'parcial'] : filterKeys).map(key => [key, fields[key].value])).toString();
         if (force || selection !== query) {
