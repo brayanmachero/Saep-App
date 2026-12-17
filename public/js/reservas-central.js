@@ -155,7 +155,12 @@
         } else if (btn.dataset.car) {
             car.value = btn.dataset.car;
             summary();
-            $('reservar').scrollIntoView({block:'start'});
+            // En escritorio las tres secciones ya están a la vista.
+            if (window.matchMedia('(max-width: 1199px)').matches) {
+                $('reservar').scrollIntoView({block:'start'});
+            } else {
+                $('reservar').scrollIntoView({block:'nearest'});
+            }
         }
     });
     function ready() {

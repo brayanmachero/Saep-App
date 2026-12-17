@@ -32,9 +32,9 @@
     <style>
         .vr-multi-select{position:relative}.vr-multi-select summary{display:flex;align-items:center;justify-content:space-between;min-height:42px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:.63rem .7rem;background:#fff;color:var(--ink);font-size:.84rem;cursor:pointer;list-style:none}.vr-multi-select summary::-webkit-details-marker{display:none}.vr-multi-select summary::after{content:'⌄';color:var(--muted);font-size:1.1rem}.vr-multi-select[open] summary{border-color:var(--orange);border-bottom-left-radius:0;border-bottom-right-radius:0}.vr-multi-options{position:absolute;z-index:5;top:100%;left:0;right:0;padding:.65rem;border:1px solid var(--orange);border-top:0;border-radius:0 0 6px 6px;background:#fff;box-shadow:0 12px 25px rgba(30,41,59,.16)}.vr-multi-options input[type="search"]{width:100%;box-sizing:border-box;margin-bottom:.55rem;border:1px solid var(--line);border-radius:5px;padding:.55rem .62rem;font:inherit;font-size:.8rem}.vr-multi-list{display:grid;max-height:184px;overflow:auto}.vr-multi-option{display:flex;align-items:flex-start;gap:.55rem;padding:.5rem;border-radius:5px;color:var(--ink);font-size:.8rem;line-height:1.35;cursor:pointer}.vr-multi-option.is-filtered-out,.vr-field-help[hidden]{display:none!important}.vr-multi-option:hover{background:var(--soft)}.vr-multi-option input{margin:.12rem 0 0}.vr-multi-option small{display:block;color:var(--muted);font-size:.68rem}.vr-field-help{display:block;margin-top:.32rem;color:var(--muted);font-size:.7rem;line-height:1.4}@media(max-width:560px){.vr-multi-select summary{min-height:44px;font-size:16px}.vr-multi-options{position:relative}.vr-multi-options input[type="search"]{font-size:16px}.vr-multi-list{max-height:210px}}
     </style>
-    <link rel="stylesheet" href="{{ asset('css/reservas-central.css') }}?v=20261217">
+    <link rel="stylesheet" href="{{ asset('css/reservas-central.css') }}?v=20261217-2">
 </head>
-<body class="vr-body">
+<body class="vr-body{{ $identidad ? ' rv-portal' : '' }}">
 <header class="vr-top"><div class="vr-shell vr-top-inner"><a class="vr-brand" href="{{ route('reservas-vehiculos.inicio') }}"><img src="{{ asset('brand/wp/Logo_Saep.svg') }}" alt="SAEP"><span>Reservas de vehículos</span></a>@if($identidad)<div class="vr-user"><i class="bi bi-person-circle" style="font-size:1.45rem"></i><div><strong>{{ $identidad['name'] }}</strong><small>{{ $identidad['email'] }}</small></div><form method="POST" action="{{ route('reservas-vehiculos.logout') }}">@csrf<button class="vr-button secondary" style="min-height:34px;padding:.4rem .55rem" title="Cerrar sesion corporativa">Salir</button></form></div>@endif</div></header>
 <main class="vr-shell vr-page">
     <div class="vr-hero"><div><p class="vr-eyebrow">Bodega SAEP</p><h1>Reserva de vehículos</h1><p>Salida y retorno en Central · 08:00 a 17:00</p></div>@if($identidad)<div style="display:flex;gap:.6rem;flex-wrap:wrap">@if($reservasEnCurso->isNotEmpty())<a href="#reserva-en-curso" class="vr-button"><i class="bi bi-car-front-fill"></i> En curso</a>@endif<a href="#agenda" class="vr-button secondary"><i class="bi bi-calendar3"></i> Agenda</a><a href="#mis-reservas" class="vr-button secondary"><i class="bi bi-calendar-check"></i> Mis reservas</a></div>@endif</div>
@@ -51,7 +51,7 @@
             </div>
                 <section class="vr-card rv-trip" id="reservar">
                     <div>
-                        <div class="rv-summary"><h2>Tu recorrido</h2>
+                        <div class="rv-summary"><h2 class="rv-step"><span aria-hidden="true">3</span>Tu recorrido</h2>
                             <strong id="vr-selected-vehicle">Elige un vehículo disponible</strong>
                             <p id="rv-summary-time"></p>
                             <small>Retiro y devolución en Central con Bodega.</small>
@@ -84,11 +84,11 @@
                                             <span class="vr-field-help" data-destination-empty hidden>No se encontraron centros con esa búsqueda.</span>
                                         </div>
                                     </details>
-                                    <small class="vr-field-help">Puedes seleccionar mas de un centro y buscar por nombre o codigo.</small>
+                                    <small class="vr-field-help">Busca por nombre o código. Puedes elegir varios centros.</small>
                                 </div>
-                                <div class="vr-field wide"><label for="vr-destino-otro">Otra referencia de destino</label><input id="vr-destino-otro" name="destino_otro" value="{{ old('destino_otro') }}" maxlength="300" placeholder="Ruta, direccion o punto no incluido en el listado"></div>
+                                <div class="vr-field wide"><label for="vr-destino-otro">Otra referencia de destino</label><input id="vr-destino-otro" name="destino_otro" value="{{ old('destino_otro') }}" maxlength="300" placeholder="Ruta, dirección u otra referencia"></div>
                                 <div class="vr-field"><label for="vr-motivo">Motivo de la reserva</label><select id="vr-motivo" name="motivo_id" required><option value="">Selecciona un motivo</option>@foreach($motivosReserva as $motivo)<option value="{{ $motivo->id }}" @selected((string) old('motivo_id') === (string) $motivo->id)>{{ $motivo->nombre }}</option>@endforeach</select></div>
-                                <div class="vr-field"><label for="vr-motivo-detalle">Detalle del motivo</label><input id="vr-motivo-detalle" name="motivo_detalle" value="{{ old('motivo_detalle') }}" maxlength="1000" placeholder="Actividad, carga o referencia"></div>
+                                <div class="vr-field"><label for="vr-motivo-detalle">Detalle del motivo</label><input id="vr-motivo-detalle" name="motivo_detalle" value="{{ old('motivo_detalle') }}" maxlength="1000" placeholder="Actividad o carga"></div>
                                 <div class="wide">
                                     <p class="rv-caption" id="rv-review-hint">Selecciona el vehículo para continuar.</p>
                                     <button class="vr-button" type="submit" disabled id="rv-review">Revisar reserva →</button>
@@ -158,7 +158,7 @@
         </section>
     @endif
 </main><footer class="vr-footer">SAEP Servicios Profesionales · Portal de reservas de vehiculos</footer>
-<script defer src="{{ asset('js/reservas-central.js') }}?v=20261217"></script>
+<script defer src="{{ asset('js/reservas-central.js') }}?v=20261217-2"></script>
 <script>
     document.querySelectorAll('[data-destination-select]').forEach((select) => {
         const label = select.querySelector('[data-destination-label]');

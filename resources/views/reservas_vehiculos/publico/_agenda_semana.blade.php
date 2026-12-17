@@ -21,9 +21,9 @@
             <p>Semana del {{ $agendaSemanalInicio->format('d/m') }} al {{ $agendaSemanalTermino->copy()->subDay()->format('d/m/Y') }}. Muestra vehículo, patente, horario y estado; los datos personales y motivos permanecen privados.</p>
         </div>
         <div class="vr-week-actions">
-            <a class="vr-button secondary" href="{{ $enlaceSemana($agendaSemanalInicio->copy()->subWeek()) }}" title="Ver semana anterior" aria-label="Ver semana anterior"><i class="bi bi-chevron-left"></i></a>
+            <a class="vr-button secondary" href="{{ $enlaceSemana($agendaSemanalInicio->copy()->subWeek()) }}" title="Ver semana anterior" aria-label="Ver semana anterior"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><polyline points="15 6 9 12 15 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
             <a class="vr-button secondary" href="{{ $enlaceSemana(now()->startOfWeek(\Illuminate\Support\Carbon::MONDAY)) }}">Esta semana</a>
-            <a class="vr-button secondary" href="{{ $enlaceSemana($agendaSemanalInicio->copy()->addWeek()) }}" title="Ver semana siguiente" aria-label="Ver semana siguiente"><i class="bi bi-chevron-right"></i></a>
+            <a class="vr-button secondary" href="{{ $enlaceSemana($agendaSemanalInicio->copy()->addWeek()) }}" title="Ver semana siguiente" aria-label="Ver semana siguiente"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
             @if(filled($calendarioPublicadoUrl))
                 <a class="vr-button secondary" href="{{ $calendarioPublicadoUrl }}" target="_blank" rel="noopener noreferrer" title="Abrir el calendario publicado en Outlook"><i class="bi bi-box-arrow-up-right"></i> Outlook</a>
             @endif

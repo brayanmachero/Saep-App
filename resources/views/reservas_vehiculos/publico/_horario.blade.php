@@ -1,5 +1,6 @@
 <section class="vr-card rv-planner" id="rv-period" data-url="{{ route('reservas-vehiculos.inicio') }}"
     data-min="{{ $minimoInicioInput }}" data-mode="{{ $modalidad }}" data-duration="{{ $duracionReservaPredeterminadaMinutos }}">
+    <h2 class="rv-step"><span aria-hidden="true">1</span>Fecha y horario</h2>
     <div class="rv-tabs">
         <button type="button" data-mode="dia" aria-pressed="{{ $modalidad==='dia'?'true':'false' }}">Por horario</button>
         <button type="button" data-mode="semana" aria-pressed="{{ $modalidad==='semana'?'true':'false' }}">Semana completa</button>
@@ -12,7 +13,10 @@
         <label>Retorno a Central<select id="vr-termino" data-time="{{ substr($terminoInput,11,5) }}"></select></label>
     </div>
     <p id="rv-week" hidden></p>
-    <small class="rv-caption">{{ $mensajeCortePortal }} Margen entre reservas de {{ $margenReservaMinutos }} minutos.</small>
+    <div class="rv-policy">
+        <small class="rv-caption">{{ $mensajeCortePortal }}</small>
+        <small class="rv-caption">Margen entre reservas de {{ $margenReservaMinutos }} minutos.</small>
+    </div>
     @if($rangoPredeterminado)<small id="rv-initial">Franja inicial sugerida</small>@endif
     <noscript>Activa JavaScript para consultar y confirmar el horario.</noscript>
 </section>
