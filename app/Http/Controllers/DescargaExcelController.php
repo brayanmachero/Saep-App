@@ -6,6 +6,7 @@ use App\Models\CentroCosto;
 use App\Models\DescargaContenedor;
 use App\Services\Contenedores\ConciliacionProforma;
 use App\Services\Contenedores\Libro;
+use App\Services\Contenedores\ProduccionPorJornada;
 use App\Services\Contenedores\ProduccionVariable;
 use App\Services\Contenedores\ProformaRecepcion;
 use App\Services\Contenedores\TablaDescargas;
@@ -35,6 +36,7 @@ class DescargaExcelController extends Controller
             'grupos' => DescargaContenedor::whereNotNull('centro_costo_id')->whereNotNull('raw_row->grupo')
                 ->select(['centro_costo_id', 'raw_row->grupo as grupo'])->distinct()->orderBy('grupo')->get(),
             'formatos' => TablaDescargas::FORMATOS,
+            'jornadas' => (new ProduccionPorJornada())->disponibles(),
             'lotes' => ConciliacionProforma::lotes()->orderByDesc('id')->get()
                 ->sortBy(fn ($lote) => $lote->raw_payload['proforma']['grupo']),
         ]);
@@ -119,6 +121,19 @@ class DescargaExcelController extends Controller
     public function descargar(Request $request)
     {
         abort_unless($request->user()->puedeGestionarCostosDescargaContenedores(), 403);
+        if ($request->has('jornada')) {
+            $f = $request->validate([
+                'tipo' => 'required|in:produccion', 'jornada' => 'required|string|max:100|regex:/^[a-z0-9-]+$/D',
+                'carga_id' => 'prohibited',
+            ]);
+            $simulador = new ProduccionPorJornada();
+            $fuente = $simulador->leer($f['jornada']);
+
+            return $this->archivo($simulador->crear($fuente), [
+                'tipo' => 'simulacion', 'centro' => $fuente['grupo'], 'periodo' => $fuente['periodo'],
+                'estado' => 'por-jornada',
+            ]);
+        }
         if ($request->has('carga_id')) {
             $lote = $request->validate([
                 'tipo' => 'required|in:proforma', 'carga_id' => 'required|integer|min:1', 'ajuste' => 'prohibited', 'motivo' => 'prohibited',

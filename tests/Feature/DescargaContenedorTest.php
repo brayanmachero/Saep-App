@@ -2811,6 +2811,66 @@ class DescargaContenedorTest extends TestCase
         $this->post($url, $post)->assertNotFound();
     }
 
+    public function test_simulacion_por_jornada_no_inventa_participaciones_y_separa_pendientes(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createSuperAdminUser());
+        $centro = $this->createCentroCosto('LTS CAMPOS DE CHILE SUB');
+        $tarifa = $this->createTarifa('CNT001', 75000, 33001);
+        foreach (['UNO', 'DOS', 'TRES', 'CUATRO'] as $codigo) {
+            $this->post(route('descarga-contenedores.store'), [
+                'centro_costo_id'=>$centro->id, 'fecha'=>'2026-11-02',
+                'contenedor'=>$codigo, 'tarifa_id'=>$tarifa->id,
+            ])->assertSessionHasNoErrors();
+        }
+        DescargaContenedor::where('centro_costo_id', $centro->id)->update([
+            'raw_row'=>json_encode(['grupo'=>'Campos de Chile']),
+        ]);
+        $fuente = [
+            'periodo'=>'2026-11', 'grupo'=>'Campos de Chile', 'centro_id'=>$centro->id,
+            'tarifa'=>33001, 'variable'=>3000, 'origen'=>'QA.xlsx',
+            'personas'=>[
+                4=>['nombre'=>'Primera', 'rut'=>'11111111-1', 'fila'=>15, 'base_original'=>33000],
+                5=>['nombre'=>'Segunda', 'rut'=>'22222222-2', 'fila'=>16, 'base_original'=>33000],
+            ],
+            'equipos'=>[
+                ['fecha'=>'2026-11-02', 'equipo'=>1, 'cantidad'=>2, 'asist'=>[4,5], 'divisor'=>1],
+                ['fecha'=>'2026-11-02', 'equipo'=>2, 'cantidad'=>1, 'asist'=>[4], 'divisor'=>1],
+                ['fecha'=>'2026-11-02', 'equipo'=>3, 'cantidad'=>1, 'asist'=>[], 'divisor'=>2],
+            ],
+        ];
+        $guardar = fn ($datos) => Storage::disk('local')->put('contenedores/jornadas/prueba.enc',
+            \Illuminate\Support\Facades\Crypt::encryptString(json_encode($datos)));
+        $guardar($fuente);
+        $url = route('descarga-contenedores.excel.descargar');
+        $post = ['tipo'=>'produccion','jornada'=>'prueba'];
+        $this->get(route('descarga-contenedores.excel',['tipo'=>'produccion']))->assertOk()
+            ->assertSee('3 descargas con nómina')->assertSee('form="excel-jornada"', false);
+        $this->post($url, ['tipo'=>'proforma']+$post)->assertSessionHasErrors('tipo');
+        $this->post($url, ['jornada'=>'../prueba']+$post)->assertSessionHasErrors('jornada');
+        $this->post($url, ['jornada'=>'ausente']+$post)->assertNotFound();
+        $libro = $this->excelGenerado($post);
+        $res = $libro->getSheetByName('RESUMEN_GENERAL');
+        foreach (['C8'=>3, 'C9'=>1, 'C10'=>4, 'F9'=>33001, 'F10'=>2, 'E15'=>1, 'L15'=>66001,
+            'L16'=>33000, 'O8'=>99001, 'O10'=>0] as $celda=>$valor) {
+            $this->assertEquals($valor, $res->getCell($celda)->getCalculatedValue(), $celda);
+        }
+        $this->assertEqualsWithDelta(99001*3000/33001, $res->getCell('O9')->getCalculatedValue(), 0.001);
+        $this->assertSame('Revisar divisor', $libro->getSheetByName('CTRL')->getCell('K2')->getCalculatedValue());
+        $this->assertNull($libro->getSheetByName('CTRL')->getCell('H4')->getValue());
+        $this->assertEquals(3, $libro->getSheetByName('PENDIENTES')->getCell('B2')->getValue());
+        $this->assertFalse(DescargaContenedor::where('centro_costo_id',$centro->id)->has('participantes')->exists());
+        $mal = $fuente;
+        $mal['equipos'][0]['asist'] = [4,4,5];
+        $guardar($mal);
+        $this->post($url, $post)->assertSessionHasErrors('jornada');
+        $guardar($fuente);
+        DescargaContenedor::where('contenedor','UNO')->update(['fecha'=>'2026-11-03']);
+        $this->post($url, $post)->assertSessionHasErrors('jornada');
+        $this->actingAs($this->createContainerModuleUser(true,'CONTENEDORES_LLENADOR','Llenador'));
+        $this->post($url, $post)->assertForbidden();
+    }
+
     public function test_excel_restringido_y_cantidades_faltantes_bloquean_valorizacion(): void
     {
         $this->actingAs($this->createContainerModuleUser(true,'CONTENEDORES_LLENADOR','Llenador'));

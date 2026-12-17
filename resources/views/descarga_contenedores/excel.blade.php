@@ -12,6 +12,12 @@
         </div>
     </div>
     @include('descarga_contenedores._nav')
+    @if($jornadas)
+        <form method="POST" action="{{ route('descarga-contenedores.excel.descargar') }}" id="excel-jornada" data-saep-skip-navigation-state>
+            @csrf
+            <input type="hidden" name="tipo" value="produccion">
+        </form>
+    @endif
     @if($lotes->isNotEmpty())
         <form method="POST" action="{{ route('descarga-contenedores.excel.descargar') }}" id="excel-lote" data-saep-skip-navigation-state>
             @csrf
@@ -34,6 +40,21 @@
             </label>
             @endforeach
         </fieldset>
+        @if($jornadas)
+            <section class="excel-panel" data-tipo="produccion" @if(old('tipo', request('tipo')) !== 'produccion') hidden @endif>
+                <h3>Simulación por jornada y equipo</h3>
+                <p class="excel-help">Usa el volumen de CTRL y la nómina de ASIST del mes indicado. Las descargas sin nómina quedan pendientes. Esta simulación es independiente de los filtros de abajo y no modifica pagos ni asignaciones.</p>
+                <div class="excel-lotes">
+                    @foreach($jornadas as $clave => $opcion)
+                        <button type="submit" form="excel-jornada" name="jornada" value="{{ $clave }}">
+                            <strong>{{ $opcion['grupo'] }} · {{ $opcion['periodo'] }} <i class="bi bi-download" aria-hidden="true"></i></strong>
+                            <span>{{ $opcion['incluidas'] }} descargas con nómina · {{ $opcion['pendientes'] }} pendientes</span>
+                            <small>Descargar simulación en Excel</small>
+                        </button>
+                    @endforeach
+                </div>
+            </section>
+        @endif
         @if($lotes->isNotEmpty())
             <section class="excel-panel" data-tipo="proforma" @if(old('tipo', request('tipo')) !== 'proforma') hidden @endif>
                 <h3>Proformas conciliadas por lote</h3>
