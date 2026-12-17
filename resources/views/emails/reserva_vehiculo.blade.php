@@ -1,6 +1,7 @@
 @php
     $meta = match($tipo) {
         'confirmacion' => ['titulo' => 'Reserva confirmada', 'texto' => 'Tu solicitud fue registrada y el vehiculo queda bloqueado durante el horario indicado.', 'badge' => 'Confirmada', 'color' => '#07866b'],
+        'retorno' => ['titulo'=>'Próximo retorno a Central', 'texto'=>'Quedan 30 minutos o menos. Devuelve el vehículo a Bodega en Central. Si vas a llegar tarde, informa el retraso en el portal.', 'badge'=>'Retorno', 'color'=>'#c2410c'],
         'recordatorio' => ['titulo' => 'Tu reserva comienza pronto', 'texto' => 'Revisa el horario y coordina la entrega del vehiculo con Bodega.', 'badge' => 'Recordatorio', 'color' => '#2563eb'],
         'vencimiento' => ['titulo' => 'Reserva fuera de horario', 'texto' => 'La hora de termino fue superada. Bodega debe confirmar la devolucion o actualizar el estado.', 'badge' => 'Por revisar', 'color' => '#c2410c'],
         'administracion' => ['titulo' => 'Nueva reserva registrada', 'texto' => 'Se creo una reserva desde el portal corporativo. Revisa el detalle operativo.', 'badge' => 'Nueva reserva', 'color' => '#5b21b6'],
@@ -30,6 +31,12 @@
                     <tr><td style="padding:11px 14px;background:#f6f8fb;color:#617089;font-size:12px;font-weight:700">Vehiculo</td><td style="padding:11px 14px;color:#172033;font-size:13px"><strong>{{ $reserva->vehiculo->patente }}</strong> · {{ $reserva->vehiculo->nombre_operativo }}</td></tr>
                     <tr><td style="padding:11px 14px;background:#f6f8fb;color:#617089;font-size:12px;font-weight:700">Horario</td><td style="padding:11px 14px;color:#172033;font-size:13px">{{ $reserva->inicio->format('d/m/Y H:i') }} a {{ $reserva->termino->format('d/m/Y H:i') }}</td></tr>
                     <tr><td style="padding:11px 14px;background:#f6f8fb;color:#617089;font-size:12px;font-weight:700">Solicitante</td><td style="padding:11px 14px;color:#172033;font-size:13px">{{ $reserva->solicitante_nombre }}<br><span style="color:#617089;font-size:12px">{{ $reserva->solicitante_email }}</span></td></tr>
+                    <tr><td style="padding:11px 14px;background:#f6f8fb">Salida y retorno</td><td style="padding:11px 14px">Central · Recepción por Bodega</td></tr>
+                    @if(!empty($contexto['jornadas']))
+                        <tr><td style="padding:11px 14px;background:#f6f8fb">Semana completa</td><td style="padding:11px 14px">De 08:00 a 17:00, con devolución diaria en Central.
+                            @foreach($contexto['jornadas'] as $dia)<br>{{ $dia }}@endforeach
+                        </td></tr>
+                    @endif
                     @if($actor)
                         <tr><td style="padding:11px 14px;background:#f6f8fb;color:#617089;font-size:12px;font-weight:700">Gestionado por</td><td style="padding:11px 14px;color:#172033;font-size:13px">{{ $actor->nombre_completo ?: $actor->name }}<br><span style="color:#617089;font-size:12px">{{ $actor->email }}</span></td></tr>
                     @endif

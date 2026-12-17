@@ -58,6 +58,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $message = 'La sesión o el formulario venció. Vuelve a ingresar y repite la operación; no se guardaron los cambios de esta solicitud.';
 
+            if ($request->routeIs('reservas-vehiculos.*') && !$request->expectsJson()) {
+                return redirect()->route('reservas-vehiculos.inicio', [], 303)
+                    ->with('error', 'La sesión venció y no se guardó el cambio. Vuelve a ingresar y revisa Mis reservas antes de repetir la operación.')
+                    ->header('Cache-Control', 'no-store');
+            }
+
             if ($request->routeIs('epp.respond') && ! $request->expectsJson()) {
                 return redirect()->route('epp.portal', ['pedido' => $request->route('pedido')], 303)
                     ->withErrors(['sesion' => 'La sesión venció. Vuelve a revisar y responder la propuesta.'])

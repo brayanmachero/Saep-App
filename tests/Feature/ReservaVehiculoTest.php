@@ -1266,7 +1266,7 @@ class ReservaVehiculoTest extends TestCase
                 'fecha_estimada_devolucion' => '2026-08-01 11:30:00',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success', 'Eventualidad informada a Bodega. El aviso quedo registrado en tu reserva.');
+            ->assertSessionHas('success', 'Aviso registrado para revisión de Bodega.');
 
         $this->assertDatabaseHas('reserva_vehiculo_eventos', [
             'reserva_vehiculo_id' => $reserva->id,
@@ -1281,7 +1281,7 @@ class ReservaVehiculoTest extends TestCase
                 'motivo' => 'La carga aun no finaliza y se requiere completar el traslado.',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success', 'Horario ampliado hasta el 01/08/2026 12:00. Bodega fue notificada.');
+            ->assertSessionHas('success', 'Horario ampliado hasta el 01/08/2026 12:00. Cambio registrado para Bodega.');
 
         $this->assertDatabaseHas('reservas_vehiculos', [
             'id' => $reserva->id,
@@ -1513,5 +1513,144 @@ class ReservaVehiculoTest extends TestCase
             'termino' => '2026-08-03 10:00:00',
         ]);
         Mail::assertNothingSent();
+    }
+
+    public function test_portal_limits_the_day_and_rejects_invalid_ranges_even_on_direct_post(): void
+    {
+        Queue::fake();
+        Mail::fake();
+        $car = Vehiculo::create(['patente'=>'RVQA-10','marca'=>'Test','modelo'=>'Demo','estado'=>'DISPONIBLE','reservas_habilitadas'=>true]);
+        $this->withSession(['reserva_vehiculo_microsoft_identity'=>['name'=>'QA','email'=>'qa@saep.cl','oid'=>'qa']]);
+        $url = route('reservas-vehiculos.inicio');
+        Carbon::setTestNow('2026-08-03 06:02:00');
+        $this->get($url)->assertOk()->assertSee('2026-08-03T08:00', false);
+        Carbon::setTestNow('2026-08-03 16:01:00');
+        $this->get($url)->assertOk()->assertSee('2026-08-04T08:00', false)->assertDontSee('2026-08-04T00:00', false);
+        foreach ([
+            ['04T00:00','04T01:00','dia'],['04T16:45','04T17:45','dia'],['04T10:01','04T11:00','dia'],
+            ['04T08:00','05T17:00','dia'],['04T08:00','08T17:00','semana'],['10T08:00','21T17:00','semana'],
+            ['10T08:00','14T16:00','semana'],['04T08:00','04T08:00','dia'],
+        ] as [$a,$b,$tipo]) {
+            $data = ['inicio'=>'2026-08-'.$a,'termino'=>'2026-08-'.$b,'modalidad'=>$tipo];
+            $this->getJson($url.'?'.http_build_query($data))->assertStatus(422);
+            $this->postJson($url, $data+['vehiculo_id'=>$car->id,'motivo_id'=>ReservaVehiculoMotivo::firstOrFail()->id])->assertStatus(422);
+        }
+        $this->assertDatabaseCount('reservas_vehiculos',0);
+        $this->getJson($url.'?inicio=2026-08-04T16:45&termino=2026-08-04T17:00')->assertOk();
+        Mail::assertNothingSent();
+    }
+
+    public function test_weekly_booking_is_atomic_and_each_day_has_an_independent_return(): void
+    {
+        Queue::fake();
+        Mail::fake();
+        Http::preventStrayRequests();
+        $car = Vehiculo::create(['patente'=>'RVQA-11','marca'=>'Test','modelo'=>'Demo','estado'=>'DISPONIBLE','reservas_habilitadas'=>true]);
+        $this->withSession(['reserva_vehiculo_microsoft_identity'=>['name'=>'QA','email'=>'qa@saep.cl','oid'=>'qa']]);
+        $service = app(ReservaVehiculoService::class);
+        $blocked = $service->crearReserva([
+            'vehiculo_id'=>$car->id,'inicio'=>'2026-08-05 12:00','termino'=>'2026-08-05 13:00','motivo'=>'Privado',
+        ], ['name'=>'No mostrar','email'=>'privado@saep.cl']);
+        $url = route('reservas-vehiculos.inicio');
+        $data = ['inicio'=>'2026-08-03T08:00','termino'=>'2026-08-07T17:00','modalidad'=>'semana'];
+        $result = $this->getJson($url.'?'.http_build_query($data))->assertOk()
+            ->assertDontSee('No mostrar')->assertDontSee('privado@saep.cl');
+        $this->assertStringContainsString('Primer cruce el 05/08',$result->json('flota'));
+        $data += ['vehiculo_id'=>$car->id,'motivo_id'=>ReservaVehiculoMotivo::firstOrFail()->id];
+        $this->postJson($url, $data)->assertJsonValidationErrors('vehiculo_id');
+        $this->assertDatabaseCount('reservas_vehiculos',1);
+        $this->assertDatabaseCount('reserva_vehiculo_eventos',1);
+        Mail::assertNothingSent();
+        Queue::assertNothingPushed();
+        $blocked->update(['estado'=>'CANCELADA']);
+        $this->post($url,$data)->assertRedirect()->assertSessionHasNoErrors();
+        $week = \App\Models\ReservaVehiculo::whereNotNull('serie_uuid')->orderBy('inicio')->get();
+        $this->assertCount(5, $week);
+        Queue::assertPushed(\App\Jobs\PublicarJornadaReservaVehiculo::class, 5);
+        $this->assertCount(1, $week->pluck('serie_uuid')->unique());
+        foreach ($week as $i=>$r) {
+            $this->assertSame($i+1, $r->inicio->dayOfWeek);
+            $this->assertSame('08:00', $r->inicio->format('H:i'));
+            $this->assertSame('17:00', $r->termino->format('H:i'));
+            $this->assertTrue($r->inicio->isSameDay($r->termino));
+        }
+        Mail::assertSent(ReservaVehiculoMail::class, fn ($m)=>count($m->contexto['jornadas'])===5);
+        Mail::assertSentCount(1);
+        $this->postJson($url,$data)->assertJsonValidationErrors('vehiculo_id');
+        $this->assertDatabaseCount('reservas_vehiculos',6);
+        $week->first()->update(['estado'=>'DEVUELTA','devuelta_at'=>'2026-08-03 16:55']);
+        $this->assertSame(4,\App\Models\ReservaVehiculo::where('estado','CONFIRMADA')->count());
+        $publisher = Mockery::mock(ReservaVehiculoService::class);
+        $publisher->shouldReceive('publicarReserva')->once()->withArgs(fn ($r) => $r->is($week->last()));
+        (new \App\Jobs\PublicarJornadaReservaVehiculo($week->first()->id))->handle($publisher);
+        (new \App\Jobs\PublicarJornadaReservaVehiculo($week->last()->id))->handle($publisher);
+    }
+
+    public function test_portal_explains_margin_and_displays_each_day_of_legacy_reservations(): void
+    {
+        $car = Vehiculo::create(['patente'=>'RVQA-12','marca'=>'Test','modelo'=>'Demo','estado'=>'DISPONIBLE','reservas_habilitadas'=>true]);
+        $this->withSession(['reserva_vehiculo_microsoft_identity'=>['name'=>'QA','email'=>'qa@saep.cl']]);
+        $service = app(ReservaVehiculoService::class);
+        $r = $service->crearReserva(['vehiculo_id'=>$car->id,'inicio'=>'2026-08-03 09:00','termino'=>'2026-08-05 10:00','motivo'=>'Reservado'],
+            ['name'=>'Otro usuario','email'=>'otro@saep.cl']);
+        $result = $this->getJson(route('reservas-vehiculos.inicio',['inicio'=>'2026-08-05T10:30','termino'=>'2026-08-05T11:30']))->assertOk();
+        $this->assertSame(3,substr_count($result->json('agenda'),'RVQA-12'));
+        $this->assertStringContainsString('Margen operativo',$result->json('flota'));
+        $this->assertStringContainsString('11:00,12:00',$result->json('flota'));
+        $this->assertNotContains($car->id, array_column($result->json('autos'),'id'));
+    }
+
+    public function test_return_notices_are_sent_once_and_overdue_status_does_not_confirm_return(): void
+    {
+        Mail::fake();
+        $manager = User::create(['name'=>'Gestora','email'=>'gestor.qa@saep.cl','password'=>bcrypt('test'),'activo'=>true,
+            'rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
+        $car = Vehiculo::create(['patente'=>'RVQA-13','marca'=>'Test','modelo'=>'Demo','estado'=>'DISPONIBLE','reservas_habilitadas'=>true]);
+        $user = ['name'=>'QA','email'=>'qa@saep.cl','oid'=>'demo'];
+        $this->withSession(['reserva_vehiculo_microsoft_identity'=>$user]);
+        $service = app(ReservaVehiculoService::class);
+        $r = $service->crearReserva(['vehiculo_id'=>$car->id,'inicio'=>'2026-08-03 09:00','termino'=>'2026-08-03 17:00','motivo'=>'Visita'], $user);
+        $r->update(['estado'=>'EN_USO','entregada_at'=>$r->inicio]);
+        Carbon::setTestNow('2026-08-03 16:30:00');
+        $service->procesarNotificaciones();
+        $service->procesarNotificaciones();
+        Mail::assertSentCount(1);
+        Mail::assertSent(ReservaVehiculoMail::class, fn ($mail)=>$mail->tipo==='retorno');
+        $this->postJson(route('reservas-vehiculos.ampliar',$r), ['termino'=>'2026-08-03T17:15','motivo'=>'Regreso atrasado'])
+            ->assertJsonValidationErrors('termino');
+        $this->post(route('reservas-vehiculos.eventualidades.store',$r), ['tipo'=>'RETRASO_DEVOLUCION',
+            'descripcion'=>'Regreso con demora','fecha_estimada_devolucion'=>'2026-08-03T17:30'])->assertSessionHasNoErrors();
+        Mail::assertSent(ReservaVehiculoMail::class, fn ($mail)=>$mail->tipo==='eventualidad' && $mail->hasCc($manager->email));
+        Carbon::setTestNow('2026-08-03 17:00:00');
+        $service->procesarNotificaciones();
+        $service->procesarNotificaciones();
+        Mail::assertSentCount(3);
+        Mail::assertSent(ReservaVehiculoMail::class, fn ($mail)=>$mail->tipo==='vencimiento' && $mail->hasCc($manager->email));
+        $this->assertSame('VENCIDA',$r->fresh()->estado);
+        $this->assertNull($r->fresh()->devuelta_at);
+        $this->actingAs($manager)->get(route('gestion-vehiculos.index'))->assertOk()->assertSee('Retorno vencido')->assertSee('17:30');
+    }
+
+    public function test_notice_can_retry_after_mail_failure_without_repeating_the_report(): void
+    {
+        Http::preventStrayRequests();
+        $service = app(ReservaVehiculoService::class);
+        $car = Vehiculo::create(['patente'=>'RVQA-14','marca'=>'Test','modelo'=>'Demo','estado'=>'DISPONIBLE','reservas_habilitadas'=>true]);
+        $user = ['name'=>'QA','email'=>'qa@saep.cl'];
+        $r = $service->crearReserva(['vehiculo_id'=>$car->id,'inicio'=>'2026-08-03 09:00','termino'=>'2026-08-03 17:00','motivo'=>'Visita'], $user);
+        $r->update(['estado'=>'EN_USO','entregada_at'=>$r->inicio]);
+        $service->reportarEventualidad($r, [
+            'tipo'=>'RETRASO_DEVOLUCION','descripcion'=>'Demora de tránsito','fecha_estimada_devolucion'=>'2026-08-03 17:15',
+        ], $user);
+        $mailer = Mail::getFacadeRoot();
+        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('Fallo simulado de correo'));
+        $service->procesarAvisos();
+        $this->assertSame('PENDIENTE', $r->eventos()->where('accion','EVENTUALIDAD_REPORTADA')->sole()->aviso_estado);
+        Mail::swap($mailer);
+        Mail::fake();
+        $service->procesarAvisos();
+        $service->procesarAvisos();
+        Mail::assertSentCount(1);
+        $this->assertContains($r->eventos()->where('accion','EVENTUALIDAD_REPORTADA')->sole()->aviso_estado, ['ENVIADO','SIN_GESTORES']);
     }
 }

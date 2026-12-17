@@ -6,7 +6,9 @@ use App\Jobs\PrepararActaReservaVehiculoKizeo;
 use App\Models\CentroCosto;
 use App\Models\ReservaVehiculo;
 use App\Models\ReservaVehiculoMotivo;
+use App\Services\HorarioReservaPortal;
 use App\Services\ReservaVehiculoMicrosoftAuthService;
+use Illuminate\Validation\ValidationException;
 use App\Services\ReservaVehiculoService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -26,7 +28,12 @@ class ReservaVehiculoPublicoController extends Controller
         $agendaSemanalInicio = $this->semana($request, $periodo['inicio']);
         $agendaSemanalTermino = $agendaSemanalInicio->copy()->addWeek();
 
-        return view('reservas_vehiculos.publico.inicio', [
+        [$vehiculos, $bloqueos] = $identidad && $periodo['consultada']
+            ? $this->reservas->ofertaPortal($periodo['jornadas']) : [collect(), []];
+        $datos = [
+            'vehiculos' => $vehiculos,
+            'bloqueos' => $bloqueos,
+            'modalidad' => $periodo['modalidad'],
             'identidad' => $identidad,
             'microsoftConfigurado' => $this->microsoft->estaConfigurado(),
             'inicio' => $periodo['inicio'],
@@ -39,12 +46,6 @@ class ReservaVehiculoPublicoController extends Controller
             'rangoPredeterminado' => $periodo['predeterminado'],
             'consultaDisponibilidad' => $periodo['consultada'],
             'errorPeriodo' => $periodo['error'],
-            'vehiculos' => $identidad && $periodo['consultada']
-                ? $this->reservas->vehiculosDisponibles($periodo['inicio'], $periodo['termino'])
-                : collect(),
-            'agenda' => $identidad && $periodo['consultada']
-                ? $this->reservas->agenda($periodo['inicio'], $periodo['termino'])
-                : collect(),
             'agendaSemanal' => $identidad
                 ? $this->reservas->agendaSemanal($agendaSemanalInicio, $agendaSemanalTermino)
                 : collect(),
@@ -52,6 +53,19 @@ class ReservaVehiculoPublicoController extends Controller
             'agendaSemanalTermino' => $agendaSemanalTermino,
             'margenReservaMinutos' => $this->reservas->margenReservaMinutos(),
             'calendarioPublicadoUrl' => config('services.reservas_vehiculos.public_calendar_url'),
+        ];
+        if ($request->expectsJson()) {
+            if (!$identidad) return response()->json(['mensaje'=>'Vuelve a iniciar sesión para consultar la flota.'], 401);
+            if ($periodo['error']) return response()->json(['mensaje'=>$periodo['error']], 422);
+
+            return response()->json([
+                'flota'=>view('reservas_vehiculos.publico._flota', $datos)->render(),
+                'agenda'=>view('reservas_vehiculos.publico._agenda_semana', $datos)->render(),
+                'autos'=>$vehiculos->map(fn ($v) => ['id'=>$v->id, 'nombre'=>$v->patente.' · '.$v->nombre_operativo]),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        return view('reservas_vehiculos.publico.inicio', $datos + [
             'centrosDestino' => CentroCosto::query()
                 ->where('activo', true)
                 ->orderBy('nombre')
@@ -62,7 +76,8 @@ class ReservaVehiculoPublicoController extends Controller
                 ->orderBy('nombre')
                 ->get(),
             'misReservas' => $identidad
-                ? ReservaVehiculo::query()->with('vehiculo')->where('solicitante_email', $identidad['email'])->latest('inicio')->take(8)->get()
+                ? ReservaVehiculo::query()->with('vehiculo')->where('solicitante_email', strtolower($identidad['email']))
+                    ->latest('inicio')->paginate(10, ['*'], 'pagina')->withQueryString()->fragment('mis-reservas')
                 : collect(),
             'reservasEnCurso' => $identidad
                 ? ReservaVehiculo::query()
@@ -115,6 +130,7 @@ class ReservaVehiculoPublicoController extends Controller
         }
 
         $data = $request->validate([
+            'modalidad' => ['sometimes', 'in:dia,semana'],
             'vehiculo_id' => ['required', 'integer', Rule::exists('vehiculos', 'id')],
             'inicio' => ['required', 'date', 'after_or_equal:now'],
             'termino' => ['required', 'date', 'after:inicio'],
@@ -132,9 +148,11 @@ class ReservaVehiculoPublicoController extends Controller
         $this->reservas->validarInicioPortal($data['inicio']);
         $data = $this->prepararDatosReserva($data);
 
-        $reserva = $this->reservas->crearReserva($data, $identidad);
-
-        if (!config('vehiculos_actas.enabled')) PrepararActaReservaVehiculoKizeo::dispatch($reserva->id);
+        $reservas = $this->reservas->crearEnPortal($data, $identidad);
+        $reserva = $reservas->first();
+        if (!config('vehiculos_actas.enabled')) {
+            foreach ($reservas as $jornada) PrepararActaReservaVehiculoKizeo::dispatch($jornada->id);
+        }
 
         try {
             $this->reservas->enviarConfirmacion($reserva);
@@ -143,11 +161,12 @@ class ReservaVehiculoPublicoController extends Controller
         }
 
         return redirect()->route('reservas-vehiculos.inicio', [
-            'inicio' => $reserva->inicio->format('Y-m-d\\TH:i'),
-            'termino' => $reserva->termino->format('Y-m-d\\TH:i'),
-        ])->with('success', config('vehiculos_actas.enabled')
-            ? 'Reserva '.$reserva->codigo.' confirmada. Bodega prepararÃ¡ la inspecciÃ³n y el acta de entrega en SAEP.'
-            : 'Reserva '.$reserva->codigo.' confirmada. Bodega recibira la ficha de entrega en Kizeo y recibiras un correo de respaldo.');
+            'inicio' => $reserva->inicio->format('Y-m-d\TH:i'),
+            'termino' => $reservas->last()->termino->format('Y-m-d\TH:i'),
+            'modalidad' => $data['modalidad'] ?? 'dia',
+        ])->with('success', $reservas->count() === 5
+            ? 'Semana confirmada para '.$reserva->vehiculo->patente.'. Retiro y devolución diarios en Central. Consulta las cinco jornadas en Mis reservas.'
+            : 'Reserva '.$reserva->codigo.' confirmada. Retira y devuelve el vehículo en Central con Bodega.');
     }
 
     public function cancelar(Request $request, ReservaVehiculo $reserva)
@@ -193,17 +212,9 @@ class ReservaVehiculoPublicoController extends Controller
 
         $reserva = $this->reservas->reportarEventualidad($reserva, $data, $identidad);
 
-        try {
-            $this->reservas->enviarActualizacion($reserva, 'eventualidad', [
-                'tipo_label' => ReservaVehiculo::TIPOS_EVENTUALIDAD[$data['tipo']],
-                'descripcion' => $data['descripcion'],
-                'fecha_estimada_devolucion' => $data['fecha_estimada_devolucion'] ?? null,
-            ]);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
+        $this->reservas->procesarAvisos($reserva->id);
 
-        return back()->with('success', 'Eventualidad informada a Bodega. El aviso quedo registrado en tu reserva.');
+        return back()->with('success', 'Aviso registrado para revisión de Bodega.');
     }
 
     public function ampliar(Request $request, ReservaVehiculo $reserva)
@@ -219,15 +230,9 @@ class ReservaVehiculoPublicoController extends Controller
 
         $reserva = $this->reservas->ampliarReserva($reserva, $data, $identidad);
 
-        try {
-            $this->reservas->enviarActualizacion($reserva, 'ampliacion', [
-                'motivo' => $data['motivo'],
-            ]);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
+        $this->reservas->procesarAvisos($reserva->id);
 
-        return back()->with('success', 'Horario ampliado hasta el '.$reserva->termino->format('d/m/Y H:i').'. Bodega fue notificada.');
+        return back()->with('success', 'Horario ampliado hasta el '.$reserva->termino->format('d/m/Y H:i').'. Cambio registrado para Bodega.');
     }
 
     public function logout(Request $request)
@@ -240,87 +245,39 @@ class ReservaVehiculoPublicoController extends Controller
 
     private function periodo(Request $request): array
     {
-        $inicioInput = trim((string) $request->input('inicio', ''));
-        $terminoInput = trim((string) $request->input('termino', ''));
-        $minimoInicio = $this->reservas->minimoInicioPortal();
-
-        if ($inicioInput === '' && $terminoInput === '') {
-            $inicio = $minimoInicio->copy()->isSameDay(now())
-                ? $minimoInicio->copy()->startOfHour()->addHour()
-                : $minimoInicio->copy();
-            $termino = $inicio->copy()->addMinutes($this->reservas->duracionReservaPredeterminadaMinutos());
-
-            return [
-                'inicio' => $inicio,
-                'termino' => $termino,
-                'inicio_input' => $inicio->format('Y-m-d\\TH:i'),
-                'termino_input' => $termino->format('Y-m-d\\TH:i'),
-                'consultada' => true,
-                'predeterminado' => true,
-                'error' => null,
-            ];
-        }
-
-        if ($inicioInput === '' || $terminoInput === '') {
-            return [
-                'inicio' => null,
-                'termino' => null,
-                'inicio_input' => $inicioInput,
-                'termino_input' => $terminoInput,
-                'consultada' => false,
-                'predeterminado' => false,
-                'error' => 'Selecciona las fechas y horas de inicio y termino para consultar la disponibilidad.',
-            ];
-        }
-
+        $minimo = $this->reservas->minimoInicioPortal();
+        $predeterminado = !$request->hasAny(['inicio', 'termino']);
+        $modalidad = $request->input('modalidad', 'dia');
         try {
-            $inicio = Carbon::parse($inicioInput);
-            $termino = Carbon::parse($terminoInput);
-        } catch (\Throwable) {
+            if (!in_array($modalidad, ['dia', 'semana'], true)) {
+                throw ValidationException::withMessages(['modalidad'=>'Selecciona el tipo de reserva.']);
+            }
+            if ($predeterminado) {
+                $inicio = Carbon::instance($minimo);
+                if ($minimo->isToday() && now()->hour >= 8 && $minimo->hour < 16) {
+                    $inicio = Carbon::now()->startOfHour()->addHour();
+                }
+                $termino = $inicio->copy()->addMinutes($this->reservas->duracionReservaPredeterminadaMinutos())
+                    ->ceilMinutes(15)->min($inicio->copy()->setTime(17, 0));
+            } else {
+                $inicio = HorarioReservaPortal::fecha($request->string('inicio')->toString());
+                $termino = HorarioReservaPortal::fecha($request->string('termino')->toString());
+            }
+            $this->reservas->validarInicioPortal($inicio);
+            $jornadas = HorarioReservaPortal::jornadas($inicio, $termino, $modalidad === 'semana');
+
+            return compact('inicio', 'termino', 'modalidad', 'predeterminado', 'jornadas') + [
+                'inicio_input'=>$inicio->format('Y-m-d\TH:i'), 'termino_input'=>$termino->format('Y-m-d\TH:i'),
+                'consultada'=>true, 'error'=>null,
+            ];
+        } catch (ValidationException $error) {
             return [
-                'inicio' => null,
-                'termino' => null,
-                'inicio_input' => $inicioInput,
-                'termino_input' => $terminoInput,
-                'consultada' => false,
-                'predeterminado' => false,
-                'error' => 'El rango indicado no tiene un formato de fecha y hora valido.',
+                'inicio'=>null, 'termino'=>null, 'modalidad'=>'dia', 'predeterminado'=>false,
+                'inicio_input'=>$minimo->format('Y-m-d\TH:i'),
+                'termino_input'=>$minimo->copy()->addMinutes(60)->min($minimo->copy()->setTime(17,0))->format('Y-m-d\TH:i'),
+                'consultada'=>false, 'error'=>collect($error->errors())->flatten()->first(),
             ];
         }
-
-        if ($termino->lessThanOrEqualTo($inicio)) {
-            return [
-                'inicio' => null,
-                'termino' => null,
-                'inicio_input' => $inicioInput,
-                'termino_input' => $terminoInput,
-                'consultada' => false,
-                'predeterminado' => false,
-                'error' => 'La fecha y hora de termino debe ser posterior al inicio.',
-            ];
-        }
-
-        if ($inicio->lessThan($minimoInicio)) {
-            return [
-                'inicio' => null,
-                'termino' => null,
-                'inicio_input' => $inicioInput,
-                'termino_input' => $terminoInput,
-                'consultada' => false,
-                'predeterminado' => false,
-                'error' => $this->reservas->mensajeCortePortal(),
-            ];
-        }
-
-        return [
-            'inicio' => $inicio,
-            'termino' => $termino,
-            'inicio_input' => $inicio->format('Y-m-d\\TH:i'),
-            'termino_input' => $termino->format('Y-m-d\\TH:i'),
-            'consultada' => true,
-            'predeterminado' => false,
-            'error' => null,
-        ];
     }
 
     private function semana(Request $request, ?Carbon $referencia): Carbon
@@ -357,7 +314,7 @@ class ReservaVehiculoPublicoController extends Controller
             ->push(trim((string) ($data['destino_otro'] ?? '')))
             ->filter()
             ->unique()
-            ->implode(' Â· ');
+            ->implode(' · ');
         $motivo = ReservaVehiculoMotivo::query()->where('activo', true)->findOrFail($data['motivo_id']);
         $detalle = trim((string) ($data['motivo_detalle'] ?? ''));
 

@@ -148,7 +148,7 @@ Route::prefix('solicitud-epp')->middleware('throttle:90,1,epp-read')->group(func
 });
 
 // --- RESERVAS DE VEHICULOS (portal publico con cuenta corporativa Microsoft) ---
-Route::prefix('reservas-vehiculos')->middleware('throttle:90,1')->group(function () {
+Route::prefix('reservas-vehiculos')->middleware('throttle:90,1,flota-portal:')->group(function () {
     Route::get('/actas/{acta}', [VehiculoActaController::class, 'show'])->name('portal-actas.show');
     Route::post('/actas/{acta}/firmar', [VehiculoActaController::class, 'firmar'])->middleware('throttle:10,1')->name('portal-actas.firmar');
     Route::get('/actas/{acta}/media/{archivo}', [VehiculoActaController::class, 'media'])->name('portal-actas.media');
@@ -156,10 +156,10 @@ Route::prefix('reservas-vehiculos')->middleware('throttle:90,1')->group(function
     Route::get('/', [ReservaVehiculoPublicoController::class, 'inicio'])->name('reservas-vehiculos.inicio');
     Route::get('/auth/microsoft', [ReservaVehiculoPublicoController::class, 'redirectMicrosoft'])->name('reservas-vehiculos.microsoft.redirect');
     Route::get('/auth/microsoft/callback', [ReservaVehiculoPublicoController::class, 'callbackMicrosoft'])->name('reservas-vehiculos.microsoft.callback');
-    Route::post('/', [ReservaVehiculoPublicoController::class, 'guardar'])->middleware('throttle:12,1')->name('reservas-vehiculos.store');
-    Route::post('/{reserva}/cancelar', [ReservaVehiculoPublicoController::class, 'cancelar'])->middleware('throttle:12,1')->name('reservas-vehiculos.cancelar');
-    Route::post('/{reserva}/eventualidades', [ReservaVehiculoPublicoController::class, 'reportarEventualidad'])->middleware('throttle:12,1')->name('reservas-vehiculos.eventualidades.store');
-    Route::post('/{reserva}/ampliar', [ReservaVehiculoPublicoController::class, 'ampliar'])->middleware('throttle:12,1')->name('reservas-vehiculos.ampliar');
+    Route::post('/', [ReservaVehiculoPublicoController::class, 'guardar'])->middleware('throttle:12,1,flota-operacion:')->name('reservas-vehiculos.store');
+    Route::post('/{reserva}/cancelar', [ReservaVehiculoPublicoController::class, 'cancelar'])->middleware('throttle:12,1,flota-operacion:')->name('reservas-vehiculos.cancelar');
+    Route::post('/{reserva}/eventualidades', [ReservaVehiculoPublicoController::class, 'reportarEventualidad'])->middleware('throttle:12,1,flota-operacion:')->name('reservas-vehiculos.eventualidades.store');
+    Route::post('/{reserva}/ampliar', [ReservaVehiculoPublicoController::class, 'ampliar'])->middleware('throttle:12,1,flota-operacion:')->name('reservas-vehiculos.ampliar');
     Route::post('/logout', [ReservaVehiculoPublicoController::class, 'logout'])->name('reservas-vehiculos.logout');
 });
 

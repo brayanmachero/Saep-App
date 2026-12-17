@@ -58,6 +58,15 @@ class GestionVehiculosController extends Controller
             ->take(30)
             ->get();
 
+        $retornos = ReservaVehiculo::with(['vehiculo', 'eventos' => fn ($q) => $q
+            ->whereIn('accion', ['EVENTUALIDAD_REPORTADA', 'RESERVA_AMPLIADA','RESERVA_VENCIDA'])
+            ->latest('id')])
+            ->where(function ($q) {
+                $q->whereIn('estado', ['EN_USO','VENCIDA'])
+                    ->orWhere(fn ($q) => $q->where('estado','CONFIRMADA')->where('termino','<=',now()))
+                    ->orWhere(fn ($q) => $q->where('estado','DEVUELTA')->where('devuelta_at','>=',today()));
+            })->orderBy('termino')->get();
+
         $reservasGestionadas = ReservaVehiculo::query()
             ->with('vehiculo')
             ->whereIn('estado', ['EN_USO', 'VENCIDA', 'DEVUELTA', 'CANCELADA'])
@@ -66,7 +75,7 @@ class GestionVehiculosController extends Controller
             ->get();
 
         // Mantiene la bandeja operativa existente mientras la trazabilidad se muestra aparte.
-        $proximasReservas = $reservasEnCurso;
+        $proximasReservas = $reservasEnCurso->merge($retornos->where('estado','!=','DEVUELTA'))->sortBy('inicio');
 
         $solicitantes = SolicitanteReservaVehiculo::query()->orderBy('nombre')->get();
         $semanaCalendario = $this->semanaCalendario($request);
@@ -96,7 +105,7 @@ class GestionVehiculosController extends Controller
             ->get();
 
         if (config('vehiculos_actas.enabled')) {
-            $reservasEnCurso->loadMissing('actasSaep');
+            $proximasReservas->loadMissing('actasSaep');
             $reservasGestionadas->loadMissing('actasSaep');
             $agendaCalendario->loadMissing('actasSaep');
         }
@@ -105,6 +114,7 @@ class GestionVehiculosController extends Controller
             'vehiculos',
             'proximasReservas',
             'reservasEnCurso',
+            'retornos',
             'reservasGestionadas',
             'solicitantes',
             'semanaCalendario',

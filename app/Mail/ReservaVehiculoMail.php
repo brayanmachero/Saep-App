@@ -25,6 +25,7 @@ class ReservaVehiculoMail extends Mailable
     {
         $asunto = match ($this->tipo) {
             'confirmacion' => 'Reserva de vehiculo confirmada',
+            'retorno' => 'Próximo retorno del vehículo a Central',
             'recordatorio' => 'Recordatorio de reserva de vehiculo',
             'vencimiento' => 'Reserva de vehiculo vencida',
             'administracion' => 'Nueva reserva de vehiculo',

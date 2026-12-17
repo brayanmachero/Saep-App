@@ -1,8 +1,8 @@
 @php
-    $agendaPorDia = $agendaSemanal->groupBy(fn ($reserva) => $reserva->inicio->toDateString());
     $diasSemana = collect(range(0, 6))->map(fn (int $dia) => $agendaSemanalInicio->copy()->addDays($dia));
-    $enlaceSemana = function ($fecha) use ($inicioInput, $terminoInput) {
+    $enlaceSemana = function ($fecha) use ($inicioInput, $terminoInput, $modalidad) {
         return route('reservas-vehiculos.inicio', array_filter([
+            'modalidad' => $modalidad,
             'inicio' => $inicioInput ?: null,
             'termino' => $terminoInput ?: null,
             'semana' => $fecha->format('Y-m-d'),
@@ -33,7 +33,7 @@
     <div class="vr-week-scroll" aria-label="Agenda semanal de reservas">
         <div class="vr-week-grid">
             @foreach($diasSemana as $dia)
-                @php($reservasDia = $agendaPorDia->get($dia->toDateString(), collect()))
+                @php($reservasDia = $agendaSemanal->filter(fn ($r) => $r->inicio < $dia->copy()->addDay() && $r->termino > $dia))
                 <article class="vr-week-day @if($dia->isToday()) is-today @endif">
                     <div class="vr-week-day-head">
                         <span class="vr-week-day-name">{{ $dia->locale('es')->isoFormat('ddd') }}</span>
@@ -41,7 +41,7 @@
                     </div>
                     @forelse($reservasDia as $reserva)
                         <div class="vr-week-event">
-                            <time>{{ $reserva->inicio->format('H:i') }} - {{ $reserva->termino->format('H:i') }}</time>
+                            <time>{{ $reserva->inicio->max($dia)->format('H:i') }} – {{ $reserva->termino->min($dia->copy()->endOfDay())->format('H:i') }}</time>
                             <strong>{{ $reserva->vehiculo?->patente }}</strong>
                             <small>{{ $reserva->vehiculo?->nombre_operativo }} · {{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</small>
                         </div>

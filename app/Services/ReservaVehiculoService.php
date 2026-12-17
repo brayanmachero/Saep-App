@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\PublicarJornadaReservaVehiculo;
 use App\Mail\ReservaVehiculoMail;
 use App\Models\ReservaVehiculo;
 use App\Models\ReservaVehiculoEvento;
@@ -11,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -85,12 +87,7 @@ class ReservaVehiculoService
      */
     public function minimoInicioPortal(?CarbonInterface $referencia = null): Carbon
     {
-        $ahora = $referencia ? Carbon::instance($referencia) : now();
-        $horaCorte = max(0, min(23, (int) config('services.reservas_vehiculos.same_day_cutoff_hour', 16)));
-
-        return $ahora->hour >= $horaCorte
-            ? $ahora->copy()->addDay()->startOfDay()
-            : $ahora->copy();
+        return Carbon::instance(HorarioReservaPortal::minimo($referencia));
     }
 
     public function validarInicioPortal(CarbonInterface|string $inicio): void
@@ -100,17 +97,101 @@ class ReservaVehiculoService
 
         if ($fecha->lessThan($minimo)) {
             throw ValidationException::withMessages([
-                'inicio' => $this->mensajeCortePortal(),
+                'inicio' => 'Primera salida posible: '.$minimo->format('d/m/Y H:i').'. '.$this->mensajeCortePortal(),
             ]);
         }
     }
 
     public function mensajeCortePortal(): string
     {
-        return 'Despues de las '.str_pad((string) max(0, min(23, (int) config('services.reservas_vehiculos.same_day_cutoff_hour', 16))), 2, '0', STR_PAD_LEFT).':00, las reservas deben comenzar desde el dia siguiente.';
+        return 'Desde las '.str_pad((string) max(0, min(23, (int) config('services.reservas_vehiculos.same_day_cutoff_hour', 16))), 2, '0', STR_PAD_LEFT).':00 solo se aceptan nuevas reservas para días posteriores.';
+    }
+
+    /** Disponibilidad sin nombres ni datos de otros conductores. */
+    public function ofertaPortal(array $jornadas): array
+    {
+        $margen = $this->margenReservaMinutos();
+        $autos = Vehiculo::where('estado', 'DISPONIBLE')->where('reservas_habilitadas', true)
+            ->withExists(['reservas as retorno_pendiente' => fn ($q) => $q
+                ->whereIn('estado', ['EN_USO','VENCIDA'])->whereNotNull('entregada_at')
+                ->whereNull('devuelta_at')->where('termino', '<=', now())])
+            ->orderBy('patente')->get();
+        $ocupaciones = ReservaVehiculo::whereIn('estado', ReservaVehiculo::ESTADOS_BLOQUEANTES)
+            ->whereIn('vehiculo_id', $autos->modelKeys())
+            ->where('termino', '>', $jornadas[0][0]->copy()->subMinutes($margen))
+            ->where('inicio', '<', last($jornadas)[1]->copy()->setTime(17, 0)->addMinutes($margen))
+            ->orderBy('inicio')->get(['vehiculo_id','inicio','termino'])->groupBy('vehiculo_id');
+
+        $bloqueos = [];
+        foreach ($autos as $auto) {
+            $rangos = $ocupaciones->get($auto->id, collect());
+            foreach ($jornadas as [$inicio, $fin]) {
+                [$desde, $hasta] = $this->periodoConMargen($inicio, $fin);
+                $cruce = $rangos->first(fn ($r) => $r->inicio < $hasta && $r->termino > $desde);
+                if (!$cruce) continue;
+
+                $motivo = $cruce->inicio < $fin && $cruce->termino > $inicio ? 'Reservado' : 'Margen operativo';
+                $alternativa = null;
+                if (count($jornadas) === 1) {
+                    $duracion = (int) $inicio->diffInMinutes($fin);
+                    for ($hora = $inicio->copy()->addMinutes(15); $hora->copy()->addMinutes($duracion) <= $inicio->copy()->setTime(17, 0); $hora->addMinutes(15)) {
+                        $salida = $hora->copy()->addMinutes($duracion);
+                        [$min, $max] = $this->periodoConMargen($hora, $salida);
+                        if (!$rangos->contains(fn ($r) => $r->inicio < $max && $r->termino > $min)) {
+                            $alternativa = [$hora->format('H:i'), $salida->format('H:i')];
+                            break;
+                        }
+                    }
+                }
+                $bloqueos[$auto->id] = [
+                    'patente'=>$auto->patente, 'motivo'=>$motivo, 'dia'=>$inicio->format('d/m'),
+                    'ocupado'=>$cruce->inicio->format('d/m H:i').' – '.$cruce->termino->format('d/m H:i'),
+                    'alternativa'=>$alternativa,
+                ];
+                break;
+            }
+        }
+        return [$autos->reject(fn ($auto) => isset($bloqueos[$auto->id]))->values(), array_values($bloqueos)];
+    }
+
+    /** Una sola transacción para toda la serie. Ningún aviso externo antes de completar las cinco jornadas. */
+    public function crearEnPortal(array $data, array $identidad): Collection
+    {
+        $inicio = HorarioReservaPortal::fecha($data['inicio']);
+        $fin = HorarioReservaPortal::fecha($data['termino']);
+        $this->validarInicioPortal($inicio);
+        $jornadas = HorarioReservaPortal::jornadas($inicio, $fin, ($data['modalidad'] ?? 'dia') === 'semana');
+        $serie = count($jornadas) > 1 ? (string) \Illuminate\Support\Str::uuid() : null;
+
+        $reservas = DB::transaction(function () use ($data, $identidad, $jornadas, $serie) {
+            $creadas = collect();
+            foreach ($jornadas as [$inicio, $fin]) {
+                $data['inicio'] = $inicio;
+                $data['termino'] = $fin;
+                $creadas->push($this->registrarReserva($data, $identidad, null, $serie));
+            }
+            return $creadas;
+        });
+
+        foreach ($reservas as $reserva) {
+            if ($serie) {
+                PublicarJornadaReservaVehiculo::dispatch($reserva->id)->afterCommit();
+            } else {
+                $this->publicarReserva($reserva);
+            }
+        }
+
+        return $reservas;
     }
 
     public function crearReserva(array $data, array $identidad, ?User $operador = null): ReservaVehiculo
+    {
+        $reserva = $this->registrarReserva($data, $identidad, $operador);
+        $this->publicarReserva($reserva);
+        return $reserva->fresh('vehiculo');
+    }
+
+    private function registrarReserva(array $data, array $identidad, ?User $operador, ?string $serie = null): ReservaVehiculo
     {
         $inicio = Carbon::parse($data['inicio']);
         $termino = Carbon::parse($data['termino']);
@@ -129,7 +210,7 @@ class ReservaVehiculoService
 
         [$inicioBloqueo, $terminoBloqueo] = $this->periodoConMargen($inicio, $termino);
 
-        $reserva = DB::transaction(function () use ($data, $identidad, $operador, $inicio, $termino, $inicioBloqueo, $terminoBloqueo) {
+        return DB::transaction(function () use ($data, $identidad, $operador, $inicio, $termino, $inicioBloqueo, $terminoBloqueo, $serie) {
             $vehiculo = Vehiculo::query()->lockForUpdate()->findOrFail($data['vehiculo_id']);
 
             if ($vehiculo->estado !== 'DISPONIBLE' || ! $vehiculo->reservas_habilitadas) {
@@ -146,13 +227,14 @@ class ReservaVehiculoService
 
             if ($tieneCruce) {
                 throw ValidationException::withMessages([
-                    'vehiculo_id' => 'El vehiculo no esta disponible: se requiere un margen operativo de '.$this->margenReservaMinutos().' minutos entre reservas. Selecciona otro vehiculo o ajusta el rango.',
+                    'vehiculo_id' => 'El vehículo no está disponible el '.$inicio->format('d/m').'. Se requiere un margen operativo de '.$this->margenReservaMinutos().' minutos entre reservas. Selecciona otro vehiculo o ajusta el rango.',
                 ]);
             }
 
             $reserva = ReservaVehiculo::create([
                 'vehiculo_id' => $vehiculo->id,
                 'user_id' => $operador?->id,
+                'serie_uuid' => $serie,
                 'solicitante_oid' => $identidad['oid'] ?? null,
                 'solicitante_email' => strtolower((string) $identidad['email']),
                 'solicitante_nombre' => $identidad['name'],
@@ -177,7 +259,10 @@ class ReservaVehiculoService
 
             return $reserva->fresh('vehiculo');
         });
+    }
 
+    public function publicarReserva(ReservaVehiculo $reserva): void
+    {
         $this->sincronizarCalendario($reserva, 'Reserva creada o actualizada en el calendario compartido.');
 
         if ($this->teams->notificarNuevaReserva($reserva)) {
@@ -187,7 +272,6 @@ class ReservaVehiculoService
             ]);
         }
 
-        return $reserva->fresh('vehiculo');
     }
 
     public function cancelarReserva(ReservaVehiculo $reserva, array $identidad, ?string $motivo = null, ?User $operador = null): ReservaVehiculo
@@ -263,7 +347,7 @@ class ReservaVehiculoService
      */
     public function ampliarReserva(ReservaVehiculo $reserva, array $data, array $identidad): ReservaVehiculo
     {
-        $nuevoTermino = Carbon::parse($data['termino']);
+        $nuevoTermino = HorarioReservaPortal::fecha($data['termino']);
 
         $reserva = DB::transaction(function () use ($reserva, $nuevoTermino, $data, $identidad) {
             $bloqueada = ReservaVehiculo::query()
@@ -271,13 +355,15 @@ class ReservaVehiculoService
                 ->lockForUpdate()
                 ->findOrFail($reserva->id);
 
-            if (! in_array($bloqueada->estado, ['EN_USO', 'VENCIDA'], true)) {
+            if (! in_array($bloqueada->estado, ['EN_USO', 'VENCIDA'], true)
+                || ($bloqueada->estado === 'VENCIDA' && !$bloqueada->entregada_at)) {
                 throw ValidationException::withMessages([
-                    'reserva' => 'Solo puedes ampliar una reserva que esta en uso o vencida.',
+                    'reserva' => 'Solo puedes ampliar una reserva con un vehículo en uso.',
                 ]);
             }
 
             $terminoAnterior = $bloqueada->termino->copy();
+            HorarioReservaPortal::validarAmpliacion($terminoAnterior, $nuevoTermino);
             if ($nuevoTermino->lessThanOrEqualTo($terminoAnterior)) {
                 throw ValidationException::withMessages([
                     'termino' => 'La nueva hora de termino debe ser posterior al horario reservado actualmente.',
@@ -304,6 +390,8 @@ class ReservaVehiculoService
             $estadoAnterior = $bloqueada->estado;
             $bloqueada->update([
                 'termino' => $nuevoTermino,
+                'retorno_recordado_at' => null,
+                'vencimiento_notificado_at' => null,
                 // Una extension vigente regulariza una reserva que el proceso
                 // automatico pudo marcar como vencida antes del aviso.
                 'estado' => $estadoAnterior === 'VENCIDA' ? 'EN_USO' : $estadoAnterior,
@@ -508,7 +596,9 @@ class ReservaVehiculoService
 
     public function enviarConfirmacion(ReservaVehiculo $reserva): void
     {
-        $this->enviarAlSolicitanteConCopiaBodega($reserva, 'confirmacion');
+        $jornadas = $reserva->serie_uuid ? ReservaVehiculo::where('serie_uuid', $reserva->serie_uuid)
+            ->orderBy('inicio')->get()->map(fn ($r) => $r->inicio->format('d/m/Y').' · '.$r->codigo)->all() : [];
+        $this->enviarAlSolicitanteConCopiaBodega($reserva, 'confirmacion', null, ['jornadas'=>$jornadas]);
     }
 
     public function enviarActualizacion(ReservaVehiculo $reserva, string $tipo, ?array $contexto = null): void
@@ -536,8 +626,15 @@ class ReservaVehiculoService
             ->whereBetween('inicio', [$ahora, $ahora->copy()->addMinutes(75)])
             ->get();
 
+        $enviados = 0;
         foreach ($recordatorios as $reserva) {
-            $this->enviarAlSolicitante($reserva, 'recordatorio');
+            try {
+                $this->enviarAlSolicitante($reserva, 'recordatorio');
+                $enviados++;
+            } catch (\Throwable $error) {
+                report($error);
+                continue;
+            }
             $reserva->update(['recordatorio_enviado_at' => now()]);
             $this->registrarEvento($reserva, 'RECORDATORIO_ENVIADO', 'Recordatorio de inicio enviado al solicitante.', [
                 'email' => 'sistema@saep.cl',
@@ -545,30 +642,80 @@ class ReservaVehiculoService
             ]);
         }
 
-        $vencidas = ReservaVehiculo::query()
-            ->with('vehiculo')
-            ->whereIn('estado', ['CONFIRMADA', 'EN_USO'])
-            ->where('termino', '<=', $ahora)
-            ->get();
-
-        foreach ($vencidas as $reserva) {
-            $reserva->update(['estado' => 'VENCIDA']);
-            $this->registrarEvento($reserva, 'RESERVA_VENCIDA', 'La reserva supero su hora de termino.', [
-                'email' => 'sistema@saep.cl',
-                'name' => 'Sistema SAEP',
-            ]);
-            $this->sincronizarCalendario($reserva->fresh('vehiculo'), 'Vencimiento actualizado en el calendario compartido.');
-
-            if (! $reserva->vencimiento_notificado_at) {
-                $this->enviarAlSolicitante($reserva, 'vencimiento');
-                $reserva->update(['vencimiento_notificado_at' => now()]);
+        $retornos = ReservaVehiculo::with('vehiculo')->where('estado', 'EN_USO')
+            ->whereNull('retorno_recordado_at')->whereNull('devuelta_at')
+            ->where('termino', '>', $ahora)->where('termino', '<=', $ahora->copy()->addMinutes(30))->get();
+        foreach ($retornos as $reserva) {
+            try {
+                $this->enviarAlSolicitante($reserva, 'retorno');
+                ReservaVehiculo::whereKey($reserva->id)->where('termino', $reserva->termino)
+                    ->update(['retorno_recordado_at'=>now()]);
+            } catch (\Throwable $error) {
+                report($error);
             }
         }
 
+        $vencidas = ReservaVehiculo::whereIn('estado', ['CONFIRMADA', 'EN_USO'])
+            ->where('termino', '<=', $ahora)->get();
+        foreach ($vencidas as $reserva) {
+            $cambio = DB::transaction(function () use ($reserva, $ahora) {
+                $actual = ReservaVehiculo::lockForUpdate()->find($reserva->id);
+                if (!$actual || !in_array($actual->estado, ['CONFIRMADA', 'EN_USO'], true)
+                    || $actual->devuelta_at || $actual->termino->gt($ahora)) return false;
+
+                $actual->update(['estado'=>'VENCIDA']);
+                $this->registrarEvento($actual, 'RESERVA_VENCIDA', 'La reserva superó su hora de término.', [
+                    'email'=>'sistema@saep.cl', 'name'=>'Sistema SAEP',
+                ]);
+                return true;
+            });
+            if ($cambio) {
+                $this->sincronizarCalendario($reserva->fresh('vehiculo'), 'Vencimiento actualizado en el calendario compartido.');
+            }
+        }
+        $this->procesarAvisos();
+
         return [
-            'recordatorios' => $recordatorios->count(),
+            'recordatorios' => $enviados,
             'vencidas' => $vencidas->count(),
         ];
+    }
+
+    /** Los errores de correo no deshacen la ampliación ni la recepción de un aviso. */
+    public function procesarAvisos(?int $reservaId = null): void
+    {
+        $pendientes = ReservaVehiculoEvento::where('aviso_estado', 'PENDIENTE')
+            ->when($reservaId, fn ($q) => $q->where('reserva_vehiculo_id', $reservaId))
+            ->orderBy('id')->get();
+
+        foreach ($pendientes as $evento) {
+            try {
+                Cache::lock('vehiculo-aviso-'.$evento->id, 180)->get(function () use ($evento) {
+                    $aviso = $evento->fresh('reserva.vehiculo');
+                    if (!$aviso || $aviso->aviso_estado !== 'PENDIENTE') return;
+                    $reserva = $aviso->reserva;
+                    $tipo = match ($aviso->accion) {
+                        'RESERVA_VENCIDA'=>'vencimiento',
+                        'RESERVA_AMPLIADA'=>'ampliacion',
+                        'EVENTUALIDAD_REPORTADA'=>'eventualidad',
+                    };
+                    if (!$reserva || !in_array($reserva->estado, ['EN_USO','VENCIDA'], true)
+                        || ($tipo === 'vencimiento' && $reserva->estado !== 'VENCIDA')) {
+                        $aviso->update(['aviso_estado'=>'SUPERADO']);
+                        return;
+                    }
+                    $contexto = $aviso->cambios ?? [];
+                    if ($tipo === 'eventualidad') {
+                        $contexto['tipo_label'] = ReservaVehiculo::TIPOS_EVENTUALIDAD[$contexto['tipo']];
+                    }
+                    $conGestor = $this->enviarAlSolicitanteConCopiaBodega($reserva, $tipo, null, $contexto);
+                    $aviso->update(['aviso_estado'=>$conGestor ? 'ENVIADO' : 'SIN_GESTORES']);
+                    if ($tipo === 'vencimiento') $reserva->update(['vencimiento_notificado_at'=>now()]);
+                });
+            } catch (\Throwable $error) {
+                report($error);
+            }
+        }
     }
 
     public function destinatariosGestionBodega(): Collection
@@ -583,14 +730,13 @@ class ReservaVehiculoService
             ->get();
     }
 
-    /** Solo las nuevas reservas se copian a los gestores de Bodega. */
-    private function enviarAlSolicitanteConCopiaBodega(ReservaVehiculo $reserva, string $tipo, ?User $actor = null, ?array $contexto = null): void
+    private function enviarAlSolicitanteConCopiaBodega(ReservaVehiculo $reserva, string $tipo, ?User $actor = null, ?array $contexto = null): bool
     {
         $reserva->loadMissing('vehiculo');
 
         $solicitante = strtolower(trim((string) $reserva->solicitante_email));
         if ($solicitante === '') {
-            return;
+            throw new \RuntimeException('La reserva no tiene correo del solicitante.');
         }
 
         $gestores = $this->destinatariosGestionBodega()
@@ -607,6 +753,7 @@ class ReservaVehiculoService
         }
 
         $correo->send(new ReservaVehiculoMail($reserva, $tipo, $actor, $contexto));
+        return $gestores->isNotEmpty();
     }
 
     /** Las actualizaciones se informan solo al solicitante de la reserva. */
@@ -661,6 +808,7 @@ class ReservaVehiculoService
             'actor_oid' => $identidad['oid'] ?? null,
             'actor_email' => $identidad['email'] ?? $operador?->email,
             'actor_nombre' => $identidad['name'] ?? ($operador?->nombre_completo ?: $operador?->name),
+            'aviso_estado' => in_array($accion, ['RESERVA_VENCIDA', 'RESERVA_AMPLIADA', 'EVENTUALIDAD_REPORTADA'], true) ? 'PENDIENTE' : null,
             'accion' => $accion,
             'resumen' => $resumen,
             'cambios' => $cambios,
