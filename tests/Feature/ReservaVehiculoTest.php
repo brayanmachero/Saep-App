@@ -1653,4 +1653,26 @@ class ReservaVehiculoTest extends TestCase
         Mail::assertSentCount(1);
         $this->assertContains($r->eventos()->where('accion','EVENTUALIDAD_REPORTADA')->sole()->aviso_estado, ['ENVIADO','SIN_GESTORES']);
     }
+
+    public function test_week_on_internal_calendar_includes_management_beyond_the_initial_thirty(): void
+    {
+        $manager = User::create(['name'=>'Gestora','email'=>'agenda.qa@saep.cl','password'=>bcrypt('test'),'activo'=>true,
+            'rol_id'=>Rol::where('codigo','BODEGA_JEFATURA')->firstOrFail()->id]);
+        $vehicle = Vehiculo::firstOrFail();
+        for ($day = 0; $day < 31; $day++) {
+            $date = Carbon::parse('2026-08-03 08:00')->addDays($day);
+            $booking = \App\Models\ReservaVehiculo::create([
+                'codigo'=>'RV-AGENDA-'.$day, 'vehiculo_id'=>$vehicle->id, 'inicio'=>$date,
+                'termino'=>$date->copy()->setTime(17,0), 'motivo'=>'Trabajo', 'estado'=>'CONFIRMADA',
+                'solicitante_nombre'=>'Demo', 'solicitante_email'=>'demo@example.test',
+            ]);
+        }
+
+        $this->actingAs($manager)->get(route('gestion-vehiculos.index', ['semana'=>'2026-08-31']))
+            ->assertOk()
+            ->assertSee('data-code="RV-AGENDA-30"', false)
+            ->assertSee('id="fleet-drawer-reserva-'.$booking->id.'"', false)
+            ->assertSee('Retornos vencidos')
+            ->assertViewHas('proximasReservas', fn ($items) => $items->count() === 31 && $items->contains($booking));
+    }
 }

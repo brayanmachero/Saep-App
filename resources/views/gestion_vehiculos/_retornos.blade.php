@@ -1,5 +1,5 @@
-<section id="retornos-central" class="glass-card fleet-panel">
-    <details class="fleet-accordion" @if($retornos->contains(fn ($r) => $r->estado!=='DEVUELTA')) open @endif>
+<section id="retornos-central" data-fleet-panel class="glass-card fleet-panel">
+    <details class="fleet-accordion" open>
         <summary>
             <span class="fleet-accordion-title"><i class="bi bi-arrow-return-left"></i>
                 <span><h3>Retornos a Central</h3><p>Vehículos en uso, devoluciones de hoy y pendientes de verificación.</p></span>
@@ -8,6 +8,7 @@
         </summary>
         <div class="fleet-accordion-body">
             <p class="fleet-note">Verifica la recepción física en Central antes de entregar nuevamente el vehículo. Un plazo vencido no confirma la devolución.</p>
+            <div class="op-list-filter" hidden></div>
             <div class="return-grid">
                 @forelse($retornos as $r)
                     @php
@@ -23,7 +24,7 @@
                             default => ['En uso','uso'],
                         };
                     @endphp
-                    <div class="return-row">
+                    <div class="return-row" data-return="{{ $estilo }}">
                         <div><strong>{{ $r->vehiculo?->patente }} · {{ $r->solicitante_nombre }}</strong>
                             <small>{{ $r->codigo }} · Retorno {{ $r->termino->format('d/m H:i') }}</small>
                         </div>

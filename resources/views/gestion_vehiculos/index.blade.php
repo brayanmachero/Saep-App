@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Gestion de Vehiculos')
+@section('title', 'Gestión de vehículos')
 
 @push('styles')
 <style>
@@ -8,6 +8,7 @@
     .fleet-drawer-backdrop{position:fixed;z-index:1040;inset:0;background:rgba(15,23,42,.58);opacity:0;pointer-events:none;transition:opacity .2s ease}.fleet-drawer-backdrop.is-open{opacity:1;pointer-events:auto}.fleet-drawer{position:fixed;z-index:1041;top:0;right:0;bottom:0;display:flex;width:min(570px,100vw);max-width:100%;flex-direction:column;background:var(--card-bg,#fff);box-shadow:-16px 0 38px rgba(15,23,42,.22);transform:translateX(102%);visibility:hidden;pointer-events:none;transition:transform .24s ease,visibility .24s}.fleet-drawer.is-open{transform:translateX(0);visibility:visible;pointer-events:auto}.fleet-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.1rem;border-bottom:1px solid var(--border-color,#d9e0ea);background:var(--card-bg,#fff)}.fleet-drawer-eyebrow{display:block;margin-bottom:.18rem;color:var(--accent-color);font-size:.68rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}.fleet-drawer-head h3{margin:0;color:var(--text-primary);font-size:1.06rem}.fleet-drawer-head p{margin:.25rem 0 0;color:var(--text-muted);font-size:.73rem}.fleet-drawer-close{flex:none;width:34px;height:34px;border:1px solid var(--border-color,#d9e0ea);border-radius:7px;background:transparent;color:var(--text-primary);font-size:1rem;cursor:pointer}.fleet-drawer-close:hover{border-color:var(--accent-color);color:var(--accent-color)}.fleet-drawer-body{flex:1;overflow-y:auto;padding:1rem 1.1rem 1.4rem}.fleet-drawer-section{padding:.9rem;margin-bottom:.75rem;border:1px solid var(--border-color,#d9e0ea);border-radius:8px}.fleet-drawer-section h4{margin:0 0 .7rem;color:var(--text-primary);font-size:.82rem}.fleet-drawer-section p{margin:.3rem 0 0;color:var(--text-muted);font-size:.72rem;line-height:1.45}.fleet-drawer-summary{display:grid;grid-template-columns:1fr 1fr;gap:.68rem;margin:0}.fleet-drawer-summary div{min-width:0}.fleet-drawer-summary dt{margin-bottom:.16rem;color:var(--text-muted);font-size:.64rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase}.fleet-drawer-summary dd{margin:0;color:var(--text-primary);font-size:.77rem;line-height:1.35;overflow-wrap:anywhere}.fleet-drawer-actions{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.fleet-drawer-actions .form-control{width:auto;min-width:158px;min-height:42px}.fleet-drawer-actions .btn-premium,.fleet-drawer-actions .btn-secondary{font-size:.76rem;min-height:42px}.fleet-drawer .form-control{box-sizing:border-box}.fleet-multi-select summary{min-height:42px;border-radius:10px;padding:.72rem 1rem;background:rgba(255,255,255,.04);border-color:var(--surface-border);color:var(--text-main);transition:border-color .2s,box-shadow .2s}.fleet-multi-select[open] summary{border-color:var(--primary-color);box-shadow:0 0 0 3px rgba(15,27,76,.12)}body.dark-mode .fleet-multi-select summary{background:#1f2937;border-color:#4b5563;color:#f9fafb}.fleet-drawer-danger{border-color:#fecdd3;background:#fff8f8}.fleet-drawer-danger h4{color:#be123c}.fleet-drawer-danger button{border-color:#fecdd3;background:#fff1f2;color:#be123c}.fleet-drawer-danger button:hover{border-color:#be123c}.fleet-delete-confirm{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.7rem;padding-top:.7rem;border-top:1px solid #fecdd3}.fleet-delete-confirm[hidden]{display:none}.fleet-delete-confirm span{flex-basis:100%;color:#9f1239;font-size:.72rem;line-height:1.4}.fleet-delete-confirm .btn-secondary{min-height:38px}.fleet-drawer-form .fleet-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fleet-drawer-form .fleet-form-grid .wide{grid-column:1/-1}.fleet-drawer-form .fleet-multi-options{position:relative}.fleet-drawer-form .fleet-multi-options input[type="search"]{font-size:16px}.fleet-drawer-lock{display:flex;gap:.48rem;align-items:flex-start;padding:.7rem;border-radius:6px;background:#fff7ed;color:#9a3412;font-size:.73rem;line-height:1.4}.fleet-drawer-lock i{margin-top:.06rem}.fleet-drawer-open{overflow:hidden}
     @media(max-width:960px){.fleet-filter{grid-template-columns:1fr 1fr}.fleet-filter .fleet-submit{grid-column:1/-1}.fleet-form-grid{grid-template-columns:1fr 1fr}.fleet-stats{grid-template-columns:1fr 1fr}}@media(max-width:680px){.fleet-head{flex-direction:column}.fleet-actions{width:100%}.fleet-actions>*{flex:1}.fleet-filter,.fleet-form-grid,.fleet-stats{grid-template-columns:1fr}.fleet-form-grid .wide,.fleet-form-grid .full{grid-column:auto}.fleet-accordion>summary{padding:.85rem}.fleet-accordion-title p{font-size:.68rem}.fleet-accordion-meta{display:none}.fleet-accordion-body{padding:0 .75rem .75rem}.fleet-calendar-scroll{overflow:visible}.fleet-calendar{grid-template-columns:1fr;min-width:0}.fleet-calendar-day{min-height:0;border-right:0;border-bottom:1px solid var(--border-color,#d9e0ea)}.fleet-calendar-day:last-child{border-bottom:0}.fleet-calendar-empty{text-align:left}.fleet-calendar-controls{width:100%}.fleet-calendar-controls .btn-secondary{flex:1}.fleet-multi-options{position:relative}.fleet-multi-options input[type="search"]{font-size:16px}.fleet-drawer{width:100vw}.fleet-drawer-head{padding:.9rem 1rem}.fleet-drawer-body{padding:.85rem 1rem 1.2rem}.fleet-drawer-summary{grid-template-columns:1fr}.fleet-drawer-form .fleet-form-grid{grid-template-columns:1fr}.fleet-drawer-form .fleet-form-grid .wide{grid-column:auto}}
 </style>
+<link rel="stylesheet" href="{{ asset('css/bodega-reservas.css') }}?v=20261217">
 @endpush
 
 @section('content')
@@ -16,47 +17,35 @@
     $canEdit = auth()->user()->tieneAcceso('gestion_vehiculos', 'puede_editar');
     $canDelete = auth()->user()->tieneAcceso('gestion_vehiculos', 'puede_eliminar');
     $diasCalendario = collect(range(0, 6))->map(fn ($dia) => $semanaCalendario->copy()->addDays($dia));
-    $enlaceSemana = fn ($fecha) => route('gestion-vehiculos.index', array_filter(['semana' => $fecha->format('Y-m-d'), 'buscar' => $buscar ?: null, 'estado' => $estado ?: null]));
+    $enlaceSemana = fn ($fecha) => route('gestion-vehiculos.index', array_filter(['semana' => $fecha->format('Y-m-d'), 'buscar' => $buscar ?: null, 'estado' => $estado ?: null])).(($buscar || $estado) ? '#calendario' : '');
 @endphp
 
-<div class="page-container fleet-page">
-    <div class="fleet-head">
-        <div><h2><i class="bi bi-car-front-fill" style="color:var(--accent-color)"></i> Vehiculos</h2><p>Gestión de flota, reservas y actas de entrega y devolución.</p></div>
-        <div class="fleet-actions"><a href="{{ route('reservas-vehiculos.inicio') }}" class="btn-secondary" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Portal de reservas</a></div>
-    </div>
 
+<div class="page-container fleet-page" data-fleet-home="{{ ($buscar || $estado) ? 'flota' : 'calendario' }}">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if(session('warning'))<div class="alert alert-warning">{{ session('warning') }}</div>@endif
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger"><strong>Revisa los datos ingresados:</strong><ul style="margin:.45rem 0 0;padding-left:1rem">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
-    <section class="glass-card fleet-panel"><div class="fleet-panel-inner"><form method="GET" action="{{ route('gestion-vehiculos.index') }}" class="fleet-filter"><div class="fleet-field"><label for="fleet-search">Buscar flota</label><input id="fleet-search" name="buscar" value="{{ $buscar }}" placeholder="Patente, modelo o sede"></div><div class="fleet-field"><label for="fleet-status">Estado</label><select id="fleet-status" name="estado"><option value="">Todos los estados</option>@foreach(\App\Models\Vehiculo::ESTADOS as $key => $label)<option value="{{ $key }}" @selected($estado === $key)>{{ $label }}</option>@endforeach</select></div><input type="hidden" name="semana" value="{{ $semanaCalendario->format('Y-m-d') }}"><div class="fleet-submit"><button class="btn-premium" style="font-size:.8rem"><i class="bi bi-funnel-fill"></i> Filtrar</button> <a href="{{ route('gestion-vehiculos.index') }}" class="btn-secondary" title="Quitar filtros"><i class="bi bi-x-lg"></i></a></div></form></div></section>
-
-    <section class="fleet-stats"><article class="glass-card fleet-stat"><span>Vehiculos</span><strong>{{ $vehiculos->count() }}</strong></article><article class="glass-card fleet-stat green"><span>Disponibles</span><strong>{{ $vehiculos->where('estado', 'DISPONIBLE')->where('reservas_habilitadas', true)->count() }}</strong></article><article class="glass-card fleet-stat orange"><span>Mantenimiento</span><strong>{{ $vehiculos->where('estado', 'MANTENIMIENTO')->count() }}</strong></article><article class="glass-card fleet-stat red"><span>Reservas en curso</span><strong>{{ $reservasEnCurso->count() }}</strong></article></section>
-
+    @include('gestion_vehiculos._agenda')
     @include('gestion_vehiculos._retornos')
 
-    <section class="glass-card fleet-panel">
+    <section id="reservas" data-fleet-panel class="glass-card fleet-panel fleet-list">
         <details class="fleet-accordion" open>
-            <summary><span class="fleet-accordion-title"><i class="bi bi-calendar-week"></i><span><h3>Calendario de reservas</h3><p>Vista interna con vehiculo, horario, estado y nombre de la persona solicitante.</p></span></span><span class="fleet-accordion-meta">{{ $agendaCalendario->count() }} esta semana</span></summary>
+            <summary><span class="fleet-accordion-title"><span><h3>Reservas por gestionar</h3>
+                <p>Próximas 30 reservas, pendientes de retorno y reservas abiertas de la semana seleccionada.</p>
+            </span></span></summary>
             <div class="fleet-accordion-body">
-                <div class="fleet-section-head"><div><h3>Semana del {{ $semanaCalendario->format('d/m') }} al {{ $semanaCalendario->copy()->addDays(6)->format('d/m/Y') }}</h3><p>Los datos personales se muestran solo dentro de este modulo autorizado de Bodega.</p></div><div class="fleet-calendar-controls"><a class="btn-secondary" href="{{ $enlaceSemana($semanaCalendario->copy()->subWeek()) }}" aria-label="Semana anterior"><i class="bi bi-chevron-left"></i></a><a class="btn-secondary" href="{{ $enlaceSemana(now()->startOfWeek(\Illuminate\Support\Carbon::MONDAY)) }}">Esta semana</a><a class="btn-secondary" href="{{ $enlaceSemana($semanaCalendario->copy()->addWeek()) }}" aria-label="Semana siguiente"><i class="bi bi-chevron-right"></i></a></div></div>
-                <div class="fleet-calendar-scroll"><div class="fleet-calendar">@foreach($diasCalendario as $dia)@php $reservasDia = $agendaCalendario->filter(fn ($r) => $r->inicio < $dia->copy()->addDay() && $r->termino > $dia); @endphp<article class="fleet-calendar-day {{ $dia->isToday() ? 'today' : '' }}"><div class="fleet-calendar-day-head"><small>{{ $dia->locale('es')->isoFormat('dddd') }}</small><strong>{{ $dia->format('d') }} {{ $dia->locale('es')->isoFormat('MMM') }}</strong></div>@forelse($reservasDia as $reserva)<div class="fleet-calendar-event"><time>{{ $reserva->inicio->max($dia)->format('H:i') }} – {{ $reserva->termino->min($dia->copy()->endOfDay())->format('H:i') }}</time><strong>{{ $reserva->vehiculo?->patente }} · {{ $reserva->solicitante_nombre }}</strong><small>{{ $reserva->vehiculo?->nombre_operativo }} · {{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</small>@include('gestion_vehiculos._actas_saep', ['reserva' => $reserva])</div>@empty<div class="fleet-calendar-empty">Sin reservas registradas.</div>@endforelse</article>@endforeach</div></div>
-            </div>
-        </details>
-    </section>
-
-    <section class="glass-card fleet-panel">
-        <details class="fleet-accordion" open>
-            <summary><span class="fleet-accordion-title"><i class="bi bi-calendar-check"></i><span><h3>Reservas por gestionar</h3><p>Revisa cada reserva en una cinta lateral, sin desplegar formularios dentro de la tabla.</p></span></span><span class="fleet-accordion-meta">{{ $proximasReservas->count() }} pendientes</span></summary>
-            <div class="fleet-accordion-body">
-                <div class="fleet-section-head"><div><h3>Próximas reservas</h3><p>Abre Gestionar para revisar la reserva, sus actas y las acciones disponibles.</p></div>@if($canCreate)<button type="button" class="btn-premium" data-fleet-drawer-open="nueva-reserva" aria-controls="fleet-drawer-nueva-reserva"><i class="bi bi-calendar-plus"></i> Nueva reserva</button>@endif</div>
-                <div class="fleet-table-wrap"><table class="fleet-table"><thead><tr><th>Codigo</th><th>Vehiculo</th><th>Solicitante</th><th>Rango</th><th>Destino / motivo</th><th>Calendario</th><th>Actas y firma</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@forelse($proximasReservas as $reserva)<tr><td><strong>{{ $reserva->codigo }}</strong>@if($reserva->serie_uuid)<span class="fleet-muted">Serie {{ substr($reserva->serie_uuid,0,8) }}</span>@endif</td><td>{{ $reserva->vehiculo?->patente }}<span class="fleet-muted">{{ $reserva->vehiculo?->nombre_operativo }}</span></td><td><strong>{{ $reserva->solicitante_nombre }}</strong><span class="fleet-muted">{{ $reserva->solicitante_email }}</span></td><td>{{ $reserva->inicio->format('d/m H:i') }}<span class="fleet-muted">hasta {{ $reserva->termino->format('d/m H:i') }}</span></td><td>{{ $reserva->destino ?: 'Sin destino' }}<span class="fleet-muted">{{ \Illuminate\Support\Str::limit($reserva->motivo, 80) }}</span></td><td>@if($reserva->calendar_event_id)<span class="fleet-badge"><i class="bi bi-cloud-check"></i>&nbsp; Sincronizado</span><span class="fleet-muted">{{ optional($reserva->calendar_synced_at)->format('d/m H:i') }}</span>@elseif($calendarConfigurado)<span class="fleet-badge off"><i class="bi bi-cloud-slash"></i>&nbsp; Pendiente</span><span class="fleet-muted">{{ \Illuminate\Support\Str::limit($reserva->calendar_last_error, 54) ?: 'Sin evento creado' }}</span>@else<span class="fleet-muted">No configurado</span>@endif</td><td>@if(config('vehiculos_actas.enabled'))@include('gestion_vehiculos._actas_saep', ['reserva' => $reserva])@elseif($reserva->devuelta_at || $reserva->kizeo_devolucion_sharepoint_path)<span class="fleet-badge"><i class="bi bi-check2-all"></i>&nbsp; Devolucion firmada</span>@elseif($reserva->entregada_at || $reserva->kizeo_entrega_sharepoint_path)<span class="fleet-badge"><i class="bi bi-box-arrow-right"></i>&nbsp; Entrega firmada</span>@elseif($reserva->tieneFichaKizeoPendiente())<span class="fleet-badge off"><i class="bi bi-hourglass-split"></i>&nbsp; Ficha pendiente</span><span class="fleet-muted">Sin acta firmada · aún editable</span>@elseif($reserva->kizeo_last_error)<span class="fleet-badge FUERA_SERVICIO"><i class="bi bi-exclamation-triangle"></i>&nbsp; Reintentar</span>@elseif($kizeoConfigurado)<span class="fleet-muted">Pendiente de preparar</span>@else<span class="fleet-muted">Integracion no configurada</span>@endif</td><td><span class="fleet-badge {{ $reserva->estado === 'CANCELADA' ? 'FUERA_SERVICIO' : ($reserva->estado === 'VENCIDA' ? 'MANTENIMIENTO' : '') }}">{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</span></td><td>@if($canEdit || $canDelete)<button type="button" class="fleet-manage-button" data-fleet-drawer-open="reserva-{{ $reserva->id }}" aria-controls="fleet-drawer-reserva-{{ $reserva->id }}"><i class="bi bi-sliders"></i> Gestionar</button>@else<span class="fleet-muted">Sin permisos de edición</span>@endif</td></tr>@empty<tr><td colspan="9" class="fleet-empty">No hay reservas vigentes o recientes para gestionar.</td></tr>@endforelse</tbody></table></div>
+                <div class="op-list-filter" hidden></div>
+                <div class="fleet-table-wrap"><table class="fleet-table"><thead><tr><th>Código</th><th>Vehículo</th><th>Solicitante</th><th>Rango</th><th>Destino / motivo</th><th>Calendario</th><th>Actas y firma</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@forelse($proximasReservas as $reserva)<tr><td><strong>{{ $reserva->codigo }}</strong>@if($reserva->serie_uuid)<span class="fleet-muted">Serie {{ substr($reserva->serie_uuid,0,8) }}</span>@endif</td><td>{{ $reserva->vehiculo?->patente }}<span class="fleet-muted">{{ $reserva->vehiculo?->nombre_operativo }}</span></td><td><strong>{{ $reserva->solicitante_nombre }}</strong><span class="fleet-muted">{{ $reserva->solicitante_email }}</span></td><td>{{ $reserva->inicio->format('d/m H:i') }}<span class="fleet-muted">hasta {{ $reserva->termino->format('d/m H:i') }}</span></td><td>{{ $reserva->destino ?: 'Sin destino' }}<span class="fleet-muted">{{ \Illuminate\Support\Str::limit($reserva->motivo, 80) }}</span></td><td>@if($reserva->calendar_event_id)<span class="fleet-badge"><i class="bi bi-cloud-check"></i>&nbsp; Sincronizado</span><span class="fleet-muted">{{ optional($reserva->calendar_synced_at)->format('d/m H:i') }}</span>@elseif($calendarConfigurado)<span class="fleet-badge off"><i class="bi bi-cloud-slash"></i>&nbsp; Pendiente</span><span class="fleet-muted">{{ \Illuminate\Support\Str::limit($reserva->calendar_last_error, 54) ?: 'Sin evento creado' }}</span>@else<span class="fleet-muted">No configurado</span>@endif</td><td>@if(config('vehiculos_actas.enabled'))@include('gestion_vehiculos._actas_saep', ['reserva' => $reserva])@elseif($reserva->devuelta_at || $reserva->kizeo_devolucion_sharepoint_path)<span class="fleet-badge"><i class="bi bi-check2-all"></i>&nbsp; Devolucion firmada</span>@elseif($reserva->entregada_at || $reserva->kizeo_entrega_sharepoint_path)<span class="fleet-badge"><i class="bi bi-box-arrow-right"></i>&nbsp; Entrega firmada</span>@elseif($reserva->tieneFichaKizeoPendiente())<span class="fleet-badge off"><i class="bi bi-hourglass-split"></i>&nbsp; Ficha pendiente</span><span class="fleet-muted">Sin acta firmada · aún editable</span>@elseif($reserva->kizeo_last_error)<span class="fleet-badge FUERA_SERVICIO"><i class="bi bi-exclamation-triangle"></i>&nbsp; Reintentar</span>@elseif($kizeoConfigurado)<span class="fleet-muted">Pendiente de preparar</span>@else<span class="fleet-muted">Integracion no configurada</span>@endif</td><td><span class="fleet-badge {{ $reserva->estado === 'CANCELADA' ? 'FUERA_SERVICIO' : ($reserva->estado === 'VENCIDA' ? 'MANTENIMIENTO' : '') }}">{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</span></td><td>@if($canEdit || $canDelete)<button type="button" class="fleet-manage-button" data-fleet-drawer-open="reserva-{{ $reserva->id }}" aria-controls="fleet-drawer-reserva-{{ $reserva->id }}"><i class="bi bi-sliders"></i> Gestionar</button>@else<span class="fleet-muted">Sin permisos de edición</span>@endif</td></tr>@empty<tr><td colspan="9" class="fleet-empty">No hay reservas vigentes o recientes para gestionar.</td></tr>@endforelse</tbody></table></div>
                 <p class="fleet-note"><i class="bi bi-shield-check"></i> {{ config('vehiculos_actas.enabled') ? 'La inspección y el consentimiento se registran en SAEP. Una inspección iniciada conserva el vehículo y los datos de su reserva; el acta firmada no se puede editar.' : 'La reprogramacion valida disponibilidad y el margen operativo. Solo una entrega o devolución ya firmada en Kizeo bloquea los datos; una ficha pendiente sigue siendo editable.' }}</p>
             </div>
         </details>
     </section>
 
+    <div id="flota" data-fleet-panel>
+    <section class="glass-card fleet-panel"><div class="fleet-panel-inner"><form method="GET" action="{{ route('gestion-vehiculos.index') }}#flota" class="fleet-filter"><div class="fleet-field"><label for="fleet-search">Buscar flota</label><input id="fleet-search" name="buscar" value="{{ $buscar }}" placeholder="Patente, modelo o sede"></div><div class="fleet-field"><label for="fleet-status">Estado</label><select id="fleet-status" name="estado"><option value="">Todos los estados</option>@foreach(\App\Models\Vehiculo::ESTADOS as $key => $label)<option value="{{ $key }}" @selected($estado === $key)>{{ $label }}</option>@endforeach</select></div><input type="hidden" name="semana" value="{{ $semanaCalendario->format('Y-m-d') }}"><div class="fleet-submit"><button class="btn-premium" style="font-size:.8rem"><i class="bi bi-funnel-fill"></i> Filtrar</button> <a href="{{ route('gestion-vehiculos.index') }}#flota" class="btn-secondary" title="Quitar filtros">Limpiar</a></div></form></div></section>
+    <section class="fleet-stats"><article class="glass-card fleet-stat"><span>Vehículos</span><strong>{{ $vehiculos->count() }}</strong></article><article class="glass-card fleet-stat green"><span>Habilitados para reservar</span><strong>{{ $vehiculos->where('estado', 'DISPONIBLE')->where('reservas_habilitadas', true)->count() }}</strong></article><article class="glass-card fleet-stat orange"><span>Mantenimiento</span><strong>{{ $vehiculos->where('estado', 'MANTENIMIENTO')->count() }}</strong></article></section>
     <section class="glass-card fleet-panel">
         <details class="fleet-accordion" open>
             <summary><span class="fleet-accordion-title"><i class="bi bi-car-front"></i><span><h3>Estado de la flota</h3><p>Vehiculos disponibles, en mantencion y habilitacion para el portal.</p></span></span><span class="fleet-accordion-meta">{{ $vehiculos->count() }} vehiculos</span></summary>
@@ -66,9 +55,10 @@
             </div>
         </details>
     </section>
-
+    </div>
+    <div id="catalogos" data-fleet-panel>
     <section class="glass-card fleet-panel">
-        <details class="fleet-accordion">
+        <details class="fleet-accordion" open>
             <summary><span class="fleet-accordion-title"><i class="bi bi-people"></i><span><h3>Solicitantes preautorizados</h3><p>Catalogo para crear reservas a nombre de otra persona.</p></span></span><span class="fleet-accordion-meta">{{ $solicitantes->count() }} personas</span></summary>
             <div class="fleet-accordion-body">
                 @if($canCreate)<details class="fleet-details"><summary><i class="bi bi-person-plus"></i> Agregar solicitante</summary><form method="POST" action="{{ route('gestion-vehiculos.solicitantes.store') }}">@csrf<div class="fleet-form-grid"><div class="fleet-field wide"><label>Nombre completo</label><input name="nombre" maxlength="200" required></div><div class="fleet-field"><label>Correo corporativo</label><input type="email" name="email" maxlength="200" placeholder="nombre@saep.cl"></div><label class="fleet-checkbox"><input type="hidden" name="activo" value="0"><input type="checkbox" name="activo" value="1" checked> Activo</label></div><div style="margin-top:.75rem"><button class="btn-premium" style="font-size:.78rem">Guardar solicitante</button></div></form></details>@endif
@@ -78,7 +68,7 @@
     </section>
 
     <section class="glass-card fleet-panel">
-        <details class="fleet-accordion">
+        <details class="fleet-accordion" open>
             <summary><span class="fleet-accordion-title"><i class="bi bi-list-check"></i><span><h3>Motivos de reserva</h3><p>Catalogo incremental que alimenta el desplegable del portal y de Bodega.</p></span></span><span class="fleet-accordion-meta">{{ $motivosGestion->where('activo', true)->count() }} activos</span></summary>
             <div class="fleet-accordion-body">
                 @if($canCreate)<details class="fleet-details"><summary><i class="bi bi-plus-circle"></i> Agregar motivo</summary><form method="POST" action="{{ route('gestion-vehiculos.motivos.store') }}">@csrf<div class="fleet-form-grid"><div class="fleet-field wide"><label>Nombre del motivo</label><input name="nombre" maxlength="200" required placeholder="Ej: Traslado para inspeccion"></div><div class="fleet-field"><label>Orden</label><input name="orden" type="number" min="0" max="9999" value="100"></div><label class="fleet-checkbox"><input type="hidden" name="activo" value="0"><input type="checkbox" name="activo" value="1" checked> Disponible en el formulario</label></div><div style="margin-top:.75rem"><button class="btn-premium" style="font-size:.78rem">Guardar motivo</button></div></form></details>@endif
@@ -86,18 +76,18 @@
             </div>
         </details>
     </section>
-
-    <section class="glass-card fleet-panel">
-        <details class="fleet-accordion">
+    </div>
+    <section id="historial" data-fleet-panel class="glass-card fleet-panel fleet-list">
+        <details class="fleet-accordion" open>
             <summary><span class="fleet-accordion-title"><i class="bi bi-journal-check"></i><span><h3>Reservas gestionadas y actas</h3><p>Historial de reservas en uso, vencidas, devueltas o canceladas.</p></span></span><span class="fleet-accordion-meta">{{ $reservasGestionadas->count() }} registros</span></summary>
-            <div class="fleet-accordion-body"><div class="fleet-table-wrap"><table class="fleet-table"><thead><tr><th>Codigo</th><th>Vehiculo</th><th>Solicitante</th><th>Rango</th><th>Estado</th><th>Actas</th><th>Actualizado</th></tr></thead><tbody>@forelse($reservasGestionadas as $reserva)<tr><td><strong>{{ $reserva->codigo }}</strong><span class="fleet-muted">{{ $reserva->kizeo_data_id ? 'Kizeo '.$reserva->kizeo_data_id : 'Sin ficha Kizeo' }}</span></td><td>{{ $reserva->vehiculo?->patente }}<span class="fleet-muted">{{ $reserva->vehiculo?->nombre_operativo }}</span></td><td>{{ $reserva->solicitante_nombre }}<span class="fleet-muted">{{ $reserva->solicitante_email }}</span></td><td>{{ $reserva->inicio->format('d/m/Y H:i') }}<span class="fleet-muted">hasta {{ $reserva->termino->format('d/m/Y H:i') }}</span></td><td><span class="fleet-badge {{ $reserva->estado === 'CANCELADA' ? 'FUERA_SERVICIO' : ($reserva->estado === 'VENCIDA' ? 'MANTENIMIENTO' : '') }}">{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</span></td><td>@include('gestion_vehiculos._reserva_actas', ['reserva' => $reserva])</td><td>{{ $reserva->updated_at->format('d/m/Y H:i') }}</td></tr>@empty<tr><td colspan="7" class="fleet-empty">Aun no hay reservas gestionadas para mostrar.</td></tr>@endforelse</tbody></table></div></div>
+            <div class="fleet-accordion-body"><div class="op-list-filter" hidden></div><div class="fleet-table-wrap"><table class="fleet-table"><thead><tr><th>Código</th><th>Vehículo</th><th>Solicitante</th><th>Rango</th><th>Estado</th><th>Actas</th><th>Actualizado</th></tr></thead><tbody>@forelse($reservasGestionadas as $reserva)<tr><td><strong>{{ $reserva->codigo }}</strong><span class="fleet-muted">{{ $reserva->kizeo_data_id ? 'Kizeo '.$reserva->kizeo_data_id : 'Sin ficha Kizeo' }}</span></td><td>{{ $reserva->vehiculo?->patente }}<span class="fleet-muted">{{ $reserva->vehiculo?->nombre_operativo }}</span></td><td>{{ $reserva->solicitante_nombre }}<span class="fleet-muted">{{ $reserva->solicitante_email }}</span></td><td>{{ $reserva->inicio->format('d/m/Y H:i') }}<span class="fleet-muted">hasta {{ $reserva->termino->format('d/m/Y H:i') }}</span></td><td><span class="fleet-badge {{ $reserva->estado === 'CANCELADA' ? 'FUERA_SERVICIO' : ($reserva->estado === 'VENCIDA' ? 'MANTENIMIENTO' : '') }}">{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</span></td><td>@include('gestion_vehiculos._reserva_actas', ['reserva' => $reserva])</td><td>{{ $reserva->updated_at->format('d/m/Y H:i') }}</td></tr>@empty<tr><td colspan="7" class="fleet-empty">Aun no hay reservas gestionadas para mostrar.</td></tr>@endforelse</tbody></table></div></div>
         </details>
     </section>
 </div>
 
 @if($canCreate)
     <aside id="fleet-drawer-nueva-reserva" class="fleet-drawer" data-fleet-drawer aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="fleet-drawer-nueva-reserva-title" tabindex="-1">
-        <header class="fleet-drawer-head"><div><span class="fleet-drawer-eyebrow">Nueva reserva</span><h3 id="fleet-drawer-nueva-reserva-title">Reservar a nombre de otra persona</h3><p>Completa los datos y el sistema avisará al solicitante.</p></div><button type="button" class="fleet-drawer-close" data-fleet-drawer-close aria-label="Cerrar panel"><i class="bi bi-x-lg"></i></button></header>
+        <header class="fleet-drawer-head"><div><span class="fleet-drawer-eyebrow">Nueva reserva</span><h3 id="fleet-drawer-nueva-reserva-title">Reservar a nombre de otra persona</h3><p>Completa los datos y el sistema avisará al solicitante.</p></div><button type="button" class="fleet-drawer-close" data-fleet-drawer-close aria-label="Cerrar panel"><span aria-hidden="true">×</span></button></header>
         <div class="fleet-drawer-body"><section class="fleet-drawer-section"><form method="POST" action="{{ route('gestion-vehiculos.reservas.store') }}" class="fleet-drawer-form">@csrf @include('gestion_vehiculos._reserva_form', ['reservaForm' => null, 'formPrefix' => 'nueva-reserva'])<div class="fleet-drawer-actions" style="margin-top:1rem"><button class="btn-premium"><i class="bi bi-calendar-plus"></i> Crear reserva y avisar</button><button type="button" class="btn-secondary" data-fleet-drawer-close>Cancelar</button></div></form></section></div>
     </aside>
 @endif
@@ -111,12 +101,12 @@
             && ! $actaKizeoCompletada && (!config('vehiculos_actas.enabled') || $reserva->actasSaep->isEmpty());
     @endphp
     <aside id="fleet-drawer-reserva-{{ $reserva->id }}" class="fleet-drawer" data-fleet-drawer aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="fleet-drawer-reserva-{{ $reserva->id }}-title" tabindex="-1">
-        <header class="fleet-drawer-head"><div><span class="fleet-drawer-eyebrow">{{ $reserva->codigo }}</span><h3 id="fleet-drawer-reserva-{{ $reserva->id }}-title">Gestionar reserva</h3><p>{{ $reserva->vehiculo?->patente }} · {{ $reserva->solicitante_nombre }}</p></div><button type="button" class="fleet-drawer-close" data-fleet-drawer-close aria-label="Cerrar panel"><i class="bi bi-x-lg"></i></button></header>
+        <header class="fleet-drawer-head"><div><span class="fleet-drawer-eyebrow">{{ $reserva->codigo }}</span><h3 id="fleet-drawer-reserva-{{ $reserva->id }}-title">Gestionar reserva</h3><p>{{ $reserva->vehiculo?->patente }} · {{ $reserva->solicitante_nombre }}</p></div><button type="button" class="fleet-drawer-close" data-fleet-drawer-close aria-label="Cerrar panel"><span aria-hidden="true">×</span></button></header>
         <div class="fleet-drawer-body">
-            @include('gestion_vehiculos._actas_saep', ['reserva' => $reserva])
+            <div class="op-docs">@include('gestion_vehiculos._actas_saep', ['reserva' => $reserva])</div>
             <section class="fleet-drawer-section">
                 <h4>Detalle de la reserva</h4>
-                <dl class="fleet-drawer-summary"><div><dt>Vehiculo</dt><dd>{{ $reserva->vehiculo?->patente }} · {{ $reserva->vehiculo?->nombre_operativo }}</dd></div><div><dt>Estado</dt><dd>{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</dd></div><div><dt>Inicio</dt><dd>{{ $reserva->inicio->format('d/m/Y H:i') }}</dd></div><div><dt>Termino</dt><dd>{{ $reserva->termino->format('d/m/Y H:i') }}</dd></div><div><dt>Solicitante</dt><dd>{{ $reserva->solicitante_nombre }}<br>{{ $reserva->solicitante_email }}</dd></div><div><dt>Telefono / pasajeros</dt><dd>{{ $reserva->solicitante_telefono ?: 'Sin telefono' }}<br>{{ $reserva->pasajeros ?: 1 }} pasajero(s)</dd></div><div><dt>Destino</dt><dd>{{ $reserva->destino ?: 'Sin destino informado' }}</dd></div><div><dt>Motivo</dt><dd>{{ $reserva->motivo ?: 'Sin motivo informado' }}</dd></div><div><dt>Actas</dt><dd>@if($reserva->cierre_sin_inspeccion)<span class="fleet-badge off">Sin inspección de respaldo</span>@elseif($actaKizeoCompletada)<span class="fleet-badge"><i class="bi bi-file-earmark-check"></i>&nbsp; {{ $reserva->devuelta_at ? 'Devolución firmada' : 'Entrega firmada' }}</span>@elseif($fichaKizeoPendiente)<span class="fleet-badge off"><i class="bi bi-hourglass-split"></i>&nbsp; Ficha pendiente</span><br><span class="fleet-muted">Sin acta firmada</span>@else<span class="fleet-muted">Sin ficha preparada</span>@endif</dd></div></dl>
+                <dl class="fleet-drawer-summary"><div><dt>Vehículo</dt><dd>{{ $reserva->vehiculo?->patente }} · {{ $reserva->vehiculo?->nombre_operativo }}</dd></div><div><dt>Estado</dt><dd>{{ \App\Models\ReservaVehiculo::ESTADOS[$reserva->estado] }}</dd></div><div><dt>Inicio</dt><dd>{{ $reserva->inicio->format('d/m/Y H:i') }}</dd></div><div><dt>Término</dt><dd>{{ $reserva->termino->format('d/m/Y H:i') }}</dd></div><div><dt>Solicitante</dt><dd>{{ $reserva->solicitante_nombre }}<br>{{ $reserva->solicitante_email }}</dd></div><div><dt>Teléfono / pasajeros</dt><dd>{{ $reserva->solicitante_telefono ?: 'Sin teléfono' }}<br>{{ $reserva->pasajeros ?: 1 }} pasajero(s)</dd></div><div><dt>Destino</dt><dd>{{ $reserva->destino ?: 'Sin destino informado' }}</dd></div><div><dt>Motivo</dt><dd>{{ $reserva->motivo ?: 'Sin motivo informado' }}</dd></div><div><dt>Actas</dt><dd>@if(config("vehiculos_actas.enabled") && $reserva->actasSaep->isNotEmpty()){{ $reserva->actasSaep->map(fn ($acta) => ucfirst($acta->tipo)." · ".$acta->etiqueta_estado)->implode(" / ") }}@elseif($reserva->cierre_sin_inspeccion)<span class="fleet-badge off">Sin inspección de respaldo</span>@elseif($actaKizeoCompletada)<span class="fleet-badge"><i class="bi bi-file-earmark-check"></i>&nbsp; {{ $reserva->devuelta_at ? 'Devolución firmada' : 'Entrega firmada' }}</span>@elseif($fichaKizeoPendiente)<span class="fleet-badge off"><i class="bi bi-hourglass-split"></i>&nbsp; Ficha pendiente</span><br><span class="fleet-muted">Sin acta firmada</span>@else<span class="fleet-muted">Sin ficha preparada</span>@endif</dd></div></dl>
             </section>
 
             @include('gestion_vehiculos._cierre_sin_inspeccion', ['reserva' => $reserva])
@@ -148,6 +138,7 @@
 @endsection
 
 @push('scripts')
+<script defer src="{{ asset('js/bodega-reservas.js') }}?v=20261217"></script>
 <script>
     document.querySelectorAll('[data-requester-picker]').forEach((picker) => {
         const select = picker.querySelector('[data-requester-select]');
@@ -186,7 +177,10 @@
         drawer.classList.add('is-open');
         fleetDrawerBackdrop?.classList.add('is-open');
         document.body.classList.add('fleet-drawer-open');
-        window.setTimeout(() => drawer.querySelector('[data-fleet-drawer-close]')?.focus(), 120);
+        drawer.querySelector('.fleet-drawer-body')?.scrollTo(0, 0);
+        window.setTimeout(() => {
+            if (fleetDrawerActive === drawer) drawer.querySelector('[data-fleet-drawer-close]')?.focus({ preventScroll: true });
+        }, 120);
     };
     const closeFleetDrawer = () => {
         if (!fleetDrawerActive) return;
@@ -206,7 +200,21 @@
     });
     document.querySelectorAll('[data-fleet-drawer-close]').forEach((button) => button.addEventListener('click', closeFleetDrawer));
     fleetDrawerBackdrop?.addEventListener('click', closeFleetDrawer);
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeFleetDrawer(); });
+    document.addEventListener('keydown', (event) => {
+        if (!fleetDrawerActive) return;
+        if (event.key === 'Escape') closeFleetDrawer();
+        if (event.key !== 'Tab') return;
+        const items = [...fleetDrawerActive.querySelectorAll('a[href],button,input,select,textarea,summary')]
+            .filter(item => !item.disabled && item.getClientRects().length);
+        const first = items[0], last = items.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
     document.querySelectorAll('[data-fleet-delete-form]').forEach((form) => {
         const reveal = form.querySelector('[data-fleet-delete-reveal]');
         const confirmation = form.querySelector('[data-fleet-delete-confirm]');

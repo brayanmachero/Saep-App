@@ -65,7 +65,13 @@ class GestionVehiculosController extends Controller
                 $q->whereIn('estado', ['EN_USO','VENCIDA'])
                     ->orWhere(fn ($q) => $q->where('estado','CONFIRMADA')->where('termino','<=',now()))
                     ->orWhere(fn ($q) => $q->where('estado','DEVUELTA')->where('devuelta_at','>=',today()));
-            })->orderBy('termino')->get();
+            })->orderBy('termino')->get()
+            ->sortBy(fn ($r) => match (true) {
+                $r->estado === 'DEVUELTA' => 3,
+                !$r->entregada_at && $r->estado !== 'EN_USO' => 2,
+                $r->termino->lte(now()) => 0,
+                default => 1,
+            });
 
         $reservasGestionadas = ReservaVehiculo::query()
             ->with('vehiculo')
@@ -74,15 +80,18 @@ class GestionVehiculosController extends Controller
             ->take(50)
             ->get();
 
-        // Mantiene la bandeja operativa existente mientras la trazabilidad se muestra aparte.
-        $proximasReservas = $reservasEnCurso->merge($retornos->where('estado','!=','DEVUELTA'))->sortBy('inicio');
-
         $solicitantes = SolicitanteReservaVehiculo::query()->orderBy('nombre')->get();
         $semanaCalendario = $this->semanaCalendario($request);
         $agendaCalendario = $this->reservas->agendaSemanal(
             $semanaCalendario,
             $semanaCalendario->copy()->addWeek(),
         );
+        // Incluye los paneles de la semana consultada aunque quede fuera de las primeras 30 reservas.
+        $proximasReservas = $agendaCalendario->whereIn('estado', ReservaVehiculo::ESTADOS_BLOQUEANTES)
+            ->merge($reservasEnCurso)
+            ->merge($retornos->where('estado', '!=', 'DEVUELTA'))
+            ->sortBy('inicio');
+
         $vehiculosReservables = Vehiculo::query()
             ->where('estado', 'DISPONIBLE')
             ->where('reservas_habilitadas', true)
