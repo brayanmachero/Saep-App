@@ -21,6 +21,7 @@ class InspeccionPreventivaPdrDashboardController extends Controller
 
         return view('inspecciones-preventivas-dashboard.index', [
             'analytics' => $this->analytics->getFilteredAnalytics($filters),
+            'records' => $this->analytics->paginateRecords($filters),
             'filters' => $filters,
             'syncInfo' => $this->analytics->getSyncInfo(),
             'hasData' => $this->analytics->hasSyncedData(),
@@ -89,6 +90,11 @@ class InspeccionPreventivaPdrDashboardController extends Controller
     private function filtersFromRequest(Request $request, bool $defaultCurrentMonth): array
     {
         $keys = ['centro', 'objetivo', 'inspector_nombre', 'responsable_area', 'frecuencia', 'verificacion', 'fecha_desde', 'fecha_hasta', 'todo'];
+        $request->validate([
+            ...array_fill_keys(array_slice($keys, 0, 6), ['nullable', 'string', 'max:255']),
+            'fecha_desde' => ['nullable', 'date_format:Y-m-d'],
+            'fecha_hasta' => ['nullable', 'date_format:Y-m-d'],
+        ]);
         $clean = !$request->hasAny($keys);
         $filters = array_filter([
             'centro' => $request->input('centro'), 'objetivo' => $request->input('objetivo'),

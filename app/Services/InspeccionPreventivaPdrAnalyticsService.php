@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\InspeccionPreventivaPdr;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -42,6 +43,8 @@ class InspeccionPreventivaPdrAnalyticsService
             'inmediatas' => $frequencies['Inmediata'] ?? 0,
             'porcentaje_inmediata' => $measures > 0 ? round((($frequencies['Inmediata'] ?? 0) / $measures) * 100, 1) : 0,
             'evidencias' => (int) $rows->sum('evidencias_count'),
+            'sin_centro' => $rows->filter(fn (InspeccionPreventivaPdr $row) => blank($row->centro))->count(),
+            'sin_inspector' => $rows->filter(fn (InspeccionPreventivaPdr $row) => blank($row->inspector_nombre))->count(),
             'centros_activos' => $rows->pluck('centro')->filter()->unique()->count(),
             'by_month' => $this->monthlyBreakdown($rows),
             'centros' => $this->groupCount($rows, 'centro', 10),
@@ -53,17 +56,26 @@ class InspeccionPreventivaPdrAnalyticsService
             'verificaciones' => $verifications,
             'inspectores' => $this->groupCount($rows, 'inspector_nombre', 10),
             'responsables' => $this->groupCount($rows, 'responsable_area', 10),
-            'recent' => $rows->take(12)->values(),
             'filter_options' => $this->getFilterOptions(),
         ];
     }
 
     public function getFilteredRecords(array $filters = []): Collection
     {
+        return $this->filteredQuery($filters)->get();
+    }
+
+    public function paginateRecords(array $filters): LengthAwarePaginator
+    {
+        return $this->filteredQuery($filters)->paginate(15)->appends($filters ?: ['todo' => '1']);
+    }
+
+    private function filteredQuery(array $filters): Builder
+    {
         $query = InspeccionPreventivaPdr::query();
         $this->applyFilters($query, $filters);
 
-        return $query->orderByDesc('fecha_inspeccion')->orderByDesc('id')->get();
+        return $query->orderByDesc('fecha_inspeccion')->orderByDesc('id');
     }
 
     public function getFilterOptions(): array
@@ -103,7 +115,7 @@ class InspeccionPreventivaPdrAnalyticsService
     private function distinctValues(string $field): array
     {
         return InspeccionPreventivaPdr::query()->whereNotNull($field)->where($field, '!=', '')
-            ->distinct()->orderBy($field)->pluck($field)->all();
+            ->distinct()->orderBy($field)->pluck($field)->filter()->values()->all();
     }
 
     private function groupCount(Collection $rows, string $field, int $limit): array

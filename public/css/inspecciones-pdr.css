@@ -1,0 +1,110 @@
+.insp-dashboard { --insp-blue: #2563eb; --insp-orange: #ea580c; --insp-teal: #0f766e; }
+
+.insp-dashboard .pdr-hero h2 i { color: #ff8555; }
+.insp-actions :is(a, button), .insp-filter-actions :is(a, button), .insp-pagination a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: .55rem .8rem;
+    font-size: .8rem;
+    text-decoration: none;
+    white-space: normal;
+}
+.insp-card { padding: 1.15rem; min-width: 0; }
+.insp-card h3 {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin: 0 0 .9rem;
+    color: var(--text-main);
+    font-size: .95rem;
+}
+.insp-card h3 i { color: var(--accent-color); }
+.insp-section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .85rem; }
+.insp-section-head h3 { margin: 0; }
+.insp-muted { color: var(--text-muted); font-size: .8rem; }
+.insp-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.insp-filter-grid label { display: grid; min-width: 0; gap: .35rem; color: var(--text-muted); font-size: .75rem; font-weight: 650; }
+.insp-filter-grid .form-input { width: 100%; min-width: 0; min-height: 41px; padding: .5rem; font-size: .84rem; }
+.insp-filter-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.insp-sync { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; color: var(--text-muted); }
+.insp-sync i { color: #159763; margin-right: .3rem; }
+
+.insp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.insp-overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1rem; }
+.insp-objective .pdr-chart { display: grid; grid-template-columns: minmax(95px, .8fr) minmax(150px, 1fr); align-items: center; gap: .55rem; margin-bottom: 0; }
+.insp-objective .pdr-donut-table { margin-top: 0; }
+.insp-trend-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: var(--text-muted); font-size: .76rem; }
+.insp-trend-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.insp-trend-legend i { width: .65rem; height: .65rem; border-radius: 2px; background: var(--series); }
+.insp-series-inspecciones { --series: var(--insp-blue); }
+.insp-series-condiciones { --series: var(--insp-orange); }
+.insp-series-medidas { --series: var(--insp-teal); }
+.insp-trend-scroll { overflow-x: auto; }
+.insp-trend { display: flex; gap: .6rem; min-width: 100%; width: max-content; padding: 1.9rem .1rem .35rem; }
+.insp-trend-group { flex: 1 0 92px; min-width: 0; text-align: center; font-size: .75rem; color: var(--text-muted); }
+.insp-trend-bars {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    height: 115px;
+    gap: .35rem;
+    margin-bottom: .4rem;
+    border-bottom: 1px solid var(--surface-border);
+    background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--surface-border) calc(25% - 1px) 25%);
+}
+.insp-trend-bars > div { position: relative; width: 19px; height: var(--bar-size); border-radius: 3px 3px 0 0; background: var(--series); }
+.insp-trend-bars span { position: absolute; inset: auto 0 calc(100% + 2px); color: var(--text-main); font-size: .7rem; font-weight: 650; }
+
+.insp-breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; }
+.insp-ranking ul { list-style: none; display: grid; gap: .7rem; padding: 0; margin: 0; }
+.insp-ranking li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; font-size: .82rem; overflow-wrap: anywhere; }
+.insp-ranking a { color: var(--text-main); text-decoration-color: var(--rank-color); text-underline-offset: .18em; }
+.insp-ranking strong { font-variant-numeric: tabular-nums; }
+.insp-rank-track { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 99px; background: var(--hover-bg); }
+.insp-rank-track > div { height: 100%; border-radius: inherit; background: var(--rank-color); }
+
+.insp-table-scroll { overflow-x: auto; }
+.insp-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+.insp-table th { color: var(--text-muted); font-size: .72rem; text-align: left; background: var(--bg-color); }
+.insp-table :is(th, td) { padding: .65rem; border-bottom: 1px solid var(--surface-border); }
+.insp-table td { color: var(--text-main); font-size: .82rem; vertical-align: top; overflow-wrap: anywhere; }
+.insp-table td:first-child { white-space: nowrap; }
+.insp-table :is(td:nth-child(2), td:nth-child(4)) { min-width: 155px; }
+.insp-table small { display: block; margin-top: .25rem; color: var(--text-muted); font-size: .75rem; line-height: 1.4; }
+.insp-table small:empty { display: none; }
+.insp-tag { display: inline-block; padding: .2rem .45rem; border-radius: 6px; background: var(--hover-bg); font-size: .75rem; font-weight: 650; }
+.insp-pagination { display: flex; justify-content: flex-end; align-items: center; gap: .65rem; flex-wrap: wrap; margin-top: .9rem; color: var(--text-muted); font-size: .8rem; }
+.insp-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
+.insp-empty i { font-size: 1.5rem; color: var(--accent-color); }
+.insp-empty h3 { margin: .5rem 0 .25rem; color: var(--text-main); }
+.insp-empty p { margin: 0; }
+
+@media (min-width: 1450px) {
+    .insp-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1650px) {
+    .insp-filter-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1150px) {
+    .insp-objective .pdr-chart { grid-template-columns: 1fr; }
+    .insp-objective .pdr-chart svg { max-height: 145px; }
+}
+
+@media (max-width: 800px) {
+    .insp-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .insp-overview { grid-template-columns: 1fr; }
+    .insp-dashboard .insp-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+    .insp-actions a { height: 100%; }
+    .insp-pagination { justify-content: flex-start; }
+}
+
+@media (max-width: 460px) {
+    .insp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .insp-dashboard .pdr-stat { gap: .5rem; padding: .7rem; }
+    .insp-kpis .pdr-stat-icon { width: 30px; height: 30px; font-size: .9rem; }
+    .insp-kpis .pdr-stat-value { font-size: 1.55rem; }
+}

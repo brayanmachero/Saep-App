@@ -9,7 +9,9 @@ use App\Models\Rol;
 use App\Models\User;
 use App\Services\InspeccionPreventivaPdrAnalyticsService;
 use App\Services\InspeccionPreventivaPdrSyncService;
+use App\Services\KizeoAutomationService;
 use App\Services\KizeoService;
+use App\Services\OneDriveService;
 use App\Support\PrivacyPolicy;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +22,8 @@ use Tests\TestCase;
 class InspeccionPreventivaPdrDashboardTest extends TestCase
 {
     use DatabaseTransactions;
+
+    private const CENTER_ID = 'a2fd456d-4bbd-4cd6-a76c-1f38b2d7fa39';
 
     protected function tearDown(): void
     {
@@ -36,17 +40,66 @@ class InspeccionPreventivaPdrDashboardTest extends TestCase
         ]);
         $kizeo->shouldReceive('getRecord')->once()->with('973787', 'inspection-1')->andReturn($this->record());
 
-        $summary = (new InspeccionPreventivaPdrSyncService($kizeo))->sync();
+        $summary = $this->syncService($kizeo)->sync();
         $inspection = InspeccionPreventivaPdr::where('kizeo_data_id', 'inspection-1')->firstOrFail();
 
         $this->assertSame(1, $summary['created']);
         $this->assertSame(0, $summary['failed']);
         $this->assertSame('CCU RENCA', $inspection->centro);
+        $this->assertSame('Flavio Liguen', $inspection->inspector_nombre);
         $this->assertSame(2, $inspection->condiciones_count);
         $this->assertSame(3, $inspection->evidencias_count);
         $this->assertSame(2, $inspection->medidas_count);
         $this->assertSame('|Inmediata|Semanal|', $inspection->frecuencias_text);
         $this->assertSame('|Durante el día|Durante la semana|', $inspection->verificaciones_text);
+    }
+
+    public function test_repairs_catalog_labels_and_inspector_references_without_changing_metrics(): void
+    {
+        $this->createInspection(self::CENTER_ID, '', 'Inmediata', '2026-12-19', 7, 2);
+        $inspection = InspeccionPreventivaPdr::where('centro', self::CENTER_ID)->firstOrFail();
+        $analytics = new InspeccionPreventivaPdrAnalyticsService();
+
+        $this->assertNull($inspection->centro);
+        $this->assertNotContains(self::CENTER_ID, $analytics->getFilterOptions()['centros']);
+
+        $record = $this->record();
+        $record['fields'] = array_replace($record['fields'], [
+            'centro_de_distribucion' => ['type' => 'select', 'value' => self::CENTER_ID],
+            'cd' => ['type' => 'reference', 'value' => 'CCU SUR', 'hidden' => 'true'],
+            'atributo' => ['value' => 'Inspectora nueva', 'hidden' => 'false'],
+            'atributo1' => ['value' => 'Jefa de turno'],
+            'inspeccion_efectuada_por_' => ['value' => 'Nombre anterior', 'hidden' => 'true'],
+            'nombre' => ['value' => 'Segundo inspector'],
+            'cargo' => ['value' => 'Supervisor'],
+        ]);
+
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('getRecord')->once()->with('973787', $inspection->kizeo_data_id)->andReturn($record);
+        $kizeo->shouldReceive('rawGet')->once()->with('forms/973787', 20)->andReturn(['form' => ['fields' => [
+            'centro_de_distribucion' => ['type' => 'select', 'list_id' => '507253', 'list_is_advanced' => true],
+        ]]]);
+        $kizeo->shouldReceive('getListItems')->once()->with('507253', false)->andReturn([
+            ['id' => self::CENTER_ID, 'label' => 'CCU SUR SUB'],
+        ]);
+
+        $result = $this->syncService($kizeo)->repairLabels(20);
+        $inspection->refresh();
+
+        $this->assertSame(1, $result['updated']);
+        $this->assertSame('CCU SUR SUB', $inspection->centro);
+        $this->assertSame('Inspectora nueva', $inspection->inspector_nombre);
+        $this->assertSame('Jefa de turno', $inspection->inspector_cargo);
+        $this->assertSame('Segundo inspector', $inspection->inspector_secundario_nombre);
+        $this->assertSame('Supervisor', $inspection->inspector_secundario_cargo);
+        $this->assertSame(7, $inspection->condiciones_count);
+        $this->assertSame(2, $inspection->medidas_count);
+        $this->assertSame(['CCU SUR SUB' => 1], $analytics->getFilteredAnalytics(['centro' => 'CCU SUR SUB'])['centros']);
+    }
+
+    private function syncService(KizeoService $kizeo): InspeccionPreventivaPdrSyncService
+    {
+        return new InspeccionPreventivaPdrSyncService($kizeo, new KizeoAutomationService($kizeo, Mockery::mock(OneDriveService::class)));
     }
 
     public function test_analytics_filters_by_inspector_and_measure_frequency(): void

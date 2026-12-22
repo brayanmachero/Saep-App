@@ -3,21 +3,31 @@
 namespace App\Console\Commands;
 
 use App\Services\InspeccionPreventivaPdrSyncService;
-use App\Services\KizeoService;
 use Illuminate\Console\Command;
 
 class SyncInspeccionesPreventivasPdr extends Command
 {
     protected $signature = 'kizeo:sync-inspecciones-preventivas
                             {--limit=250 : Máximo de respuestas a consultar por ejecución}
-                            {--force : Vuelve a consultar también respuestas ya sincronizadas}';
+                            {--force : Vuelve a consultar también respuestas ya sincronizadas}
+                            {--repair-labels : Recupera rótulos de centros e inspectores en los registros existentes}';
 
     protected $description = 'Sincroniza PDR Inspección Preventiva de Kizeo para su dashboard local.';
 
-    public function handle(KizeoService $kizeo): int
+    public function handle(InspeccionPreventivaPdrSyncService $sync): int
     {
-        $summary = (new InspeccionPreventivaPdrSyncService($kizeo))
-            ->sync(max(1, (int) $this->option('limit')), (bool) $this->option('force'));
+        $limit = max(1, (int) $this->option('limit'));
+        if ($this->option('repair-labels')) {
+            $summary = $sync->repairLabels($limit);
+            $this->info(sprintf(
+                'Etiquetas de inspecciones PDR: %d revisadas, %d corregidas, %d con error, %d fuera del límite.',
+                $summary['checked'], $summary['updated'], $summary['failed'], $summary['remaining'],
+            ));
+
+            return $summary['failed'] > 0 ? self::FAILURE : self::SUCCESS;
+        }
+
+        $summary = $sync->sync($limit, (bool) $this->option('force'));
 
         $this->info(sprintf(
             'Inspecciones preventivas: %d creadas, %d actualizadas, %d con error. Fuente: %d.',

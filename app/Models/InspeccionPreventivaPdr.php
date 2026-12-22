@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class InspeccionPreventivaPdr extends Model
 {
@@ -16,4 +18,9 @@ class InspeccionPreventivaPdr extends Model
         'kizeo_updated_at' => 'datetime',
         'synced_at' => 'datetime',
     ];
+
+    protected function centro(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => Str::isUuid($value ?? '') ? null : $value);
+    }
 }
