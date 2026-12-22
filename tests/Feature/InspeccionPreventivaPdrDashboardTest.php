@@ -123,6 +123,60 @@ class InspeccionPreventivaPdrDashboardTest extends TestCase
         $this->assertContains('Inmediata', $analytics['filter_options']['frecuencias']);
     }
 
+    public function test_historical_measure_detail_preserves_no_action_entries_and_filters_each_line(): void
+    {
+        $inspection = InspeccionPreventivaPdr::create([
+            'kizeo_data_id' => 'old-record', 'fecha_inspeccion' => '2026-12-19',
+            'centro' => 'CCU RENCA', 'hora_inspeccion' => '14:30', 'objetivo' => 'Insp. Planeada.',
+            'condiciones_count' => 2, 'medidas_count' => 3,
+        ]);
+        $field = fn (string $value) => ['values' => [['value' => $value]]];
+        $measure = fn ($description, $frequency, $verification, $name) => [
+            'medidas_correctivas_preventiv' => $field($description),
+            'frecuencia' => $field($frequency),
+            'verificacion' => $field($verification),
+            'responsable_de_ejecucion' => $field($name),
+        ];
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('rawPost')->once()->withArgs(fn ($endpoint, $params) =>
+            $endpoint === 'forms/973787/data/advanced?format=basic'
+            && $params['filters'][0]['components'][0]['val'] === 'old-record'
+        )->andReturn(['data' => [['id' => 'old-record', 'fields' => [
+            'participo_otra_persona_en_la' => $field('Sí'),
+            'inspeccion1' => ['values' => [
+                ['descripcion_de_la_accion_o_co' => $field('Sin novedad.')],
+                ['descripcion_de_la_accion_o_co' => $field('Material en vía de tránsito'), 'registro_fotografico_en_cas' => $field('foto.jpg')],
+            ]],
+            'medidas_correctivas_y_o_p1' => ['values' => [
+                $measure('Despejar pasillo', 'Semanal', 'Durante la semana', 'Equipo A'),
+                $measure('Revisar luz', 'Mensual', 'Durante el mes', 'Equipo B'),
+                $measure('Ninguna', 'Semanal', 'Durante el mes', 'Equipo C'),
+            ]],
+        ]]]]);
+
+        $analytics = new InspeccionPreventivaPdrAnalyticsService();
+        $this->assertSame(1, $analytics->getFilteredAnalytics()['detalle_pendiente']);
+        $this->assertSame(['updated' => 1, 'failed' => 0, 'remaining' => 0], $this->syncService($kizeo)->backfillDetail(5));
+        $inspection->refresh();
+
+        $this->assertSame(1, $inspection->condiciones_count);
+        $this->assertStringContainsString('Sin novedad.', $inspection->condiciones_resumen);
+        $this->assertSame(2, $inspection->medidas_count);
+        $this->assertCount(3, $inspection->detalle_medidas);
+        $this->assertFalse($inspection->detalle_medidas[2]['aplica']);
+        $this->assertTrue($inspection->acompanada);
+
+        $weekly = $analytics->getFilteredRecords(['frecuencia' => 'Semanal']);
+        $this->assertSame(['Despejar pasillo'], array_column($weekly->sole()->detalle_medidas, 'descripcion'));
+        $this->assertSame(1, $analytics->getFilteredAnalytics(['frecuencia' => 'Semanal'])['medidas']);
+        $this->assertSame(0, $analytics->getFilteredAnalytics(['frecuencia' => 'Semanal', 'verificacion' => 'Durante el mes'])['total']);
+        $unfiltered = $analytics->getFilteredAnalytics();
+        $this->assertSame(['con' => 1, 'sin' => 0, 'porcentaje' => 100.0], $unfiltered['cobertura_fotografica']);
+        $this->assertSame(1, $unfiltered['planificacion_centros']['CCU RENCA']['planeadas']);
+        $this->assertSame(1, $unfiltered['franjas_horarias']['tramos']['12:00–17:59']);
+        $this->assertSame(['Equipo A' => 1, 'Equipo B' => 1], $unfiltered['responsables_medida']);
+    }
+
     public function test_trend_uses_days_for_a_month_and_months_for_a_longer_range(): void
     {
         $this->createInspection('CCU RENCA', 'Inspectora', 'Inmediata', '2026-12-02', 2, 1);
@@ -198,9 +252,11 @@ class InspeccionPreventivaPdrDashboardTest extends TestCase
         InspeccionPreventivaPdr::create([
             'kizeo_data_id' => uniqid('inspection-'), 'fecha_inspeccion' => $date, 'centro' => $center,
             'inspector_nombre' => $inspector, 'inspector_cargo' => 'Prevencionista', 'area_inspeccionada' => 'Bodega picking', 'objetivo' => 'Insp. Planeada.',
-            'condiciones_count' => $conditions, 'evidencias_count' => 1, 'medidas_count' => $measures,
-            'frecuencias_text' => implode('', array_fill(0, $measures, '|' . $frequency)) . '|',
-            'verificaciones_text' => implode('', array_fill(0, $measures, '|Durante el día')) . '|', 'synced_at' => now(),
+            'condiciones_count' => $conditions, 'evidencias_count' => 1, 'synced_at' => now(),
+            ...InspeccionPreventivaPdr::resumenDeMedidas(array_fill(0, $measures, [
+                'descripcion' => 'Ordenar el sector', 'aplica' => true, 'frecuencia' => $frequency,
+                'verificacion' => 'Durante el día', 'responsable' => 'Operaciones',
+            ])),
         ]);
     }
 

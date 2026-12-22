@@ -19,9 +19,11 @@
         'objetivo' => ['Objetivo', 'objetivos'],
         'responsable_area' => ['Responsable de área', 'responsables'],
         'frecuencia' => ['Frecuencia de medidas', 'frecuencias'],
-        'verificacion' => ['Verificación', 'verificaciones'],
+        'verificacion' => ['Plazo previsto de verificación', 'verificaciones'],
     ];
-    $series = ['inspecciones' => 'Inspecciones', 'condiciones' => 'Condiciones', 'medidas' => 'Medidas'];
+    $series = ['inspecciones' => 'Inspecciones', 'condiciones' => 'Hallazgos', 'medidas' => 'Medidas'];
+    $photo = $analytics['cobertura_fotografica'];
+    $planningLabels = ['planeadas' => 'Planeadas', 'no_planeadas' => 'No planeadas', 'otros' => 'Otros objetivos o sin dato'];
     $trend = $analytics['evolucion'];
     $daily = $trend['por_dia'];
     $trendTitle = $daily ? 'Evolución diaria' : 'Evolución mensual';
@@ -117,6 +119,15 @@
         </div>
     @endif
 
+    @if($analytics['detalle_pendiente'])
+        <p class="pdr-sync insp-data-note">
+            {{ $analytics['detalle_pendiente'] }} inspecciones del período están pendientes de recuperar el detalle de sus medidas.
+        </p>
+    @endif
+    @if($analytics['filtro_de_medidas'])
+        <p class="pdr-sync insp-data-note">Se muestran las inspecciones con medidas que coinciden con los filtros. Los totales de medidas consideran solo las líneas seleccionadas.</p>
+    @endif
+
     @if(!$hasData || !$analytics['total'])
         <section class="glass-card insp-empty">
             <i class="bi bi-inbox" aria-hidden="true"></i>
@@ -126,7 +137,7 @@
     @else
         <section class="insp-kpis" aria-label="Indicadores del período">
             <x-pdr-stat label="Inspecciones" :value="$analytics['total']" icon="bi-clipboard2-check"/>
-            <x-pdr-stat label="Condiciones reportadas" :value="$analytics['condiciones']" icon="bi-exclamation-diamond" color="#ea580c"/>
+            <x-pdr-stat label="Hallazgos registrados" :value="$analytics['condiciones']" icon="bi-exclamation-diamond" color="#ea580c"/>
             <x-pdr-stat label="Medidas correctivas / preventivas" :value="$analytics['medidas']" icon="bi-list-check" color="#0f766e"/>
             <x-pdr-stat :label="'Medidas inmediatas · '.number_format($analytics['porcentaje_inmediata'], 1, ',', '.').' %'" :value="$analytics['inmediatas']" icon="bi-lightning-charge" color="#b45309"/>
             <x-pdr-stat label="Evidencias fotográficas" :value="$analytics['evidencias']" icon="bi-camera" color="#7c3aed"/>
@@ -142,33 +153,38 @@
                             <span class="insp-series-{{ $key }}"><i aria-hidden="true"></i>{{ $label }}</span>
                         @endforeach
                     </div>
-                    <div class="insp-trend-scroll" role="region" aria-label="{{ $trendTitle }}" tabindex="0">
-                        <div @class(['insp-trend', 'insp-trend-daily' => $daily])>
-                            @foreach($trend['puntos'] as $point)
-                                @php
-                                    $day = substr($point['fecha'], -2);
-                                    $dateLabel = $daily ? $formatDate($point['fecha']) : $monthLabel($point['fecha']);
-                                    $axisLabel = $daily
-                                        ? ($loop->first || $day === '01' ? substr($dateLabel, 0, 5) : $day)
-                                        : $dateLabel;
-                                    $showTick = !$daily || $loop->count <= 12 || $loop->first || $loop->last
-                                        || $day === '01' || ((int) $day % 5 === 0 && $loop->remaining > 1);
-                                    $pointLabel = $dateLabel.' · '.collect($series)
-                                        ->map(fn ($label, $key) => mb_strtolower($label).' '.$point[$key])->implode(', ');
-                                @endphp
-                                <div class="insp-trend-group" role="img" aria-label="{{ $pointLabel }}" title="{{ $pointLabel }}">
-                                    <div class="insp-trend-bars" aria-hidden="true">
-                                        @foreach($series as $key => $label)
-                                            <div class="insp-series-{{ $key }}" style="--bar-size:{{ 100 * $point[$key] / $maxTrend }}%">
-                                                @if(!$daily)
-                                                    <span>{{ $point[$key] }}</span>
-                                                @endif
-                                            </div>
-                                        @endforeach
+                    <div class="insp-trend-shell">
+                        <div class="insp-trend-axis" aria-hidden="true">
+                            <span>{{ $maxTrend }}</span><span>{{ str_replace('.', ',', (string) ($maxTrend / 2)) }}</span><span>0</span>
+                        </div>
+                        <div class="insp-trend-scroll" role="region" aria-label="{{ $trendTitle }}" tabindex="0">
+                            <div @class(['insp-trend', 'insp-trend-daily' => $daily])>
+                                @foreach($trend['puntos'] as $point)
+                                    @php
+                                        $day = substr($point['fecha'], -2);
+                                        $dateLabel = $daily ? $formatDate($point['fecha']) : $monthLabel($point['fecha']);
+                                        $axisLabel = $daily
+                                            ? ($loop->first || $day === '01' ? substr($dateLabel, 0, 5) : $day)
+                                            : $dateLabel;
+                                        $showTick = !$daily || $loop->count <= 12 || $loop->first || $loop->last
+                                            || $day === '01' || ((int) $day % 5 === 0 && $loop->remaining > 1);
+                                        $pointLabel = $dateLabel.' · '.collect($series)
+                                            ->map(fn ($label, $key) => mb_strtolower($label).' '.$point[$key])->implode(', ');
+                                    @endphp
+                                    <div class="insp-trend-group" role="img" aria-label="{{ $pointLabel }}" title="{{ $pointLabel }}">
+                                        <div class="insp-trend-bars" aria-hidden="true">
+                                            @foreach($series as $key => $label)
+                                                <div class="insp-series-{{ $key }}" style="--bar-size:{{ 100 * $point[$key] / $maxTrend }}%">
+                                                    @if(!$daily)
+                                                        <span>{{ $point[$key] }}</span>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        @if($showTick)<span aria-hidden="true">{{ $axisLabel }}</span>@endif
                                     </div>
-                                    @if($showTick)<span aria-hidden="true">{{ $axisLabel }}</span>@endif
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                     @if($daily)
@@ -206,32 +222,35 @@
             </section>
         </div>
 
-        <div class="pdr-two">
-            @include('inspecciones-preventivas-dashboard._ranking', [
-                'title' => 'Inspecciones por centro',
-                'icon' => 'bi-buildings',
-                'items' => $analytics['centros'],
-                'empty' => 'Sin centros identificados.',
-                'note' => $analytics['sin_centro'] ? $analytics['sin_centro'].' sin centro identificado' : null,
-                'color' => '#2563eb',
-                'linkCenter' => true,
-                'limitNote' => $analytics['centros_activos'] > count($analytics['centros']) ? 'Se muestran los 10 centros con más inspecciones.' : null,
-            ])
-            @include('inspecciones-preventivas-dashboard._ranking', [
-                'title' => 'Inspector principal y cargo',
-                'icon' => 'bi-person-badge',
-                'items' => $analytics['inspectores_cargo'],
-                'empty' => 'Sin inspectores identificados.',
-                'note' => $analytics['sin_inspector'] ? $analytics['sin_inspector'].' sin inspector identificado' : null,
-                'color' => '#0f766e',
-            ])
+        <div class="insp-overview">
+            @include('inspecciones-preventivas-dashboard._planning')
+            <div class="insp-secondary-grid">
+                <section class="glass-card insp-card insp-photo" aria-labelledby="insp-photo-title">
+                    <h3 id="insp-photo-title"><i class="bi bi-camera" aria-hidden="true"></i> Cobertura fotográfica</h3>
+                    <strong>{{ number_format($photo['porcentaje'], 1, ',', '.') }} %</strong>
+                    <p>{{ $photo['con'] }} de {{ $analytics['total'] }} inspecciones con fotos</p>
+                    <div class="insp-photo-track" aria-hidden="true"><span style="width:{{ $photo['porcentaje'] }}%"></span></div>
+                    <p class="insp-muted">{{ $analytics['evidencias'] }} fotos en total · {{ $photo['sin'] }} inspecciones sin fotos</p>
+                </section>
+                @include('inspecciones-preventivas-dashboard._ranking', [
+                    'title' => 'Participación',
+                    'icon' => 'bi-people',
+                    'items' => $analytics['participacion'],
+                    'empty' => 'Sin participación informada.',
+                    'color' => '#7c3aed',
+                ])
+            </div>
         </div>
 
         <div class="insp-breakdowns">
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Áreas inspeccionadas', 'icon' => 'bi-geo-alt', 'items' => $analytics['areas'], 'empty' => 'Sin áreas informadas.', 'color' => '#2563eb'])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Inspector principal', 'icon' => 'bi-person-badge', 'items' => array_slice($analytics['inspectores'], 0, 8, true), 'empty' => 'Sin inspectores identificados.', 'color' => '#0f766e', 'note' => $analytics['sin_inspector'] ? $analytics['sin_inspector'].' sin inspector identificado' : null])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Cargo del inspector', 'icon' => 'bi-person-workspace', 'items' => $analytics['cargos_inspectores'], 'empty' => 'Sin cargos informados.', 'color' => '#0f766e'])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Áreas y equipos informados', 'icon' => 'bi-geo-alt', 'items' => $analytics['areas'], 'empty' => 'Sin áreas informadas.', 'color' => '#2563eb'])
             @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Por día de la semana', 'icon' => 'bi-calendar-week', 'items' => $analytics['dias_inspeccion'], 'empty' => 'Sin fechas informadas.', 'color' => '#7c3aed'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Frecuencia de medidas', 'icon' => 'bi-clock-history', 'items' => $analytics['frecuencias'], 'empty' => 'Sin frecuencias informadas.', 'color' => '#ea580c'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Verificación de medidas', 'icon' => 'bi-check2-circle', 'items' => $analytics['verificaciones'], 'empty' => 'Sin verificaciones informadas.', 'color' => '#0f766e'])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Por franja horaria', 'icon' => 'bi-clock', 'items' => $analytics['franjas_horarias']['tramos'], 'empty' => 'Sin horas informadas.', 'color' => '#2563eb', 'note' => $analytics['franjas_horarias']['sin_hora'] ? $analytics['franjas_horarias']['sin_hora'].' sin hora válida' : null])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Tiempo de implementación', 'icon' => 'bi-clock-history', 'items' => $analytics['frecuencias'], 'empty' => 'Sin tiempos informados.', 'color' => '#ea580c'])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Plazo previsto de verificación', 'icon' => 'bi-calendar-check', 'items' => $analytics['verificaciones'], 'empty' => 'Sin plazos informados.', 'color' => '#0f766e'])
+            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Responsable de implementación', 'icon' => 'bi-person-check', 'items' => $analytics['responsables_medida'], 'empty' => 'Sin responsables informados.', 'color' => '#7c3aed'])
         </div>
 
         <section id="insp-detail" class="glass-card insp-card" aria-labelledby="insp-detail-title">
@@ -246,13 +265,12 @@
                     <thead>
                         <tr>
                             <th scope="col">Fecha</th><th scope="col">Centro / área</th><th scope="col">Objetivo</th>
-                            <th scope="col">Inspector y cargo</th><th scope="col">Condiciones</th>
-                            <th scope="col">Evidencias</th><th scope="col">Medidas y seguimiento</th>
+                            <th scope="col">Inspector y cargo</th><th scope="col">Hallazgos</th>
+                            <th scope="col">Evidencias</th><th scope="col">Medidas y plazos previstos</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($records as $record)
-                            @php($frequency = collect(explode('|', (string) $record->frecuencias_text))->filter()->unique()->implode(', '))
                             <tr>
                                 <td><strong>{{ $record->fecha_inspeccion?->format('d/m/Y') ?? 'Sin fecha' }}</strong><small>{{ $record->hora_inspeccion }}</small></td>
                                 <td><strong>{{ $record->centro ?: 'Sin identificar' }}</strong><small>{{ $record->area_inspeccionada ?: 'Sin área informada' }}</small></td>
@@ -265,7 +283,25 @@
                                 </td>
                                 <td><strong>{{ $record->condiciones_count }}</strong><small title="{{ $record->condiciones_resumen }}">{{ \Illuminate\Support\Str::limit($record->condiciones_resumen, 90) }}</small></td>
                                 <td><strong>{{ $record->evidencias_count }}</strong><small>fotografías</small></td>
-                                <td><strong>{{ $record->medidas_count }}</strong><small>{{ $frequency ?: 'Sin frecuencia' }} · {{ $record->responsable_medida ?: 'Sin responsable' }}</small></td>
+                                <td>
+                                    <strong>{{ $record->medidas_count }} {{ $record->medidas_count == 1 ? 'medida' : 'medidas' }}</strong>
+                                    @if($record->detalle_medidas)
+                                        <details class="insp-measure-detail">
+                                            <summary>Ver líneas registradas</summary>
+                                            <ul>
+                                                @foreach($record->detalle_medidas as $measure)
+                                                    <li>
+                                                        {{ $measure['descripcion'] }}
+                                                        @unless($measure['aplica'])<small>Sin acción aplicable</small>@endunless
+                                                        <small>{{ collect([$measure['frecuencia'], $measure['verificacion'], $measure['responsable']])->filter()->implode(' · ') }}</small>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    @elseif($record->detalle_medidas === null)
+                                        <small>{{ $record->medidas_resumen ?: 'Detalle pendiente' }}</small>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr><td colspan="7">No hay registros en esta página.</td></tr>

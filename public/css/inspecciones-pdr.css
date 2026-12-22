@@ -70,6 +70,27 @@
 .insp-trend-values :is(th, td) { padding: .3rem .5rem; border-bottom: 1px solid var(--surface-border); white-space: nowrap; }
 .insp-trend-values :is(th, td):not(:first-child) { text-align: right; }
 
+.insp-trend-shell { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem; }
+.insp-trend-axis { display: flex; justify-content: space-between; flex-direction: column; padding-top: 1.3rem; height: 8.85rem; font-size: .65rem; color: var(--text-muted); }
+.insp-trend-shell:has(.insp-trend-daily) .insp-trend-axis { padding-top: .55rem; height: 7.75rem; }
+.insp-secondary-grid { display: grid; grid-template-rows: auto 1fr; align-content: start; gap: 1rem; min-width: 0; }
+.insp-photo strong { color: var(--insp-teal); font-size: 2.15rem; line-height: 1.1; }
+.insp-photo p { margin: .55rem 0; }
+.insp-photo-track, .insp-plan-bar { display: flex; height: 10px; border-radius: 99px; background: var(--hover-bg); overflow: hidden; }
+.insp-photo-track span { background: var(--insp-teal); }
+.insp-plan-planeadas { --series: var(--insp-blue); }
+.insp-plan-no_planeadas { --series: var(--insp-orange); }
+.insp-plan-otros { --series: #64748b; }
+.insp-planning ul, .insp-measure-detail ul { padding: 0; margin: .8rem 0 0; list-style: none; }
+.insp-planning li + li { margin-top: .75rem; }
+.insp-plan-head { display: flex; justify-content: space-between; gap: .7rem; margin-bottom: .25rem; font-size: .82rem; }
+.insp-plan-head a { color: var(--text-main); overflow-wrap: anywhere; text-underline-offset: .2em; }
+.insp-plan-bar span { background: var(--series); }
+.insp-planning small { color: var(--text-muted); font-size: .72rem; }
+.insp-data-note { margin: 0; color: var(--text-muted); }
+.insp-measure-detail summary { cursor: pointer; color: var(--text-muted); font-size: .75rem; margin-top: .25rem; }
+.insp-measure-detail li + li { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid var(--surface-border); }
+
 .insp-breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; }
 .insp-ranking ul { list-style: none; display: grid; gap: .7rem; padding: 0; margin: 0; }
 .insp-ranking li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; font-size: .82rem; overflow-wrap: anywhere; }

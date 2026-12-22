@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\InspeccionPreventivaPdr;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class InspeccionPreventivaPdrAnalyticsService
 {
@@ -28,14 +29,25 @@ class InspeccionPreventivaPdrAnalyticsService
         ];
     }
 
-    public function getFilteredAnalytics(array $filters = []): array
+    public function getFilteredAnalytics(array $filters = [], ?Collection $rows = null): array
     {
-        $rows = $this->getFilteredRecords($filters);
+        $rows ??= $this->getFilteredRecords($filters);
         $total = $rows->count();
         $conditions = (int) $rows->sum('condiciones_count');
         $measures = (int) $rows->sum('medidas_count');
         $frequencies = $this->tokenCounts($rows, 'frecuencias_text');
         $verifications = $this->tokenCounts($rows, 'verificaciones_text');
+
+        $centers = $this->groupCount($rows, 'centro', 10);
+        $objectives = $rows->countBy(fn (InspeccionPreventivaPdr $row) => $row->objetivo ?: 'Sin objetivo');
+        $photos = $rows->where('evidencias_count', '>', 0)->count();
+        $legacy = $this->hasMeasureFilters($filters)
+            ? $this->filteredQuery($filters)->get()->whereNull('detalle_medidas')->count()
+            : $rows->whereNull('detalle_medidas')->count();
+        $responsibles = $rows->flatMap(fn (InspeccionPreventivaPdr $row) => collect($row->detalle_medidas)
+            ->where('aplica', true)->pluck('responsable')->filter())
+            ->groupBy(fn (string $label) => Str::lower(Str::squish($label)))
+            ->mapWithKeys(fn (Collection $names) => [$names->first() => $names->count()]);
 
         return [
             'total' => $total,
@@ -48,8 +60,24 @@ class InspeccionPreventivaPdrAnalyticsService
             'sin_inspector' => $rows->filter(fn (InspeccionPreventivaPdr $row) => blank($row->inspector_nombre))->count(),
             'centros_activos' => $rows->pluck('centro')->filter()->unique()->count(),
             'evolucion' => $this->timeBreakdown($rows, $filters),
-            'centros' => $this->groupCount($rows, 'centro', 10),
-            'objetivos' => $this->groupCount($rows, 'objetivo', 10),
+            'centros' => $centers,
+            'objetivos' => $objectives->sortDesc()->all(),
+            'planificacion_centros' => $this->centerPlanning($rows, $centers),
+            'cobertura_fotografica' => [
+                'con' => $photos,
+                'sin' => $total - $photos,
+                'porcentaje' => $total ? round(100 * $photos / $total, 1) : 0,
+            ],
+            'franjas_horarias' => $this->hourBreakdown($rows),
+            'participacion' => $rows->countBy(fn (InspeccionPreventivaPdr $row) => match ($row->acompanada) {
+                true => 'Acompañadas',
+                false => 'Individuales',
+                null => 'Sin dato',
+            })->all(),
+            'detalle_pendiente' => $legacy,
+            'filtro_de_medidas' => $this->hasMeasureFilters($filters),
+            'responsables_medida' => $responsibles->sortDesc()->take(8)->all(),
+            'cargos_inspectores' => $this->groupCount($rows, 'inspector_cargo', 8),
             'inspectores_cargo' => $this->inspectorRoleBreakdown($rows, 8),
             'dias_inspeccion' => $this->weekdayBreakdown($rows),
             'areas' => $this->groupCount($rows, 'area_inspeccionada', 10),
@@ -63,12 +91,42 @@ class InspeccionPreventivaPdrAnalyticsService
 
     public function getFilteredRecords(array $filters = []): Collection
     {
-        return $this->filteredQuery($filters)->get();
+        $rows = $this->filteredQuery($filters)->get();
+        if (!$this->hasMeasureFilters($filters)) {
+            return $rows;
+        }
+
+        return $rows->filter(function (InspeccionPreventivaPdr $row) use ($filters) {
+            $matches = collect($row->detalle_medidas)->where('aplica', true);
+            foreach (['frecuencia', 'verificacion'] as $field) {
+                if (filled($filters[$field] ?? null)) {
+                    $matches = $matches->whereStrict($field, $filters[$field]);
+                }
+            }
+
+            if ($matches->isEmpty()) {
+                return false;
+            }
+
+            $row->fill(InspeccionPreventivaPdr::resumenDeMedidas($matches->values()->all()));
+
+            return true;
+        })->values();
     }
 
-    public function paginateRecords(array $filters): LengthAwarePaginator
+    public function paginateRecords(array $filters, ?Collection $rows = null): LengthAwarePaginator
     {
-        return $this->filteredQuery($filters)->paginate(15)->appends($filters ?: ['todo' => '1']);
+        $rows ??= $this->getFilteredRecords($filters);
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
+        return (new LengthAwarePaginator($rows->forPage($page, 15)->values(), $rows->count(), 15, $page, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+        ]))->appends($filters ?: ['todo' => '1']);
+    }
+
+    private function hasMeasureFilters(array $filters): bool
+    {
+        return filled($filters['frecuencia'] ?? null) || filled($filters['verificacion'] ?? null);
     }
 
     private function filteredQuery(array $filters): Builder
@@ -81,13 +139,15 @@ class InspeccionPreventivaPdrAnalyticsService
 
     public function getFilterOptions(): array
     {
+        $measures = InspeccionPreventivaPdr::query()->get(['frecuencias_text', 'verificaciones_text']);
+
         return [
             'centros' => $this->distinctValues('centro'),
             'objetivos' => $this->distinctValues('objetivo'),
             'inspectores' => $this->distinctValues('inspector_nombre'),
             'responsables' => $this->distinctValues('responsable_area'),
-            'frecuencias' => array_keys($this->tokenCounts(InspeccionPreventivaPdr::query()->get(), 'frecuencias_text')),
-            'verificaciones' => array_keys($this->tokenCounts(InspeccionPreventivaPdr::query()->get(), 'verificaciones_text')),
+            'frecuencias' => array_keys($this->tokenCounts($measures, 'frecuencias_text')),
+            'verificaciones' => array_keys($this->tokenCounts($measures, 'verificaciones_text')),
         ];
     }
 
@@ -96,12 +156,6 @@ class InspeccionPreventivaPdrAnalyticsService
         foreach (['centro', 'objetivo', 'inspector_nombre', 'responsable_area'] as $field) {
             if (!empty($filters[$field])) {
                 $query->where($field, $filters[$field]);
-            }
-        }
-
-        foreach (['frecuencia' => 'frecuencias_text', 'verificacion' => 'verificaciones_text'] as $filter => $field) {
-            if (!empty($filters[$filter])) {
-                $query->where($field, 'like', '%|' . str_replace(['%', '_'], ['\\%', '\\_'], $filters[$filter]) . '|%');
             }
         }
 
@@ -145,6 +199,41 @@ class InspeccionPreventivaPdrAnalyticsService
             ->sortDesc()
             ->take($limit)
             ->all();
+    }
+
+    private function centerPlanning(Collection $rows, array $centers): array
+    {
+        $centerRows = $rows->groupBy('centro');
+
+        return collect($centers)->map(function (int $total, string $center) use ($centerRows) {
+            $counts = $centerRows->get($center)->countBy(fn (InspeccionPreventivaPdr $row) => match (Str::slug($row->objetivo ?? '')) {
+                'insp-planeada' => 'planeadas',
+                'insp-no-planeada' => 'no_planeadas',
+                default => 'otros',
+            });
+
+            return [
+                'planeadas' => $counts->get('planeadas', 0),
+                'no_planeadas' => $counts->get('no_planeadas', 0),
+                'otros' => $counts->get('otros', 0),
+                'total' => $total,
+            ];
+        })->all();
+    }
+
+    private function hourBreakdown(Collection $rows): array
+    {
+        $slots = array_fill(0, 4, 0);
+        $missing = 0;
+        foreach ($rows as $row) {
+            if (preg_match('/^([01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', trim((string) $row->hora_inspeccion), $time)) {
+                $slots[intdiv((int) $time[1], 6)]++;
+            } else {
+                $missing++;
+            }
+        }
+
+        return ['tramos' => array_combine(['00:00–05:59', '06:00–11:59', '12:00–17:59', '18:00–23:59'], $slots), 'sin_hora' => $missing];
     }
 
     private function weekdayBreakdown(Collection $rows): array

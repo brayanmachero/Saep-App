@@ -17,7 +17,27 @@ class InspeccionPreventivaPdr extends Model
         'kizeo_created_at' => 'datetime',
         'kizeo_updated_at' => 'datetime',
         'synced_at' => 'datetime',
+        'detalle_medidas' => 'array',
+        'acompanada' => 'boolean',
     ];
+
+    public static function resumenDeMedidas(array $lines): array
+    {
+        $effective = collect($lines)->where('aplica', true);
+        $tokens = static function (string $field) use ($effective): ?string {
+            $values = $effective->pluck($field)->filter();
+            return $values->isEmpty() ? null : '|'.$values->implode('|').'|';
+        };
+
+        return [
+            'detalle_medidas' => $lines,
+            'medidas_count' => $effective->count(),
+            'medidas_resumen' => $lines === [] ? null : mb_substr(implode("\n", array_column($lines, 'descripcion')), 0, 4000),
+            'frecuencias_text' => $tokens('frecuencia'),
+            'verificaciones_text' => $tokens('verificacion'),
+            'responsable_medida' => $effective->first()['responsable'] ?? null,
+        ];
+    }
 
     protected function centro(): Attribute
     {

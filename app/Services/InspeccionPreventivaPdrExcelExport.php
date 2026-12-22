@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -16,9 +18,10 @@ class InspeccionPreventivaPdrExcelExport
         $book->getProperties()->setCreator('SAEP')->setTitle('Reporte PDR Inspección Preventiva');
         $this->summary($book, $analytics, $filters);
         $this->detail($book, $records);
+        $this->measures($book, $records);
         $book->setActiveSheetIndex(0);
 
-        $path = storage_path('app/reporte_inspecciones_pdr_' . now()->format('Ymd_His') . '.xlsx');
+        $path = storage_path('app/reporte_inspecciones_pdr_' . (string) Str::uuid() . '.xlsx');
         (new Xlsx($book))->save($path);
 
         return $path;
@@ -42,7 +45,7 @@ class InspeccionPreventivaPdrExcelExport
         $sheet->getStyle('A2:F2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         foreach ([
-            ['Inspecciones', $analytics['total'] ?? 0], ['Condiciones', $analytics['condiciones'] ?? 0],
+            ['Inspecciones', $analytics['total'] ?? 0], ['Hallazgos', $analytics['condiciones'] ?? 0],
             ['Medidas', $analytics['medidas'] ?? 0], ['Acción inmediata', $analytics['inmediatas'] ?? 0],
             ['Evidencias', $analytics['evidencias'] ?? 0], ['Centros activos', $analytics['centros_activos'] ?? 0],
         ] as $i => [$label, $value]) {
@@ -58,7 +61,7 @@ class InspeccionPreventivaPdrExcelExport
         }
 
         $row = 8;
-        foreach (['Por centro' => 'centros', 'Por inspector y cargo' => 'inspectores_cargo', 'Día de inspección' => 'dias_inspeccion', 'Por objetivo' => 'objetivos', 'Frecuencia de medidas' => 'frecuencias', 'Verificación' => 'verificaciones', 'Áreas inspeccionadas' => 'areas'] as $title => $key) {
+        foreach (['Por centro' => 'centros', 'Por inspector y cargo' => 'inspectores_cargo', 'Día de inspección' => 'dias_inspeccion', 'Por objetivo' => 'objetivos', 'Frecuencia de medidas' => 'frecuencias', 'Plazo previsto de verificación' => 'verificaciones', 'Áreas inspeccionadas' => 'areas'] as $title => $key) {
             $sheet->mergeCells("A{$row}:B{$row}")->setCellValue("A{$row}", $title);
             $sheet->getStyle("A{$row}:B{$row}")->applyFromArray([
                 'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
@@ -83,7 +86,7 @@ class InspeccionPreventivaPdrExcelExport
     {
         $sheet = $book->createSheet();
         $sheet->setTitle('Inspecciones');
-        $headers = ['Kizeo', 'Fecha', 'Hora', 'Centro', 'Área', 'Objetivo', 'Responsable área', 'Inspector', 'Cargo inspector', 'Condiciones', 'Evidencias', 'Detalle condiciones', 'Medidas', 'Detalle medidas', 'Frecuencias', 'Verificación', 'Responsable medida'];
+        $headers = ['Kizeo', 'Fecha', 'Hora', 'Centro', 'Área', 'Objetivo', 'Responsable área', 'Inspector', 'Cargo inspector', 'Hallazgos', 'Evidencias', 'Detalle de condiciones', 'Medidas', 'Detalle medidas', 'Tiempos de implementación', 'Plazos previstos de verificación', 'Primer responsable de medida'];
         $sheet->fromArray($headers, null, 'A1');
         $this->header($sheet, 'A1:Q1');
         $sheet->freezePane('A2');
@@ -103,6 +106,37 @@ class InspeccionPreventivaPdrExcelExport
             $sheet->getColumnDimension($column)->setWidth(in_array($column, ['L', 'N'], true) ? 55 : 20);
         }
         $sheet->getStyle('A2:Q' . max(2, $row - 1))->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);
+    }
+
+    private function measures(Spreadsheet $book, Collection $records): void
+    {
+        $sheet = $book->createSheet();
+        $sheet->setTitle('Medidas');
+        $sheet->fromArray(['Kizeo', 'Fecha', 'Centro', 'Medida registrada', 'Tiempo de implementación', 'Plazo previsto de verificación', 'Responsable', 'Aplicabilidad'], null, 'A1');
+        $this->header($sheet, 'A1:H1');
+        $sheet->freezePane('A2');
+        $row = 2;
+
+        foreach ($records as $record) {
+            foreach ($record->detalle_medidas ?? [] as $line) {
+                $write = [
+                    $record->kizeo_record_number, $record->fecha_inspeccion?->format('d/m/Y'), $record->centro,
+                    $line['descripcion'], $line['frecuencia'], $line['verificacion'], $line['responsable'],
+                    $line['aplica'] ? 'Aplica' : 'Sin acción aplicable',
+                ];
+
+                foreach ($write as $index => $value) {
+                    $sheet->setCellValueExplicit(chr(65 + $index).$row, (string) $value, DataType::TYPE_STRING);
+                }
+                $row++;
+            }
+        }
+
+        $sheet->setAutoFilter('A1:H'.max(1, $row - 1));
+        foreach (['A' => 14, 'B' => 14, 'C' => 32, 'D' => 60, 'E' => 24, 'F' => 26, 'G' => 36, 'H' => 22] as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+        $sheet->getStyle('A2:H'.max(2, $row - 1))->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);
     }
 
     private function header($sheet, string $range): void

@@ -55,7 +55,7 @@ class InspeccionPreventivaPdrSyncService
                 }
 
                 $record = $this->kizeo->getRecord($formId, $dataId);
-                if (!$record) {
+                if (empty($record['fields'])) {
                     $failed++;
                     continue;
                 }
@@ -130,6 +130,74 @@ class InspeccionPreventivaPdrSyncService
         ];
     }
 
+    public function backfillDetail(int $limit): array
+    {
+        $formId = $this->formId();
+        $pending = InspeccionPreventivaPdr::query()->whereNull('detalle_medidas');
+        $updated = 0;
+        $failed = 0;
+
+        $candidates = (clone $pending)->latest('fecha_inspeccion')->latest('id')->limit($limit)
+            ->get(['id', 'kizeo_data_id']);
+        foreach ($candidates->chunk(75) as $chunk) {
+            $records = $this->readDetailBatch($formId, $chunk->pluck('kizeo_data_id')->all());
+            foreach ($chunk as $inspection) {
+                try {
+                    $record = $records[$inspection->kizeo_data_id] ?? $this->kizeo->getRecord($formId, $inspection->kizeo_data_id);
+                    if (empty($record['fields'])) {
+                        $failed++;
+                        continue;
+                    }
+
+                    $inspection->fill($this->detailFields($record['fields']));
+                    // Do not replace a record already updated by the regular synchronization.
+                    $updated += InspeccionPreventivaPdr::whereKey($inspection->id)->whereNull('detalle_medidas')
+                        ->update($inspection->getDirty());
+                } catch (\Throwable $e) {
+                    $failed++;
+                    Log::warning('No se pudo recuperar el detalle de una inspección PDR.', [
+                        'data_id' => $inspection->kizeo_data_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        return ['updated' => $updated, 'failed' => $failed, 'remaining' => $pending->count()];
+    }
+
+    private function readDetailBatch(string $formId, array $ids): array
+    {
+        try {
+            $response = $this->kizeo->rawPost("forms/{$formId}/data/advanced?format=basic", [
+                'format' => 'basic',
+                'start' => 0,
+                'length' => count($ids),
+                'filters' => [[
+                    'type' => 'OR',
+                    'components' => array_map(fn (string $id) => [
+                        'field' => '_id',
+                        'operator' => '=',
+                        'type' => 'simple',
+                        'val' => $id,
+                    ], $ids),
+                ]],
+            ]);
+
+            return collect($response['data'] ?? [])
+                ->filter(fn ($record) => is_array($record) && isset($record['id'], $record['fields']['inspeccion1'], $record['fields']['medidas_correctivas_y_o_p1']))
+                ->keyBy('id')
+                ->all();
+        } catch (\Exception) {
+            Log::warning('No se pudo consultar el lote de inspecciones PDR. Se reintentará por registro.', [
+                'form_id' => $formId,
+                'cantidad' => count($ids),
+            ]);
+
+            return [];
+        }
+    }
+
     private function formId(): string
     {
         return trim((string) config('services.kizeo.inspeccion_form_id')) ?: self::FORM_ID;
@@ -169,23 +237,6 @@ class InspeccionPreventivaPdrSyncService
     private function normalizeRecord(string $formId, array $record, array $metadata): array
     {
         $fields = $record['fields'] ?? [];
-        $conditions = $this->subformRows($fields, 'inspeccion1');
-        $measures = $this->subformRows($fields, 'medidas_correctivas_y_o_p1');
-        $conditionTexts = array_values(array_filter(array_map(
-            fn (array $row) => $this->fieldValue($row, 'descripcion_de_la_accion_o_co'),
-            $conditions,
-        )));
-        $measureTexts = array_values(array_filter(array_map(
-            fn (array $row) => $this->fieldValue($row, 'medidas_correctivas_preventiv'),
-            $measures,
-        )));
-        $frequencies = $this->measureValues($measures, 'frecuencia');
-        $verifications = $this->measureValues($measures, 'verificacion');
-        $photoCount = array_sum(array_map(
-            fn (array $row) => $this->mediaCount($this->fieldValue($row, 'registro_fotografico_en_cas')),
-            $conditions,
-        ));
-
         return [
             'kizeo_record_number' => $this->integerValue($record['record_number'] ?? $metadata['record_number'] ?? null),
             'kizeo_created_at' => $this->dateTimeValue($record['create_time'] ?? $metadata['create_time'] ?? null),
@@ -197,37 +248,76 @@ class InspeccionPreventivaPdrSyncService
             'responsable_area' => $this->limit($this->fieldValue($fields, 'responsable_area_'), 200),
             'area_inspeccionada' => $this->limit($this->fieldValue($fields, 'areas_inspeccionadas_'), 255),
             'objetivo' => $this->limit($this->fieldValue($fields, 'objetivo_1'), 100),
-            'condiciones_count' => count($conditionTexts),
-            'evidencias_count' => $photoCount,
-            'condiciones_resumen' => $this->summary($conditionTexts),
-            'medidas_count' => count($measureTexts),
-            'medidas_resumen' => $this->summary($measureTexts),
-            'frecuencias_text' => $this->tokens($frequencies),
-            'verificaciones_text' => $this->tokens($verifications),
-            'responsable_medida' => $this->limit($this->fieldValue($measures[0] ?? [], 'responsable_de_ejecucion'), 200),
+            ...$this->detailFields($fields),
             'synced_at' => now(),
         ];
     }
 
     private function subformRows(array $fields, string $key): array
     {
-        $value = $fields[$key]['value'] ?? $fields[$key]['result'] ?? [];
+        $value = $fields[$key]['value'] ?? $fields[$key]['result'] ?? $fields[$key]['values'] ?? [];
 
         return is_array($value) ? array_values(array_filter($value, 'is_array')) : [];
     }
 
-    private function measureValues(array $rows, string $key): array
+    private function detailFields(array $fields): array
     {
-        return array_values(array_filter(array_map(
-            fn (array $row) => $this->fieldValue($row, $key),
-            $rows,
+        $conditions = $this->subformRows($fields, 'inspeccion1');
+        $conditionTexts = array_values(array_filter(array_map(
+            fn (array $row) => $this->fieldValue($row, 'descripcion_de_la_accion_o_co'),
+            $conditions,
         )));
+        $measures = [];
+        foreach ($this->subformRows($fields, 'medidas_correctivas_y_o_p1') as $row) {
+            $description = $this->fieldValue($row, 'medidas_correctivas_preventiv');
+            if (blank($description)) {
+                continue;
+            }
+
+            $measures[] = [
+                'descripcion' => $description,
+                'frecuencia' => $this->fieldValue($row, 'frecuencia'),
+                'verificacion' => $this->fieldValue($row, 'verificacion'),
+                'responsable' => $this->limit($this->fieldValue($row, 'responsable_de_ejecucion'), 200),
+                'aplica' => !$this->isPlaceholder($description, true),
+            ];
+        }
+
+        return [
+            'acompanada' => $this->participation($fields),
+            'condiciones_count' => count(array_filter($conditionTexts, fn (string $text) => !$this->isPlaceholder($text))),
+            'condiciones_resumen' => $this->summary($conditionTexts),
+            'evidencias_count' => array_sum(array_map(
+                fn (array $row) => $this->mediaCount($this->fieldValue($row, 'registro_fotografico_en_cas')),
+                $conditions,
+            )),
+            ...InspeccionPreventivaPdr::resumenDeMedidas($measures),
+        ];
+    }
+
+    private function participation(array $fields): ?bool
+    {
+        return match (strtolower(Str::ascii($this->fieldValue($fields, 'participo_otra_persona_en_la') ?? ''))) {
+            'si', 'yes', 'true', '1' => true,
+            'no', 'false', '0' => false,
+            default => null,
+        };
+    }
+
+    private function isPlaceholder(string $text, bool $measure = false): bool
+    {
+        $value = trim(strtolower(Str::ascii($text)), " .!¿?\t\n\r");
+        if (preg_match('/^(?:sin (?:novedad(?:es)?|observacion(?:es)?|hallazgos?|condicion(?:es)?(?: inseguras?)?)|no aplica|no aplicable|n\/?a|[-–]+)$/u', $value)) {
+            return true;
+        }
+
+        return $measure && preg_match('/^(?:sin medidas?|sin accion(?:es)?|ningun[ao]s?)$/', $value) === 1;
     }
 
     private function fieldValue(array $fields, string $key): ?string
     {
         $field = $fields[$key] ?? null;
-        $value = is_array($field) ? ($field['value'] ?? $field['result'] ?? null) : $field;
+        $value = is_array($field) ? ($field['value'] ?? $field['result'] ?? $field['values'] ?? null) : $field;
 
         return $this->stringValue($value);
     }
@@ -236,6 +326,10 @@ class InspeccionPreventivaPdrSyncService
     {
         if ($value === null) {
             return null;
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
         }
 
         if (is_array($value)) {
@@ -288,11 +382,6 @@ class InspeccionPreventivaPdrSyncService
     private function summary(array $values): ?string
     {
         return $values ? mb_substr(implode("\n", $values), 0, 4000) : null;
-    }
-
-    private function tokens(array $values): ?string
-    {
-        return $values ? '|' . implode('|', $values) . '|' : null;
     }
 
     private function limit(?string $value, int $length): ?string

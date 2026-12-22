@@ -18,10 +18,11 @@ class InspeccionPreventivaPdrDashboardController extends Controller
     public function index(Request $request)
     {
         $filters = $this->filtersFromRequest($request, true);
+        $records = $this->analytics->getFilteredRecords($filters);
 
         return view('inspecciones-preventivas-dashboard.index', [
-            'analytics' => $this->analytics->getFilteredAnalytics($filters),
-            'records' => $this->analytics->paginateRecords($filters),
+            'analytics' => $this->analytics->getFilteredAnalytics($filters, $records),
+            'records' => $this->analytics->paginateRecords($filters, $records),
             'filters' => $filters,
             'syncInfo' => $this->analytics->getSyncInfo(),
             'hasData' => $this->analytics->hasSyncedData(),
@@ -50,11 +51,12 @@ class InspeccionPreventivaPdrDashboardController extends Controller
     public function downloadExcel(Request $request)
     {
         $filters = $this->filtersFromRequest($request, false);
-        $analytics = $this->analytics->getFilteredAnalytics($filters);
+        $records = $this->analytics->getFilteredRecords($filters);
+        $analytics = $this->analytics->getFilteredAnalytics($filters, $records);
         if (($analytics['total'] ?? 0) === 0) {
             return back()->with('error', 'No hay inspecciones con los filtros seleccionados para exportar.');
         }
-        $path = (new InspeccionPreventivaPdrExcelExport())->generate($analytics, $this->analytics->getFilteredRecords($filters), $filters);
+        $path = (new InspeccionPreventivaPdrExcelExport())->generate($analytics, $records, $filters);
         return response()->download($path, 'inspecciones_preventivas_pdr_' . now()->format('Ymd_His') . '.xlsx')->deleteFileAfterSend(true);
     }
 
@@ -112,7 +114,8 @@ class InspeccionPreventivaPdrDashboardController extends Controller
     private function reportData(Request $request): array
     {
         $filters = $this->filtersFromRequest($request, true);
-        return [$this->analytics->getFilteredAnalytics($filters), $this->analytics->getFilteredRecords($filters), $filters];
+        $records = $this->analytics->getFilteredRecords($filters);
+        return [$this->analytics->getFilteredAnalytics($filters, $records), $records, $filters];
     }
 
     private function reportMailable(array $analytics, $records, array $filters, string $recipientName, bool $attachExcel = true): InspeccionPreventivaPdrReporteMail
