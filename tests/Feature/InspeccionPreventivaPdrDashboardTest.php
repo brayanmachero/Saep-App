@@ -123,6 +123,25 @@ class InspeccionPreventivaPdrDashboardTest extends TestCase
         $this->assertContains('Inmediata', $analytics['filter_options']['frecuencias']);
     }
 
+    public function test_refresh_keeps_the_saved_center_when_kizeo_only_returns_an_unresolved_uuid(): void
+    {
+        $inspection = InspeccionPreventivaPdr::create(['kizeo_data_id' => 'inspection-1', 'centro' => 'CCU SUR SUB']);
+        $record = $this->record();
+        $record['fields']['centro_de_distribucion'] = ['type' => 'select', 'value' => self::CENTER_ID];
+
+        $kizeo = Mockery::mock(KizeoService::class);
+        $kizeo->shouldReceive('getFormData')->once()->with('973787', true)->andReturn([['id' => 'inspection-1']]);
+        $kizeo->shouldReceive('getRecord')->once()->with('973787', 'inspection-1')->andReturn($record);
+        $labels = Mockery::mock(KizeoAutomationService::class);
+        $labels->shouldReceive('fieldDisplayValue')->once()->andReturn(self::CENTER_ID);
+
+        $result = (new InspeccionPreventivaPdrSyncService($kizeo, $labels))->sync(1, true);
+
+        $this->assertSame(1, $result['updated']);
+        $this->assertSame('CCU SUR SUB', $inspection->fresh()->centro);
+        $this->assertSame(2, $inspection->fresh()->medidas_count);
+    }
+
     public function test_historical_measure_detail_preserves_no_action_entries_and_filters_each_line(): void
     {
         $inspection = InspeccionPreventivaPdr::create([

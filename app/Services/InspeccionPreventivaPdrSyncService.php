@@ -61,10 +61,12 @@ class InspeccionPreventivaPdrSyncService
                 }
 
                 $exists = isset($knownIds[$dataId]);
-                InspeccionPreventivaPdr::updateOrCreate(
-                    ['kizeo_data_id' => $dataId],
-                    $this->normalizeRecord($formId, $record, $metadataRecord),
-                );
+                $attributes = $this->normalizeRecord($formId, $record, $metadataRecord);
+                if ($exists && Str::isUuid($attributes['centro'] ?? '')) {
+                    // A temporarily unavailable catalog must not replace an existing center label.
+                    unset($attributes['centro']);
+                }
+                InspeccionPreventivaPdr::updateOrCreate(['kizeo_data_id' => $dataId], $attributes);
                 $exists ? $updated++ : $created++;
             } catch (\Throwable $e) {
                 $failed++;
