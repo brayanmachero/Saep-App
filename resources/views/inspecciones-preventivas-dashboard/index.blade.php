@@ -24,6 +24,11 @@
     $series = ['inspecciones' => 'Inspecciones', 'condiciones' => 'Hallazgos', 'medidas' => 'Medidas'];
     $photo = $analytics['cobertura_fotografica'];
     $planningLabels = ['planeadas' => 'Planeadas', 'no_planeadas' => 'No planeadas', 'otros' => 'Otros objetivos o sin dato'];
+    $objectiveLabels = ['Insp. Planeada.' => 'Planeadas', 'Insp. No planeada.' => 'No planeadas', 'Insp. Cphs.' => 'CPHS'];
+    $objectives = collect($analytics['objetivos'])->mapToGroups(fn ($count, $label) => [$objectiveLabels[$label] ?? $label => $count])->map->sum()->all();
+    $weekdayTicks = ['Lunes' => 'Lun', 'Martes' => 'Mar', 'Miércoles' => 'Mié', 'Jueves' => 'Jue', 'Viernes' => 'Vie', 'Sábado' => 'Sáb', 'Domingo' => 'Dom'];
+    $weekdays = array_replace(array_fill_keys(array_keys($weekdayTicks), 0), $analytics['dias_inspeccion']);
+    $hourTicks = ['00:00–05:59' => '00–06', '06:00–11:59' => '06–12', '12:00–17:59' => '12–18', '18:00–23:59' => '18–24'];
     $trend = $analytics['evolucion'];
     $daily = $trend['por_dia'];
     $trendTitle = $daily ? 'Evolución diaria' : 'Evolución mensual';
@@ -153,7 +158,7 @@
                             <span class="insp-series-{{ $key }}"><i aria-hidden="true"></i>{{ $label }}</span>
                         @endforeach
                     </div>
-                    <div class="insp-trend-shell">
+                    <div @class(['insp-trend-shell', 'insp-trend-shell-daily' => $daily])>
                         <div class="insp-trend-axis" aria-hidden="true">
                             <span>{{ $maxTrend }}</span><span>{{ str_replace('.', ',', (string) ($maxTrend / 2)) }}</span><span>0</span>
                         </div>
@@ -212,45 +217,77 @@
                 @endif
             </section>
 
-            <section class="glass-card insp-card insp-objective" aria-labelledby="insp-objective-title">
-                <h3 id="insp-objective-title"><i class="bi bi-bullseye" aria-hidden="true"></i> Objetivo de inspección</h3>
-                @if($analytics['objetivos'])
-                    <x-pdr-donut :counts="$analytics['objetivos']" label="Objetivo de inspección"/>
-                @else
-                    <p class="insp-muted">Sin objetivos informados.</p>
-                @endif
-            </section>
+            @include('inspecciones-preventivas-dashboard._composition', [
+                'title' => 'Objetivo de inspección',
+                'icon' => 'bi-bullseye',
+                'items' => $objectives,
+                'unit' => 'inspecciones',
+                'colors' => ['Planeadas' => '#2563eb', 'No planeadas' => '#ea580c', 'CPHS' => '#0f766e', 'Gemba Walk' => '#7c3aed', 'Sin objetivo' => '#64748b'],
+                'empty' => 'Sin objetivos informados.',
+            ])
         </div>
 
-        <div class="insp-overview">
-            @include('inspecciones-preventivas-dashboard._planning')
-            <div class="insp-secondary-grid">
-                <section class="glass-card insp-card insp-photo" aria-labelledby="insp-photo-title">
+        <div class="pdr-two insp-overview-facts">
+            <section class="glass-card insp-card insp-photo" aria-labelledby="insp-photo-title">
+                <div class="insp-section-head">
                     <h3 id="insp-photo-title"><i class="bi bi-camera" aria-hidden="true"></i> Cobertura fotográfica</h3>
-                    <strong>{{ number_format($photo['porcentaje'], 1, ',', '.') }} %</strong>
-                    <p>{{ $photo['con'] }} de {{ $analytics['total'] }} inspecciones con fotos</p>
-                    <div class="insp-photo-track" aria-hidden="true"><span style="width:{{ $photo['porcentaje'] }}%"></span></div>
-                    <p class="insp-muted">{{ $analytics['evidencias'] }} fotos en total · {{ $photo['sin'] }} inspecciones sin fotos</p>
-                </section>
-                @include('inspecciones-preventivas-dashboard._ranking', [
-                    'title' => 'Participación',
-                    'icon' => 'bi-people',
-                    'items' => $analytics['participacion'],
-                    'empty' => 'Sin participación informada.',
-                    'color' => '#7c3aed',
-                ])
-            </div>
+                    <span class="insp-muted">{{ $analytics['evidencias'] }} fotos</span>
+                </div>
+                <p class="insp-photo-value"><strong>{{ number_format($photo['porcentaje'], 1, ',', '.') }} %</strong> <span>{{ $photo['con'] }} de {{ $analytics['total'] }} inspecciones con fotos</span></p>
+                <div class="insp-photo-track" aria-hidden="true"><span style="width:{{ $photo['porcentaje'] }}%"></span></div>
+                <p class="insp-muted">{{ $photo['sin'] }} inspecciones sin fotos</p>
+            </section>
+            @include('inspecciones-preventivas-dashboard._composition', [
+                'title' => 'Participación',
+                'icon' => 'bi-people',
+                'items' => $analytics['participacion'],
+                'unit' => 'inspecciones',
+                'colors' => ['Individuales' => '#7c3aed', 'Acompañadas' => '#0f766e', 'Sin dato' => '#64748b'],
+                'empty' => 'Sin participación informada.',
+            ])
         </div>
 
-        <div class="insp-breakdowns">
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Inspector principal', 'icon' => 'bi-person-badge', 'items' => array_slice($analytics['inspectores'], 0, 8, true), 'empty' => 'Sin inspectores identificados.', 'color' => '#0f766e', 'note' => $analytics['sin_inspector'] ? $analytics['sin_inspector'].' sin inspector identificado' : null])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Cargo del inspector', 'icon' => 'bi-person-workspace', 'items' => $analytics['cargos_inspectores'], 'empty' => 'Sin cargos informados.', 'color' => '#0f766e'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Áreas y equipos informados', 'icon' => 'bi-geo-alt', 'items' => $analytics['areas'], 'empty' => 'Sin áreas informadas.', 'color' => '#2563eb'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Por día de la semana', 'icon' => 'bi-calendar-week', 'items' => $analytics['dias_inspeccion'], 'empty' => 'Sin fechas informadas.', 'color' => '#7c3aed'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Por franja horaria', 'icon' => 'bi-clock', 'items' => $analytics['franjas_horarias']['tramos'], 'empty' => 'Sin horas informadas.', 'color' => '#2563eb', 'note' => $analytics['franjas_horarias']['sin_hora'] ? $analytics['franjas_horarias']['sin_hora'].' sin hora válida' : null])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Tiempo de implementación', 'icon' => 'bi-clock-history', 'items' => $analytics['frecuencias'], 'empty' => 'Sin tiempos informados.', 'color' => '#ea580c'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Plazo previsto de verificación', 'icon' => 'bi-calendar-check', 'items' => $analytics['verificaciones'], 'empty' => 'Sin plazos informados.', 'color' => '#0f766e'])
-            @include('inspecciones-preventivas-dashboard._ranking', ['title' => 'Responsable de implementación', 'icon' => 'bi-person-check', 'items' => $analytics['responsables_medida'], 'empty' => 'Sin responsables informados.', 'color' => '#7c3aed'])
+        @include('inspecciones-preventivas-dashboard._planning')
+
+        <div class="insp-breakdowns" aria-label="Personas y lugares">
+            @include('inspecciones-preventivas-dashboard._ranking', [
+                'title' => 'Inspector principal', 'icon' => 'bi-person-badge', 'items' => array_slice($analytics['inspectores'], 0, 8, true),
+                'empty' => 'Sin inspectores identificados.', 'color' => '#0f766e', 'limit' => 5,
+                'note' => $analytics['sin_inspector'] ? $analytics['sin_inspector'].' sin inspector identificado' : null,
+            ])
+            @include('inspecciones-preventivas-dashboard._ranking', [
+                'title' => 'Cargo del inspector', 'icon' => 'bi-person-workspace', 'items' => $analytics['cargos_inspectores'],
+                'empty' => 'Sin cargos informados.', 'color' => '#0f766e', 'limit' => 5,
+            ])
+            @include('inspecciones-preventivas-dashboard._ranking', [
+                'title' => 'Áreas y equipos informados', 'icon' => 'bi-geo-alt', 'items' => $analytics['areas'],
+                'empty' => 'Sin áreas informadas.', 'color' => '#2563eb', 'limit' => 5,
+            ])
+            @include('inspecciones-preventivas-dashboard._ranking', [
+                'title' => 'Responsable de implementación', 'icon' => 'bi-person-check', 'items' => $analytics['responsables_medida'],
+                'empty' => 'Sin responsables informados.', 'color' => '#7c3aed', 'limit' => 5,
+            ])
+        </div>
+
+        <div class="insp-breakdowns" aria-label="Horarios y plazos">
+            @include('inspecciones-preventivas-dashboard._columns', [
+                'title' => 'Por día de la semana', 'icon' => 'bi-calendar-week', 'items' => $weekdays,
+                'ticks' => $weekdayTicks, 'empty' => 'Sin fechas informadas.', 'color' => '#2563eb',
+            ])
+            @include('inspecciones-preventivas-dashboard._columns', [
+                'title' => 'Por franja horaria', 'icon' => 'bi-clock', 'items' => $analytics['franjas_horarias']['tramos'],
+                'ticks' => $hourTicks, 'empty' => 'Sin horas informadas.', 'color' => '#2563eb',
+                'note' => $analytics['franjas_horarias']['sin_hora'] ? $analytics['franjas_horarias']['sin_hora'].' sin hora válida' : null,
+            ])
+            @include('inspecciones-preventivas-dashboard._ranking', [
+                'title' => 'Tiempo de implementación', 'icon' => 'bi-clock-history', 'items' => $analytics['frecuencias'],
+                'empty' => 'Sin tiempos informados.', 'color' => '#ea580c',
+            ])
+            @include('inspecciones-preventivas-dashboard._composition', [
+                'title' => 'Plazo previsto de verificación', 'icon' => 'bi-calendar-check', 'items' => $analytics['verificaciones'],
+                'unit' => 'medidas', 'empty' => 'Sin plazos informados.',
+                'colors' => ['Durante el día' => '#0f766e', 'Durante la semana' => '#2563eb', 'Durante el mes' => '#7c3aed'],
+            ])
         </div>
 
         <section id="insp-detail" class="glass-card insp-card" aria-labelledby="insp-detail-title">

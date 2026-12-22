@@ -2,7 +2,7 @@
     <h3 id="insp-plan-title"><i class="bi bi-buildings" aria-hidden="true"></i> Planificación por centro</h3>
     @if($analytics['planificacion_centros'])
         @php($maxCenter = max($analytics['centros']))
-        <div class="insp-trend-legend">
+        <div class="insp-trend-legend insp-plan-legend">
             @foreach($planningLabels as $key => $label)
                 <span class="insp-plan-{{ $key }}"><i aria-hidden="true"></i>{{ $label }}</span>
             @endforeach
@@ -10,21 +10,20 @@
         <ul>
             @foreach($analytics['planificacion_centros'] as $center => $breakdown)
                 <li>
-                    <div class="insp-plan-head">
-                        <a href="{{ route('pdr-inspecciones-dashboard.index', array_replace($filters, ['centro' => $center])) }}">{{ $center }}</a>
-                        <strong>{{ $breakdown['total'] }}</strong>
-                    </div>
-                    <div class="insp-plan-bar" role="img" aria-label="{{ $breakdown['planeadas'] }} planeadas, {{ $breakdown['no_planeadas'] }} no planeadas y {{ $breakdown['otros'] }} con otro objetivo o sin dato">
+                    <a class="insp-plan-center" href="{{ route('pdr-inspecciones-dashboard.index', array_replace($filters, ['centro' => $center])) }}">{{ $center }}</a>
+                    <strong class="insp-plan-total" aria-label="{{ $breakdown['total'] }} inspecciones">{{ $breakdown['total'] }}</strong>
+                    <div class="insp-plan-bar" aria-hidden="true">
                         @foreach($planningLabels as $key => $label)
                             <span class="insp-plan-{{ $key }}" style="width:{{ 100 * $breakdown[$key] / $maxCenter }}%" title="{{ $label }} · {{ $breakdown[$key] }}"></span>
                         @endforeach
                     </div>
-                    <small>
-                        {{ $breakdown['planeadas'] }} planeadas · {{ $breakdown['no_planeadas'] }} no planeadas
-                        @if($breakdown['otros'])
-                            · {{ $breakdown['otros'] }} otras o sin dato
-                        @endif
-                    </small>
+                    <div class="insp-plan-counts">
+                        @foreach($planningLabels as $key => $label)
+                            <span class="insp-plan-{{ $key }}" title="{{ $label }}">
+                                <i aria-hidden="true"></i><span class="insp-sr">{{ $label }}</span>{{ $breakdown[$key] }}
+                            </span>
+                        @endforeach
+                    </div>
                 </li>
             @endforeach
         </ul>
