@@ -123,6 +123,36 @@ class InspeccionPreventivaPdrDashboardTest extends TestCase
         $this->assertContains('Inmediata', $analytics['filter_options']['frecuencias']);
     }
 
+    public function test_trend_uses_days_for_a_month_and_months_for_a_longer_range(): void
+    {
+        $this->createInspection('CCU RENCA', 'Inspectora', 'Inmediata', '2026-12-02', 2, 1);
+        $this->createInspection('CCU RENCA', 'Inspectora', 'Semanal', '2026-12-02', 1, 2);
+        $this->createInspection('CCU MODELO', 'Inspectora', 'Semanal', '2026-12-04', 4, 1);
+        $this->createInspection('CCU RENCA', 'Inspectora', 'Semanal', '2026-11-30', 1, 1);
+
+        $analytics = new InspeccionPreventivaPdrAnalyticsService();
+        $daily = $analytics->getFilteredAnalytics([
+            'fecha_desde' => '2026-12-01', 'fecha_hasta' => '2026-12-31', 'centro' => 'CCU RENCA',
+        ])['evolucion'];
+
+        $this->assertTrue($daily['por_dia']);
+        $this->assertCount(31, $daily['puntos']);
+        $this->assertSame([
+            ['fecha' => '2026-12-01', 'inspecciones' => 0, 'condiciones' => 0, 'medidas' => 0],
+            ['fecha' => '2026-12-02', 'inspecciones' => 2, 'condiciones' => 3, 'medidas' => 3],
+            ['fecha' => '2026-12-03', 'inspecciones' => 0, 'condiciones' => 0, 'medidas' => 0],
+        ], array_slice($daily['puntos'], 0, 3));
+        $this->assertSame(2, array_sum(array_column($daily['puntos'], 'inspecciones')));
+
+        $monthly = $analytics->getFilteredAnalytics([
+            'fecha_desde' => '2026-11-30', 'fecha_hasta' => '2026-12-31', 'centro' => 'CCU RENCA',
+        ])['evolucion'];
+        $this->assertSame(['por_dia' => false, 'puntos' => [
+            ['fecha' => '2026-11', 'inspecciones' => 1, 'condiciones' => 1, 'medidas' => 1],
+            ['fecha' => '2026-12', 'inspecciones' => 2, 'condiciones' => 3, 'medidas' => 3],
+        ]], $monthly);
+    }
+
     public function test_report_is_branded_and_current_user_receives_only_own_report(): void
     {
         InspeccionPreventivaPdr::query()->delete();

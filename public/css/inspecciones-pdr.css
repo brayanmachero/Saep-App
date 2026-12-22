@@ -33,6 +33,7 @@
 
 .insp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .insp-overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1rem; }
+.insp-objective { container-type: inline-size; }
 .insp-objective .pdr-chart { display: grid; grid-template-columns: minmax(95px, .8fr) minmax(150px, 1fr); align-items: center; gap: .55rem; margin-bottom: 0; }
 .insp-objective .pdr-donut-table { margin-top: 0; }
 .insp-trend-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: var(--text-muted); font-size: .76rem; }
@@ -56,6 +57,18 @@
 }
 .insp-trend-bars > div { position: relative; width: 19px; height: var(--bar-size); border-radius: 3px 3px 0 0; background: var(--series); }
 .insp-trend-bars span { position: absolute; inset: auto 0 calc(100% + 2px); color: var(--text-main); font-size: .7rem; font-weight: 650; }
+
+.insp-trend-daily { gap: .08rem; padding-top: .8rem; }
+.insp-trend-daily .insp-trend-group { flex: 1 0 14px; font-size: .66rem; white-space: nowrap; }
+.insp-trend-daily .insp-trend-group:first-child { min-width: 28px; }
+.insp-trend-daily .insp-trend-bars { gap: 1px; }
+.insp-trend-daily .insp-trend-bars > div { width: min(23%, 13px); }
+.insp-trend-daily .insp-trend-group:hover { color: var(--text-main); background: var(--hover-bg); }
+.insp-trend-values { margin-top: .65rem; color: var(--text-muted); font-size: .78rem; }
+.insp-trend-values summary { cursor: pointer; width: fit-content; }
+.insp-trend-values table { width: 100%; border-collapse: collapse; margin-top: .45rem; text-align: left; }
+.insp-trend-values :is(th, td) { padding: .3rem .5rem; border-bottom: 1px solid var(--surface-border); white-space: nowrap; }
+.insp-trend-values :is(th, td):not(:first-child) { text-align: right; }
 
 .insp-breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; }
 .insp-ranking ul { list-style: none; display: grid; gap: .7rem; padding: 0; margin: 0; }
@@ -89,7 +102,7 @@
     .insp-filter-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 
-@media (max-width: 1150px) {
+@container (max-width: 330px) {
     .insp-objective .pdr-chart { grid-template-columns: 1fr; }
     .insp-objective .pdr-chart svg { max-height: 145px; }
 }

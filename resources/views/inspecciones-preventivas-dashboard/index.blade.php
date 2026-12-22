@@ -22,7 +22,11 @@
         'verificacion' => ['Verificación', 'verificaciones'],
     ];
     $series = ['inspecciones' => 'Inspecciones', 'condiciones' => 'Condiciones', 'medidas' => 'Medidas'];
-    $maxMonth = collect($analytics['by_month'])->max(fn ($month) => max($month['inspecciones'], $month['condiciones'], $month['medidas'])) ?: 1;
+    $trend = $analytics['evolucion'];
+    $daily = $trend['por_dia'];
+    $trendTitle = $daily ? 'Evolución diaria' : 'Evolución mensual';
+    $maxTrend = collect($trend['puntos'])->max(fn ($point) => max($point['inspecciones'], $point['condiciones'], $point['medidas'])) ?: 1;
+    $monthLabel = fn (string $date) => \Carbon\CarbonImmutable::createFromFormat('!Y-m', $date)->locale('es')->translatedFormat('M y');
     $formatDate = fn (string $date) => \Carbon\Carbon::parse($date)->format('d/m/Y');
     $from = isset($filters['fecha_desde']) ? $formatDate($filters['fecha_desde']) : null;
     $to = isset($filters['fecha_hasta']) ? $formatDate($filters['fecha_hasta']) : null;
@@ -131,30 +135,62 @@
 
         <div class="insp-overview">
             <section class="glass-card insp-card" aria-labelledby="insp-trend">
-                <h3 id="insp-trend"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Evolución mensual</h3>
-                <div class="insp-trend-legend">
-                    @foreach($series as $key => $label)
-                        <span class="insp-series-{{ $key }}"><i aria-hidden="true"></i>{{ $label }}</span>
-                    @endforeach
-                </div>
-                @if($analytics['by_month'])
-                    <div class="insp-trend-scroll" role="region" aria-label="Gráfico de evolución mensual" tabindex="0">
-                        <div class="insp-trend">
-                            @foreach($analytics['by_month'] as $month)
-                                @php($monthLabel = \Carbon\Carbon::createFromFormat('!Y-m', $month['label'])->locale('es')->translatedFormat('M y'))
-                                <div class="insp-trend-group" role="img" aria-label="{{ $monthLabel }} · {{ $month['inspecciones'] }} inspecciones, {{ $month['condiciones'] }} condiciones y {{ $month['medidas'] }} medidas">
+                <h3 id="insp-trend"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> {{ $trendTitle }}</h3>
+                @if($trend['puntos'])
+                    <div class="insp-trend-legend">
+                        @foreach($series as $key => $label)
+                            <span class="insp-series-{{ $key }}"><i aria-hidden="true"></i>{{ $label }}</span>
+                        @endforeach
+                    </div>
+                    <div class="insp-trend-scroll" role="region" aria-label="{{ $trendTitle }}" tabindex="0">
+                        <div @class(['insp-trend', 'insp-trend-daily' => $daily])>
+                            @foreach($trend['puntos'] as $point)
+                                @php
+                                    $day = substr($point['fecha'], -2);
+                                    $dateLabel = $daily ? $formatDate($point['fecha']) : $monthLabel($point['fecha']);
+                                    $axisLabel = $daily
+                                        ? ($loop->first || $day === '01' ? substr($dateLabel, 0, 5) : $day)
+                                        : $dateLabel;
+                                    $showTick = !$daily || $loop->count <= 12 || $loop->first || $loop->last
+                                        || $day === '01' || ((int) $day % 5 === 0 && $loop->remaining > 1);
+                                    $pointLabel = $dateLabel.' · '.collect($series)
+                                        ->map(fn ($label, $key) => mb_strtolower($label).' '.$point[$key])->implode(', ');
+                                @endphp
+                                <div class="insp-trend-group" role="img" aria-label="{{ $pointLabel }}" title="{{ $pointLabel }}">
                                     <div class="insp-trend-bars" aria-hidden="true">
                                         @foreach($series as $key => $label)
-                                            <div class="insp-series-{{ $key }}" style="--bar-size:{{ 100 * $month[$key] / $maxMonth }}%" title="{{ $label }} · {{ $month[$key] }}">
-                                                <span>{{ $month[$key] }}</span>
+                                            <div class="insp-series-{{ $key }}" style="--bar-size:{{ 100 * $point[$key] / $maxTrend }}%">
+                                                @if(!$daily)
+                                                    <span>{{ $point[$key] }}</span>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
-                                    <span>{{ $monthLabel }}</span>
+                                    @if($showTick)<span aria-hidden="true">{{ $axisLabel }}</span>@endif
                                 </div>
                             @endforeach
                         </div>
                     </div>
+                    @if($daily)
+                        <details class="insp-trend-values">
+                            <summary>Ver cifras por día</summary>
+                            <div class="insp-trend-scroll">
+                                <table>
+                                    <thead>
+                                        <tr><th scope="col">Fecha</th>@foreach($series as $label)<th scope="col">{{ $label }}</th>@endforeach</tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($trend['puntos'] as $point)
+                                            <tr>
+                                                <th scope="row">{{ $formatDate($point['fecha']) }}</th>
+                                                @foreach($series as $key => $label)<td>{{ $point[$key] }}</td>@endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    @endif
                 @else
                     <p class="insp-muted">Las inspecciones seleccionadas no tienen fecha informada.</p>
                 @endif

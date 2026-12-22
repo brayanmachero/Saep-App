@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\InspeccionPreventivaPdr;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -46,7 +47,7 @@ class InspeccionPreventivaPdrAnalyticsService
             'sin_centro' => $rows->filter(fn (InspeccionPreventivaPdr $row) => blank($row->centro))->count(),
             'sin_inspector' => $rows->filter(fn (InspeccionPreventivaPdr $row) => blank($row->inspector_nombre))->count(),
             'centros_activos' => $rows->pluck('centro')->filter()->unique()->count(),
-            'by_month' => $this->monthlyBreakdown($rows),
+            'evolucion' => $this->timeBreakdown($rows, $filters),
             'centros' => $this->groupCount($rows, 'centro', 10),
             'objetivos' => $this->groupCount($rows, 'objetivo', 10),
             'inspectores_cargo' => $this->inspectorRoleBreakdown($rows, 8),
@@ -158,17 +159,37 @@ class InspeccionPreventivaPdrAnalyticsService
             ->all();
     }
 
-    private function monthlyBreakdown(Collection $rows): array
+    private function timeBreakdown(Collection $rows, array $filters): array
     {
-        return $rows->filter(fn ($row) => $row->fecha_inspeccion)
-            ->groupBy(fn ($row) => $row->fecha_inspeccion->format('Y-m'))
-            ->sortKeys()->map(function (Collection $monthRows, string $month) {
-                return [
-                    'label' => $month,
-                    'inspecciones' => $monthRows->count(),
-                    'condiciones' => (int) $monthRows->sum('condiciones_count'),
-                    'medidas' => (int) $monthRows->sum('medidas_count'),
-                ];
-            })->values()->all();
+        $from = empty($filters['fecha_desde']) ? null : CarbonImmutable::parse($filters['fecha_desde']);
+        $to = empty($filters['fecha_hasta']) ? null : CarbonImmutable::parse($filters['fecha_hasta']);
+        $daily = $from && $to && $to->betweenIncluded($from, $from->addDays(30));
+        $format = $daily ? 'Y-m-d' : 'Y-m';
+        $periods = $rows->filter(fn (InspeccionPreventivaPdr $row) => $row->fecha_inspeccion)
+            ->groupBy(fn (InspeccionPreventivaPdr $row) => $row->fecha_inspeccion->format($format))
+            ->sortKeys()
+            ->map(fn (Collection $periodRows, string $date) => [
+                'fecha' => $date,
+                'inspecciones' => $periodRows->count(),
+                'condiciones' => (int) $periodRows->sum('condiciones_count'),
+                'medidas' => (int) $periodRows->sum('medidas_count'),
+            ]);
+
+        if (!$daily) {
+            return ['por_dia' => false, 'puntos' => $periods->values()->all()];
+        }
+
+        $points = [];
+        for ($day = $from; $day <= $to; $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $points[] = $periods->get($date, [
+                'fecha' => $date,
+                'inspecciones' => 0,
+                'condiciones' => 0,
+                'medidas' => 0,
+            ]);
+        }
+
+        return ['por_dia' => true, 'puntos' => $points];
     }
 }
